@@ -8,8 +8,8 @@
 105 RCDATA "payload/logo.ico"
 
 1 VERSIONINFO
-FILEVERSION 1,7,27,0
-PRODUCTVERSION 1,7,27,0
+FILEVERSION 1,7,28,0
+PRODUCTVERSION 1,7,28,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -22,12 +22,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Wang."
             VALUE "FileDescription", "Wang's Wubi 86 Installer"
-            VALUE "FileVersion", "1.7.27.0"
+            VALUE "FileVersion", "1.7.28.0"
             VALUE "InternalName", "WangWubiSetup"
             VALUE "LegalCopyright", "Copyright (c) 2026 Wang."
             VALUE "OriginalFilename", "WubiSetup.exe"
             VALUE "ProductName", "Wang's Wubi 86"
-            VALUE "ProductVersion", "1.7.27.0"
+            VALUE "ProductVersion", "1.7.28.0"
         END
     END
     BLOCK "VarFileInfo"

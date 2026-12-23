@@ -301,7 +301,7 @@ static std::wstring startMenuLnkPath() {
 }
 
 // ---------- 释放内嵌资源 ----------
-static bool extractRes(int id, const std::wstring& dest) {
+static bool extractRes(int id, const std::wstring& dest, DWORD* outErr = nullptr) {
     HRSRC res = FindResourceW(g_hInst, MAKEINTRESOURCEW(id), RT_RCDATA);
     if (!res) return false;
     DWORD sz = SizeofResource(g_hInst, res);
@@ -309,12 +309,17 @@ static bool extractRes(int id, const std::wstring& dest) {
     void* p = hg ? LockResource(hg) : nullptr;
     if (!p || !sz) return false;
 
+    // 记录最后一次写入失败的真实错误码：以前所有失败都笼统报"文件被占用"，
+    // 装到 C:\Program Files 这种要管理员权限的目录时，用户看到的是"被占用"，
+    // 而实际是 ERROR_ACCESS_DENIED，完全指错方向。
+    DWORD lastErr = ERROR_SUCCESS;
     auto writeOnce = [&](const std::wstring& path) -> bool {
         HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
                                CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (f == INVALID_HANDLE_VALUE) return false;
+        if (f == INVALID_HANDLE_VALUE) { lastErr = GetLastError(); return false; }
         DWORD written = 0;
         BOOL ok = WriteFile(f, p, sz, &written, nullptr);
+        if (!ok) lastErr = GetLastError();
         CloseHandle(f);
         return ok && written == sz;
     };
@@ -328,7 +333,43 @@ static bool extractRes(int id, const std::wstring& dest) {
         MoveFileExW(old.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING);
     }
     if (DeleteFileW(dest.c_str()) && writeOnce(dest)) return true;
+    if (outErr) *outErr = lastErr;
     return false;
+}
+
+// 把写入失败的错误码翻译成人能看懂的话。权限不足和文件占用是两码事，不能混着报。
+static std::wstring extractErrText(DWORD e, const std::wstring& dir, const wchar_t* file) {
+    if (e == ERROR_ACCESS_DENIED || e == ERROR_WRITE_PROTECT || e == ERROR_PRIVILEGE_NOT_HELD) {
+        return std::wstring(L"没有权限写入 ") + dir + L"\\" + file +
+               L"。该目录需要管理员权限，请改用默认目录 " + defaultInstallDir() +
+               L"，或以管理员身份运行安装程序后重试。";
+    }
+    if (e == ERROR_SHARING_VIOLATION || e == ERROR_LOCK_VIOLATION) {
+        return std::wstring(L"文件被占用：") + file +
+               L" 正被其他程序使用，请关闭正在使用王的五笔的程序后重试。";
+    }
+    if (e == ERROR_DISK_FULL || e == ERROR_HANDLE_DISK_FULL) {
+        return std::wstring(L"磁盘空间不足，无法写入 ") + file + L"。";
+    }
+    return std::wstring(L"写入 ") + file + L" 失败（错误 " + std::to_wstring(e) + L"）";
+}
+
+// 目标目录能不能写。选到 C:\Program Files 这类受保护路径时会返回 false，
+// 安装向导据此提前申请管理员权限，而不是等进度条走到 0% 再报错。
+static bool dirWritable(const std::wstring& dir) {
+    std::wstring d = dir;
+    while (d.size() > 3 && (d.back() == L'\\' || d.back() == L'/')) d.pop_back();
+    if (d.empty()) return false;
+    if (GetFileAttributesW(d.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        int r = SHCreateDirectoryExW(nullptr, d.c_str(), nullptr);
+        if (r != ERROR_SUCCESS && r != ERROR_ALREADY_EXISTS && r != ERROR_FILE_EXISTS) return false;
+    }
+    std::wstring probe = d + L"\\.wubi_write_probe";
+    HANDLE f = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(f);   // DELETE_ON_CLOSE，关句柄即消失
+    return true;
 }
 
 static bool createStartMenuShortcut(const std::wstring& dir, std::wstring& err) {
@@ -390,22 +431,29 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
     switch (step) {
     case 0: {
         std::wstring dataDir = dir + L"\\data";
-        CreateDirectoryW(dir.c_str(), nullptr);
+        if (!CreateDirectoryW(dir.c_str(), nullptr)) {
+            DWORD e = GetLastError();
+            if (e != ERROR_ALREADY_EXISTS) {
+                err = extractErrText(e, dir, L"（创建安装目录）");
+                return false;
+            }
+        }
         CreateDirectoryW(dataDir.c_str(), nullptr);
-        if (!extractRes(IDR_PAYLOAD_DLL, dir + L"\\WubiIME.dll")) {
-            err = L"释放输入法内核 WubiIME.dll 失败（文件被占用？请关闭正在使用王的五笔的程序后重试）";
+        DWORD werr = ERROR_SUCCESS;
+        if (!extractRes(IDR_PAYLOAD_DLL, dir + L"\\WubiIME.dll", &werr)) {
+            err = extractErrText(werr, dir, L"WubiIME.dll");
             return false;
         }
         // v1.6.0 起逻辑与词库在独立引擎进程里：壳（DLL）只负责收键/画候选/转发，
         // 升级时只需重启 WubiEngine.exe，不必重启每个宿主程序。
-        if (!extractRes(IDR_PAYLOAD_ENGINE, dir + L"\\WubiEngine.exe")) {
-            err = L"释放输入引擎 WubiEngine.exe 失败（文件被占用？请关闭正在使用王的五笔的程序后重试）";
+        if (!extractRes(IDR_PAYLOAD_ENGINE, dir + L"\\WubiEngine.exe", &werr)) {
+            err = extractErrText(werr, dir, L"WubiEngine.exe");
             return false;
         }
         // 输入法图标必须与 DLL 同目录，注册代码会从这里找 logo.ico 写进 IconFile。
         // 以前安装包没带这个文件，干净机器装完图标是系统默认的。
-        if (!extractRes(IDR_PAYLOAD_ICON, dir + L"\\logo.ico")) {
-            err = L"释放输入法图标 logo.ico 失败";
+        if (!extractRes(IDR_PAYLOAD_ICON, dir + L"\\logo.ico", &werr)) {
+            err = extractErrText(werr, dir, L"logo.ico");
             return false;
         }
         return true;
@@ -419,15 +467,17 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             fad.nFileSizeHigh == 0 && fad.nFileSizeLow >= 200u * 1024u) {
             return true;
         }
-        if (!extractRes(IDR_PAYLOAD_DICT, dst)) {
-            err = L"释放五笔86词库失败";
+        DWORD derr = ERROR_SUCCESS;
+        if (!extractRes(IDR_PAYLOAD_DICT, dst, &derr)) {
+            err = extractErrText(derr, dir + L"\\data", L"wubi86.txt");
             return false;
         }
         return true;
     }
     case 2: {
-        if (!extractRes(IDR_PAYLOAD_MANAGER, dir + L"\\王的五笔设置.exe")) {
-            err = L"释放「王的五笔设置」失败";
+        DWORD merr = ERROR_SUCCESS;
+        if (!extractRes(IDR_PAYLOAD_MANAGER, dir + L"\\王的五笔设置.exe", &merr)) {
+            err = extractErrText(merr, dir, L"王的五笔设置.exe");
             return false;
         }
         std::wstring self = selfPath();
@@ -575,10 +625,41 @@ static bool scheduleSelfPurge(const std::wstring& dir) {
     return ShellExecuteExW(&sei) != FALSE;
 }
 
-static bool doUninstall() {
-    std::wstring dir = detectInstallDir();
+// 当前进程是否已提权
+static bool isElevated() {
+    HANDLE tok = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) return false;
+    TOKEN_ELEVATION te = {};
+    DWORD sz = sizeof(te);
+    bool res = false;
+    if (GetTokenInformation(tok, TokenElevation, &te, sz, &sz)) res = te.TokenIsElevated != 0;
+    CloseHandle(tok);
+    return res;
+}
+
+// 目录存在但当前权限写不进去（如 C:\Program Files）。与 dirWritable 的区别是
+// 不会顺手创建目录 —— 卸载时目录不存在属于已清干净，不该被这个判断创建出来。
+static bool dirNeedsElevation(const std::wstring& dir) {
+    if (GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    std::wstring probe = dir + L"\\.wubi_write_probe";
+    HANDLE f = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return true;
+    CloseHandle(f);
+    return false;
+}
+
+static bool doUninstall(const std::wstring& dirOverride = L"") {
+    std::wstring dir = !dirOverride.empty() ? dirOverride : detectInstallDir();
     if (dir.empty()) dir = defaultInstallDir();
     std::wstring dllPath = dir + L"\\WubiIME.dll";
+
+    // 装在 C:\Program Files 这类受保护目录时，普通权限连文件都删不动，
+    // 这里先申请管理员权限重跑一遍，免得又出现"卸载完目录还在"。
+    if (dirNeedsElevation(dir) && !isElevated()) {
+        std::wstring e;
+        if (runElevatedSelf(L"--uninstall --dir=\"" + dir + L"\"", e)) return true;
+    }
 
     // 0) 先结束输入引擎。它占着 WubiEngine.exe 和 data\wubi86.txt，
     //    不先结束，后面所有删除都会失败、目录也就删不掉。
@@ -1323,9 +1404,36 @@ static void act(int id) {
         g_dir = defaultInstallDir();
         render();
         break;
-    case R_INSTALL:
+    case R_INSTALL: {
+        // 装到 C:\Program Files 这类受保护目录时，普通权限连 DLL 都写不进去。
+        // 与其让进度条停在 0% 报错，不如在这里先探一次写权限，不够就申请管理员权限重开向导。
+        if (!dirWritable(g_dir)) {
+            std::wstring msg = L"目标目录写入需要管理员权限：\n\n" + g_dir +
+                               L"\n\n是否以管理员身份继续安装？\n"
+                               L"（选「否」可以改用默认目录 " + defaultInstallDir() + L"）";
+            int r = MessageBoxW(g_hwnd, msg.c_str(), APP_TITLE, MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON1);
+            if (r != IDYES) break;
+            std::wstring exe = selfPath();
+            std::wstring args = L"--dir=\"" + g_dir + L"\" --skip-welcome";
+            SHELLEXECUTEINFOW sei = {};
+            sei.cbSize = sizeof(sei);
+            sei.fMask = SEE_MASK_FLAG_NO_UI;
+            sei.lpVerb = L"runas";
+            sei.lpFile = exe.c_str();
+            sei.lpParameters = args.c_str();
+            sei.nShow = SW_SHOWNORMAL;
+            if (!ShellExecuteExW(&sei)) {
+                MessageBoxW(g_hwnd, L"申请管理员权限失败（可能取消了确认）。\n"
+                                    L"可以直接在安装包上右键「以管理员身份运行」。",
+                            APP_TITLE, MB_ICONERROR | MB_OK);
+                break;
+            }
+            DestroyWindow(g_hwnd);   // 新的管理员实例接管，本窗口退出
+            break;
+        }
         startInstall();
         break;
+    }
     case R_FAILCLOSE:
         DestroyWindow(g_hwnd);
         break;
@@ -1535,7 +1643,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
 
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    bool silentInstall = false, silentUninstall = false, regMachine = false, unregMachine = false, purgeDir = false;
+    bool silentInstall = false, silentUninstall = false, regMachine = false, unregMachine = false,
+         purgeDir = false, skipWelcome = false;
     std::wstring cmdDir;
     for (int i = 1; i < argc; ++i) {
         if (_wcsicmp(argv[i], L"--install") == 0) silentInstall = true;
@@ -1543,6 +1652,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
         else if (_wcsicmp(argv[i], L"--register-machine") == 0) regMachine = true;
         else if (_wcsicmp(argv[i], L"--unregister-machine") == 0) unregMachine = true;
         else if (_wcsicmp(argv[i], L"--purge-dir") == 0) purgeDir = true;
+        else if (_wcsicmp(argv[i], L"--skip-welcome") == 0) skipWelcome = true;
         else if (_wcsnicmp(argv[i], L"--dir=", 6) == 0) cmdDir = argv[i] + 6;
     }
     if (argv) LocalFree(argv);
@@ -1557,7 +1667,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
         std::wstring dir = cmdDir.empty() ? defaultInstallDir() : cmdDir;
         return doSilentInstall(dir) ? 0 : 1;
     }
-    if (silentUninstall) return doUninstall() ? 0 : 1;
+    if (silentUninstall) return doUninstall(cmdDir) ? 0 : 1;
     if (purgeDir) {
         // 由 scheduleSelfPurge 拉起的收尾副本：原安装程序还在运行时删不掉自己，
         // 这里等它彻底退出后把整个目录再删一轮，仍删不掉的排队到重启。
@@ -1586,7 +1696,14 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
 
     std::wstring existing = detectInstallDir();
     g_wasInstalled = isInstalled();
-    g_dir = (!existing.empty() && g_wasInstalled) ? existing : defaultInstallDir();
+    // 提权重开时带 --dir= 指定目标，否则沿用已装位置，最后才落到默认目录
+    g_dir = !cmdDir.empty() ? cmdDir
+                            : ((!existing.empty() && g_wasInstalled) ? existing : defaultInstallDir());
+    if (skipWelcome) {
+        // 由「需要管理员权限」提示跳转过来：协议已由用户在原窗口确认，直接进目录页
+        g_agree = 1;
+        g_page = 1;
+    }
 
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(wc);
