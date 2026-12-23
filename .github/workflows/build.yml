@@ -1,0 +1,146 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '只构建时忽略此项；发版请用 tag 触发'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: 编译并打包
+    runs-on: windows-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 MinGW-w64（MSYS2）
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc
+          cache: true
+
+      - name: 确认工具链
+        shell: cmd
+        env:
+          WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
+        run: |
+          "%WUBI_MINGW%\g++.exe" --version
+          "%WUBI_MINGW%\windres.exe" --version
+
+      - name: 解析版本号
+        id: ver
+        shell: pwsh
+        run: |
+          if ('${{ github.ref_type }}' -eq 'tag') {
+            $v = '${{ github.ref_name }}' -replace '^v', ''
+          } else {
+            # 非 tag 构建：沿用源码里的版本号，只验证能否编译
+            $line = Select-String -Path 'src/common.h' -Pattern 'WUBI_VERSION\s*=\s*L"([^"]+)"'
+            $v = $line.Matches[0].Groups[1].Value
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "版本号格式不合法：$v" }
+          Write-Host "本次版本：$v"
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: 注入版本号
+        shell: pwsh
+        run: pwsh -NoProfile -File tools\ci_inject_version.ps1 -Version '${{ steps.ver.outputs.version }}'
+
+      - name: 编译 TSF 薄壳
+        shell: cmd
+        env:
+          WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
+        run: tools\build_mingw.bat
+
+      - name: 编译输入引擎
+        shell: cmd
+        env:
+          WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
+        run: tools\build_engine.bat
+
+      - name: 编译设置中心
+        shell: cmd
+        env:
+          WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
+        run: tools\build_manager.bat
+
+      - name: 打包安装程序
+        shell: cmd
+        env:
+          WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
+        run: tools\build_setup.bat
+
+      - name: 校验产物
+        shell: pwsh
+        run: |
+          $need = @(
+            'build/WubiIME.dll',
+            'build/WubiEngine.exe',
+            'dist/王的五笔设置.exe',
+            'dist/王的五笔安装程序.exe'
+          )
+          $bad = $false
+          foreach ($p in $need) {
+            if (-not (Test-Path -LiteralPath $p)) { Write-Host "缺少：$p"; $bad = $true; continue }
+            $i = Get-Item -LiteralPath $p
+            "{0,-38} {1,10:N0} 字节" -f $p, $i.Length | Write-Host
+          }
+          if ($bad) { throw '构建产物不完整' }
+          "词库行数：" + (Get-Content 'data/wubi86.txt').Count | Write-Host
+
+      - name: 整理发布文件
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item 'dist/王的五笔安装程序.exe' "out/WangWubi86-$v-setup.exe"
+          Copy-Item 'data/wubi86.txt' "out/wubi86-$v.txt"
+          Get-ChildItem out | ForEach-Object { "  {0}  {1:N0} 字节" -f $_.Name, $_.Length | Write-Host }
+
+      - name: 保存构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: wangwubi86-${{ steps.ver.outputs.version }}
+          path: out/*
+          retention-days: 14
+
+      - name: 发布 Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 王的五笔 v${{ steps.ver.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          files: out/*
+          generate_release_notes: true
+          body: |
+            ## 王的五笔 WANG'S WUBI 86 v${{ steps.ver.outputs.version }}
+
+            Windows 五笔86 原生 TSF 输入法（薄壳 + 独立引擎进程）。
+
+            ### 下载
+            - `WangWubi86-${{ steps.ver.outputs.version }}-setup.exe` — 安装程序（推荐，双击按向导安装）
+            - `wubi86-${{ steps.ver.outputs.version }}.txt` — 词库文件（可选，覆盖 `%LOCALAPPDATA%\WubiIME\data\wubi86.txt` 即可热更新）
+
+            ### 安装
+            1. 运行安装程序，同意许可协议；
+            2. 选安装目录（默认 `%LOCALAPPDATA%\WubiIME`）；
+            3. 进度到「注册系统输入法」时会弹一次 UAC，点「是」（显示「未知发布者」属正常，未做代码签名）；
+            4. 完成后按 `Win+Space` 切到「王的五笔」。
+
+            ### 卸载
+            「设置 → 应用」里的「王的五笔（五笔86）」，或运行安装目录下的 `王的五笔安装程序.exe --uninstall`。
+            卸载保留 `%APPDATA%\WubiIME` 下的用户词库与设置。
+
+            > 源码构建、词库格式与更新方式见 [README](https://github.com/${{ github.repository }}#readme)。

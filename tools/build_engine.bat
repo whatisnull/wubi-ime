@@ -1,12 +1,19 @@
 @echo off
 setlocal
+REM Toolchain lookup: WUBI_MINGW env var first, then bundled tools\mingw, finally g++ from PATH.
 set "ROOT=%~dp0.."
-set "MINGW=%ROOT%\tools\mingw\mingw64\bin"
-if not exist "%MINGW%\g++.exe" (
-    echo [ERROR] MinGW not found
-    exit /b 1
+set "MINGW=%WUBI_MINGW%"
+if not defined MINGW set "MINGW=%ROOT%\tools\mingw\mingw64\bin"
+if exist "%MINGW%\g++.exe" (
+    set "PATH=%MINGW%;%PATH%"
+) else (
+    where g++ >nul 2>nul
+    if errorlevel 1 (
+        echo [ERROR] MinGW not found. Set WUBI_MINGW to the folder containing g++.exe,
+        echo         or put g++ on PATH, or drop a portable toolchain at tools\mingw\mingw64.
+        exit /b 1
+    )
 )
-set "PATH=%MINGW%;%PATH%"
 if not exist "%ROOT%\build" mkdir "%ROOT%\build"
 cd /d "%ROOT%\src"
 echo [1/2] Compiling engine objects...
