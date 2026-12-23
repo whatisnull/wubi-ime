@@ -47,4 +47,10 @@ Update-Target 'installer/setup.rc' 'PRODUCTVERSION \d+,\d+,\d+,\d+' "PRODUCTVERS
 Update-Target 'installer/setup.rc' 'VALUE "FileVersion", "[^"]*"' "VALUE `"FileVersion`", `"$Version.0`""
 Update-Target 'installer/setup.rc' 'VALUE "ProductVersion", "[^"]*"' "VALUE `"ProductVersion`", `"$Version.0`""
 
+# 设置中心资源里的四段式版本（漏了这处，设置程序右键属性会一直停在旧版本）
+Update-Target 'manager/manager.rc' 'FILEVERSION \d+,\d+,\d+,\d+' "FILEVERSION $quad"
+Update-Target 'manager/manager.rc' 'PRODUCTVERSION \d+,\d+,\d+,\d+' "PRODUCTVERSION $quad"
+Update-Target 'manager/manager.rc' 'VALUE "FileVersion", "[^"]*"' "VALUE `"FileVersion`", `"$Version.0`""
+Update-Target 'manager/manager.rc' 'VALUE "ProductVersion", "[^"]*"' "VALUE `"ProductVersion`", `"$Version.0`""
+
 Write-Host "版本号处理完成：$Version"

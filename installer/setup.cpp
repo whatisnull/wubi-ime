@@ -14,6 +14,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shlguid.h>
+#include <tlhelp32.h>
 #include <gdiplus.h>
 #include <string>
 #include <vector>
@@ -500,10 +501,88 @@ static bool doSilentInstall(const std::wstring& dir) {
     }
     return true;
 }
+// ============ 卸载辅助：结束引擎 / 递归删目录 / 自删收尾 ============
+// 卸载的第一道坎：引擎是独立进程，不会随安装程序一起结束。
+// 它活着时 WubiEngine.exe 和 data\wubi86.txt 都被占用，DeleteFileW 必然失败；
+// 旧代码失败后只调 MoveFileEx(MOVEFILE_DELAY_UNTIL_REBOOT)，而这一步要管理员权限，
+// 普通用户下静默失败且没检查返回值 —— 表现就是"卸载说完成了，文件夹却删不掉"。
+static int killEngineProcesses() {
+    int killed = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W pe = {};
+        pe.dwSize = sizeof(pe);
+        if (Process32FirstW(snap, &pe)) {
+            do {
+                if (_wcsicmp(pe.szExeFile, L"WubiEngine.exe") != 0) continue;
+                HANDLE h = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pe.th32ProcessID);
+                if (!h) continue;
+                if (TerminateProcess(h, 0)) {
+                    ++killed;
+                    WaitForSingleObject(h, 3000);   // 等句柄真正释放，否则紧接着的删除还是失败
+                }
+                CloseHandle(h);
+            } while (Process32NextW(snap, &pe));
+        }
+        CloseHandle(snap);
+    }
+    if (killed) Sleep(200);
+    return killed;
+}
+
+// 递归删目录。必须识别 reparse point：旧版本目录里的 data 可能是指向共享词库的 junction，
+// 直接进去会把别的版本正在用的词库一起删掉，所以碰到链接只删链接本身。
+static void removeDirRecursive(const std::wstring& dir, std::vector<std::wstring>& failed) {
+    WIN32_FIND_DATAW fd = {};
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            std::wstring name = fd.cFileName;
+            if (name == L"." || name == L"..") continue;
+            std::wstring full = dir + L"\\" + name;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+                RemoveDirectoryW(full.c_str());
+                continue;
+            }
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                removeDirRecursive(full, failed);
+                continue;
+            }
+            SetFileAttributesW(full.c_str(), FILE_ATTRIBUTE_NORMAL);
+            if (!DeleteFileW(full.c_str()) && GetFileAttributesW(full.c_str()) != INVALID_FILE_ATTRIBUTES)
+                failed.push_back(full);
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    RemoveDirectoryW(dir.c_str());
+}
+
+// 正在运行的安装程序删不掉自己，所以复制一份到 TEMP，由副本在本进程退出后收尾。
+// 这样不用"重启后删除"，用户点完卸载目录就真的没了。
+static bool scheduleSelfPurge(const std::wstring& dir) {
+    std::wstring self = selfPath();
+    wchar_t tmp[MAX_PATH] = {};
+    if (!GetTempPathW(MAX_PATH, tmp)) return false;
+    std::wstring copy = std::wstring(tmp) + L"wubi_purge_" + std::to_wstring(GetCurrentProcessId()) + L".exe";
+    if (!CopyFileW(self.c_str(), copy.c_str(), FALSE)) return false;
+    std::wstring args = L"--purge-dir --dir=\"" + dir + L"\"";
+    SHELLEXECUTEINFOW sei = {};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_FLAG_NO_UI;
+    sei.lpFile = copy.c_str();
+    sei.lpParameters = args.c_str();
+    sei.nShow = SW_HIDE;
+    return ShellExecuteExW(&sei) != FALSE;
+}
+
 static bool doUninstall() {
     std::wstring dir = detectInstallDir();
     if (dir.empty()) dir = defaultInstallDir();
     std::wstring dllPath = dir + L"\\WubiIME.dll";
+
+    // 0) 先结束输入引擎。它占着 WubiEngine.exe 和 data\wubi86.txt，
+    //    不先结束，后面所有删除都会失败、目录也就删不掉。
+    killEngineProcesses();
 
     // 1) 从当前用户的输入法列表移除（普通权限即可）
     removeFromUserLanguageList();
@@ -553,36 +632,15 @@ static bool doUninstall() {
         }
     }
 
-    // 补齐以前漏删的：引擎进程、词库更新程序、图标。
-    // 老版本卸载后目录里会剩 WubiEngine.exe / 词库更新.exe / logo.ico，看着像没卸干净。
-    std::wstring files[] = {
-        dir + L"\\data\\wubi86.txt",
-        dir + L"\\data\\wubi86.txt.bak",
-        dir + L"\\WubiIME.dll",
-        dir + L"\\WubiIME.dll.old",
-        dir + L"\\WubiEngine.exe",
-        dir + L"\\WubiEngine.exe.old",
-        dir + L"\\词库更新.exe",
-        dir + L"\\logo.ico",
-        dir + L"\\王的五笔设置.exe",
-        dir + L"\\王的五笔安装程序.exe",
-        dir + L"\\WubiSetup.exe",
-        dir + L"\\卸载王的五笔.exe",
-        dir + L"\\墨码五笔设置.exe",
-        dir + L"\\墨码五笔安装程序.exe",
-        dir + L"\\卸载墨码五笔.exe",
-        dir + L"\\卸载五笔86.exe"
-    };
-    for (auto& f : files) {
-        if (GetFileAttributesW(f.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
-        if (!DeleteFileW(f.c_str())) {
-            if (GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES) {
-                MoveFileExW(f.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
-            }
-        }
+    // 整个安装目录递归删除。以前是按固定文件名清单逐个删，新增文件就漏；
+    // 而且删不掉时只排队到重启，普通权限下那步还会静默失败。
+    std::vector<std::wstring> failed;
+    removeDirRecursive(dir, failed);
+    if (!failed.empty()) {
+        // 剩下的基本都是"正在运行的安装程序自己"。交给 TEMP 副本在父进程退出后再收尾一轮，
+        // 第三方程序还占着的文件由副本排队到重启删除。
+        scheduleSelfPurge(dir);
     }
-    RemoveDirectoryW((dir + L"\\data").c_str());
-    RemoveDirectoryW(dir.c_str());
     if (!machineClean) {
         // 让调用方把失败明确报出来，不再"看着卸载成功、实际系统里还注册着"
         OutputDebugStringW((L"[uninstall] " + machineErr + L"\n").c_str());
@@ -1477,13 +1535,14 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
 
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    bool silentInstall = false, silentUninstall = false, regMachine = false, unregMachine = false;
+    bool silentInstall = false, silentUninstall = false, regMachine = false, unregMachine = false, purgeDir = false;
     std::wstring cmdDir;
     for (int i = 1; i < argc; ++i) {
         if (_wcsicmp(argv[i], L"--install") == 0) silentInstall = true;
         else if (_wcsicmp(argv[i], L"--uninstall") == 0) silentUninstall = true;
         else if (_wcsicmp(argv[i], L"--register-machine") == 0) regMachine = true;
         else if (_wcsicmp(argv[i], L"--unregister-machine") == 0) unregMachine = true;
+        else if (_wcsicmp(argv[i], L"--purge-dir") == 0) purgeDir = true;
         else if (_wcsnicmp(argv[i], L"--dir=", 6) == 0) cmdDir = argv[i] + 6;
     }
     if (argv) LocalFree(argv);
@@ -1499,6 +1558,26 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
         return doSilentInstall(dir) ? 0 : 1;
     }
     if (silentUninstall) return doUninstall() ? 0 : 1;
+    if (purgeDir) {
+        // 由 scheduleSelfPurge 拉起的收尾副本：原安装程序还在运行时删不掉自己，
+        // 这里等它彻底退出后把整个目录再删一轮，仍删不掉的排队到重启。
+        std::wstring dir = cmdDir.empty() ? defaultInstallDir() : cmdDir;
+        killEngineProcesses();
+        for (int i = 0; i < 24; ++i) {
+            std::vector<std::wstring> failed;
+            removeDirRecursive(dir, failed);
+            if (failed.empty()) break;
+            if (i == 23) {
+                for (auto& f : failed) MoveFileExW(f.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+            }
+            Sleep(250);
+        }
+        // 把自己改个名留在 TEMP，下次系统清理或磁盘清理会带走；删不掉也不影响任何功能
+        std::wstring me = selfPath();
+        std::wstring trash = me + L".del";
+        MoveFileExW(me.c_str(), trash.c_str(), MOVEFILE_REPLACE_EXISTING);
+        return 0;
+    }
 
     GdiplusStartupInput gi;
     ULONG_PTR gdipToken = 0;

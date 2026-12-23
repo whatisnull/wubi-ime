@@ -5,7 +5,7 @@
 static const wchar_t* const WUBI_BRAND          = L"王的五笔";
 static const wchar_t* const WUBI_BRAND_TAGLINE  = L"五笔86 · 原生 TSF 输入法";
 static const wchar_t* const WUBI_BRAND_EN       = L"WANG'S WUBI 86";
-static const wchar_t* const WUBI_VERSION_STR = L"1.7.26";
+static const wchar_t* const WUBI_VERSION_STR = L"1.7.27";
 
 static const wchar_t* const WUBI_LICENSE_TEXT =
     L"王的五笔 最终用户许可协议\n\n"
@@ -34,6 +34,7 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.27|2026-12-23|卸载先结束输入引擎再删目录，装完能真正卸干净\n"
     L"# 1.7.26|2026-12-23|设置程序界面跟随系统主题；修掉从任务栏点回来冒出的灰色边框\n"
     L"## 灰色边框：这次找到了真正的时机\n"
     L"- 上一版删掉了自绘的那条 1px 描边，但你从任务栏点回来还是能看到一圈灰边，说明问题不在自绘，在系统重画窗口的那一瞬。\n"
