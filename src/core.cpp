@@ -41,10 +41,11 @@ const wchar_t* InputCore::punctFor(uint32_t vk, bool shift) {
     }
 }
 
-bool InputCore::init(const std::wstring& dataDir) {
+bool InputCore::init(const std::wstring& dataDir, DictionaryHolder* warm) {
     dictPath_     = dataDir + L"\\data\\wubi86.txt";
     userDictPath_ = ::userDictPath();
     settingsPath_ = ::userSettingsPath();
+    warm_         = warm;
 
     learner_.load(userDictPath_);
     settings_ = loadUiSettings(settingsPath_);
@@ -52,6 +53,22 @@ bool InputCore::init(const std::wstring& dataDir) {
     zhMode_    = true;
     shiftDown_ = shiftUsed_ = false;
     inited_    = true;
+
+    // 引擎已经预热好的那份词库直接用（同一进程里所有宿主连接共用一份索引，
+    // 20 万行只解析一次）。只有词库文件在预热之后被改过（stamp/size 对不上）
+    // 才退回自己加载，避免拿一份过期索引去裁决按键。
+    if (warm_) {
+        uint64_t size = 0;
+        uint64_t st = fileStamp(dictPath_, &size);
+        auto d = warm_->get();
+        if (d && st != 0 && st == d->stamp && size == d->bytes) {
+            dict_.bind(d);
+            dictLoaded_ = true;
+            dictStamp_  = st;
+            dictSize_   = size;
+        }
+    }
+
     ensureFresh();
     return dict_.size() > 0;
 }
@@ -60,7 +77,29 @@ void InputCore::ensureFresh() {
     if (!dictPath_.empty()) {
         uint64_t size = 0;
         uint64_t stamp = fileStamp(dictPath_, &size);
-        if (stamp != 0 && (!dictLoaded_ || stamp != dictStamp_ || size != dictSize_)) {
+        if (warm_) {
+            // 词库由引擎统一加载/热重载：这里只换指针，不重读文件。
+            // 每个宿主连接各读一遍 20 万行正是"首次打字卡几秒"的来源。
+            if (stamp != 0 && (stamp != dictStamp_ || size != dictSize_)) {
+                auto d = warm_->get();
+                if (d && d->stamp == stamp && d->bytes == size) {
+                    dict_.bind(d);
+                    dictLoaded_ = true;
+                    dictStamp_  = stamp;
+                    dictSize_   = size;
+                    resetDiscovery(discovery_);
+                } else if (!dictLoaded_ && size >= 64 * 1024) {
+                    // 引擎那份还没就绪/预热失败（词库缺失或损坏）：自兜底加载一次，
+                    // 至少让输入法能用，不至于打完字什么都没有。
+                    if (dict_.load(dictPath_)) {
+                        dictLoaded_ = true;
+                        resetDiscovery(discovery_);
+                        dictStamp_ = stamp;
+                        dictSize_  = size;
+                    }
+                }
+            }
+        } else if (stamp != 0 && (!dictLoaded_ || stamp != dictStamp_ || size != dictSize_)) {
             if (size >= 64 * 1024 && dict_.load(dictPath_)) {
                 dictLoaded_ = true;
                 resetDiscovery(discovery_);

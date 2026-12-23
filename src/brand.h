@@ -5,7 +5,7 @@
 static const wchar_t* const WUBI_BRAND          = L"王的五笔";
 static const wchar_t* const WUBI_BRAND_TAGLINE  = L"五笔86 · 原生 TSF 输入法";
 static const wchar_t* const WUBI_BRAND_EN       = L"WANG'S WUBI 86";
-static const wchar_t* const WUBI_VERSION_STR = L"1.7.29";
+static const wchar_t* const WUBI_VERSION_STR = L"1.7.31";
 
 static const wchar_t* const WUBI_LICENSE_TEXT =
     L"王的五笔 最终用户许可协议\n\n"
@@ -34,6 +34,14 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.31|2026-12-24|词库改二进制缓存，启动不再解析 20 万行\n"
+    L"## 启动提速：解析结果存成二进制，下次直接读\n"
+    L"- 词库 20 万行，以前每次引擎启动都要重新切分、解码、建前缀位图、三轮排序去重，实测 6 秒。\n"
+    L"- 现在解析一次后把整份索引按顺序写成紧凑二进制（跟微软五笔的 winwb86.dat 一个思路），之后启动直接读回来，省掉全部文本处理与排序。\n"
+    L"- 缓存靠源文件的修改时间和字节数校验：在线更新词库或手动换词库后自动判废重建，不会读到旧索引。\n"
+    L"- 缓存写入用临时文件加原子改名，读到损坏或不完整的文件一律丢弃并回退文本解析，不影响可用性。\n"
+    L"- 缓存放词库同目录；装在 Program Files 且普通用户不可写时，自动退到用户数据目录。\n"
+    L"# 1.7.30|2026-12-23|词库只解析一次全进程共用；装完与开机先预热引擎，首次打字不再卡\n"
     L"# 1.7.29|2026-12-23|卸载先撤壳再杀引擎，残留宿主拉不起引擎；修好目录只删一部分的问题\n"
     L"# 1.7.28|2026-12-23|装到 Program Files 先申请管理员权限；写入失败按权限/占用分别提示\n"
     L"# 1.7.27|2026-12-23|卸载先结束输入引擎再删目录，装完能真正卸干净\n"

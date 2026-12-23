@@ -427,6 +427,39 @@ static bool writeUninstallRegistry(const std::wstring& dir) {
     return true;
 }
 
+// 装完立刻把引擎拉起来预热词库。
+// 引擎是独立常驻进程，冷启动要先把 20 万行词库解析成索引（本机实测数秒）。
+// 如果等用户第一次按键时才由壳把它拉起来，那几秒就等在他的输入框上 ——
+// 这就是"安装完成后首次打字卡"的直接原因。这里提前起好，用户装完再去打字，
+// 引擎通常已经读完索引，体感上就没有那一下。
+static void startEngineForWarmUp(const std::wstring& dir) {
+    std::wstring exe = dir + L"\\WubiEngine.exe";
+    if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    SHELLEXECUTEINFOW sei = {};
+    sei.cbSize      = sizeof(sei);
+    sei.fMask       = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS;
+    sei.lpFile      = exe.c_str();
+    sei.lpDirectory = dir.c_str();
+    sei.nShow       = SW_HIDE;
+    if (ShellExecuteExW(&sei) && sei.hProcess) CloseHandle(sei.hProcess);
+}
+
+// 开机自启引擎：登录后它先把词库读好，之后随打随有，不会再出现"开机后
+// 第一次打字卡一下"。输入法引擎常驻是各家通行的做法（微软拼音 ChsIME、
+// 搜狗输入法都有常驻进程），而且这里本来就是单实例常驻设计。
+static void writeRunEntry(const std::wstring& dir) {
+    setRegStr(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+              L"WubiEngine", L"\"" + dir + L"\\WubiEngine.exe\"");
+}
+static void removeRunEntry() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+                      0, KEY_SET_VALUE, &k) == ERROR_SUCCESS) {
+        RegDeleteValueW(k, L"WubiEngine");
+        RegCloseKey(k);
+    }
+}
+
 static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err) {
     switch (step) {
     case 0: {
@@ -538,6 +571,9 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf)))
                 DeleteFileW((std::wstring(buf) + L"\\墨码五笔设置.lnk").c_str());
         }
+        // 最后一步：登记开机自启并立刻起引擎预热，让"装完第一次打字卡几秒"消失
+        writeRunEntry(dir);
+        startEngineForWarmUp(dir);
         return true;
     }
     default:
@@ -737,6 +773,7 @@ static bool doUninstall(const std::wstring& dirOverride = L"") {
     std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
     RegDeleteTreeW(HKEY_CURRENT_USER, tip.c_str());
     RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WubiIME");
+    removeRunEntry();   // 开机自启项必须一起清掉，否则卸载后登录时还会去找已删除的引擎
 
     std::wstring lnk = startMenuLnkPath();
     if (!lnk.empty()) DeleteFileW(lnk.c_str());

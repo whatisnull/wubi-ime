@@ -14,7 +14,9 @@
 class InputCore {
 public:
     // 初始化：加载词库/用户词典/设置
-    bool init(const std::wstring& dataDir);
+    // warm 非空时（引擎进程里那份共享词库）直接引用它的索引，不再重读 20 万行词库；
+    // 之后词库文件被换掉，ensureFresh 会自动切到引擎重载后的新索引。
+    bool init(const std::wstring& dataDir, DictionaryHolder* warm = nullptr);
     // 每次按键前调用：词库/设置文件变化则热重载
     void ensureFresh();
 
@@ -54,6 +56,7 @@ private:
 
     // ---- 数据 ----
     Dictionary      dict_;
+    DictionaryHolder* warm_ = nullptr;   // 引擎共享词库（非空时词库由引擎统一加载/重载）
     Learner         learner_;
     DiscoveryState  discovery_;
     CandidateModel  model_;

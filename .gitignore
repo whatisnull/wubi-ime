@@ -58,6 +58,10 @@ data/poetry_all.dict
 data/poetry_extra.txt
 data/*.txt.bak
 
+# ===== 词库二进制缓存（运行时由解析结果自动生成，跟机器绑定，不入库）=====
+*.cache
+*.cache.tmp
+
 # ===== 源码备份 =====
 *.bak
 *.bak_*
