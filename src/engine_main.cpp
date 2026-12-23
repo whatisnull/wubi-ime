@@ -134,6 +134,22 @@ done:
 }
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
+    // 卸载后，还没退出的宿主程序（豆包、浏览器、钉钉…）内存里仍留着旧壳，
+    // 用户一敲键盘它就会把引擎重新拉起来，然后占住 data\wubi86.txt，
+    // 导致卸载永远删不干净。这里做个自检：同目录的 WubiIME.dll 不在了，
+    // 说明程序已经被卸载，直接退出，不建管道、不读词库。
+    {
+        wchar_t self[MAX_PATH] = {};
+        if (GetModuleFileNameW(nullptr, self, MAX_PATH)) {
+            std::wstring shim = self;
+            size_t cut = shim.find_last_of(L"\\/");
+            if (cut != std::wstring::npos) {
+                shim = shim.substr(0, cut + 1) + L"WubiIME.dll";
+                if (GetFileAttributesW(shim.c_str()) == INVALID_FILE_ATTRIBUTES) return 0;
+            }
+        }
+    }
+
     // 单实例：多个宿主共用同一个引擎
     HANDLE mtx = CreateMutexW(nullptr, FALSE, L"Local\\WubiEngine_v1_singleton");
     if (mtx && GetLastError() == ERROR_ALREADY_EXISTS) return 0;

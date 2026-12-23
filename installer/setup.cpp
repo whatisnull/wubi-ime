@@ -580,29 +580,58 @@ static int killEngineProcesses() {
     return killed;
 }
 
+// TSF 输入法的 DLL 会被每一个支持输入法的程序映射进内存（豆包、飞书、钉钉、浏览器、
+// explorer…）。这些进程不退出，DLL 就删不掉，弹窗会说"文件已在 XXX 中打开"。
+// 但 Windows 允许对已映射的文件做同卷 MoveFile —— 只改目录项、不碰文件内容，
+// 进程照常运行，原目录立刻就能删。挪到 TEMP 后交给系统清理带走。
+static bool relocateToTemp(const std::wstring& path) {
+    wchar_t tmp[MAX_PATH] = {};
+    if (!GetTempPathW(MAX_PATH, tmp)) return false;
+    std::wstring base = path;
+    size_t p = base.find_last_of(L"\\/");
+    if (p != std::wstring::npos) base = base.substr(p + 1);
+    // 带上进程号，避免同名文件互相覆盖
+    std::wstring dst = std::wstring(tmp) + L"wubi_leftover_" +
+                       std::to_wstring(GetCurrentProcessId()) + L"_" + base;
+    if (!MoveFileExW(path.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING)) return false;
+    // 有管理员权限时顺手排进重启删除；没有也无所谓，TEMP 本来就会被系统清理
+    MoveFileExW(dst.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+    return true;
+}
+
 // 递归删目录。必须识别 reparse point：旧版本目录里的 data 可能是指向共享词库的 junction，
 // 直接进去会把别的版本正在用的词库一起删掉，所以碰到链接只删链接本身。
+//
+// 注意：必须先把目录项全部读进 vector 再逐个删。以前是在 FindNextFile 循环里直接删，
+// 删掉的项会让后续枚举错位，结果只删掉前几个文件 —— 实测就只删了 DLL、剩下四个文件还在。
 static void removeDirRecursive(const std::wstring& dir, std::vector<std::wstring>& failed) {
+    std::vector<std::wstring> items;
     WIN32_FIND_DATAW fd = {};
     HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
     if (h != INVALID_HANDLE_VALUE) {
         do {
             std::wstring name = fd.cFileName;
             if (name == L"." || name == L"..") continue;
-            std::wstring full = dir + L"\\" + name;
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
-                RemoveDirectoryW(full.c_str());
-                continue;
-            }
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                removeDirRecursive(full, failed);
-                continue;
-            }
-            SetFileAttributesW(full.c_str(), FILE_ATTRIBUTE_NORMAL);
-            if (!DeleteFileW(full.c_str()) && GetFileAttributesW(full.c_str()) != INVALID_FILE_ATTRIBUTES)
-                failed.push_back(full);
+            items.push_back(dir + L"\\" + name);
         } while (FindNextFileW(h, &fd));
         FindClose(h);
+    }
+    for (auto& full : items) {
+        DWORD attr = GetFileAttributesW(full.c_str());
+        if (attr == INVALID_FILE_ATTRIBUTES) continue;
+        if (attr & FILE_ATTRIBUTE_REPARSE_POINT) {
+            RemoveDirectoryW(full.c_str());
+            continue;
+        }
+        if (attr & FILE_ATTRIBUTE_DIRECTORY) {
+            removeDirRecursive(full, failed);
+            continue;
+        }
+        SetFileAttributesW(full.c_str(), FILE_ATTRIBUTE_NORMAL);
+        if (DeleteFileW(full.c_str())) continue;
+        if (GetFileAttributesW(full.c_str()) == INVALID_FILE_ATTRIBUTES) continue;  // 已经没了
+        if (relocateToTemp(full)) continue;   // 被宿主进程映射的 DLL：同卷挪走
+        failed.push_back(full);
     }
     RemoveDirectoryW(dir.c_str());
 }
@@ -661,8 +690,17 @@ static bool doUninstall(const std::wstring& dirOverride = L"") {
         if (runElevatedSelf(L"--uninstall --dir=\"" + dir + L"\"", e)) return true;
     }
 
-    // 0) 先结束输入引擎。它占着 WubiEngine.exe 和 data\wubi86.txt，
-    //    不先结束，后面所有删除都会失败、目录也就删不掉。
+    // 0) 先结束引擎，再把壳 DLL 弄掉，最后再杀一次。
+    //    只杀引擎不够：宿主程序内存里的旧壳会立刻把引擎重新拉起来（实测 PID 会变、词库又被占住）。
+    //    关键动作是让 WubiIME.dll 的目录项先消失 —— 引擎启动时会检查它，不在了就自己退出。
+    killEngineProcesses();
+    {
+        std::wstring shim = dir + L"\\WubiIME.dll";
+        if (!DeleteFileW(shim.c_str()) &&
+            GetFileAttributesW(shim.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            relocateToTemp(shim);   // 被宿主映射删不掉时同卷挪走，同样让目录项消失
+        }
+    }
     killEngineProcesses();
 
     // 1) 从当前用户的输入法列表移除（普通权限即可）
@@ -717,6 +755,13 @@ static bool doUninstall(const std::wstring& dirOverride = L"") {
     // 而且删不掉时只排队到重启，普通权限下那步还会静默失败。
     std::vector<std::wstring> failed;
     removeDirRecursive(dir, failed);
+    if (!failed.empty()) {
+        // 刚才那一轮里，残留宿主可能又拉起了引擎并占住词库，收掉后重试一轮
+        killEngineProcesses();
+        std::vector<std::wstring> retry;
+        removeDirRecursive(dir, retry);
+        failed = retry;
+    }
     if (!failed.empty()) {
         // 剩下的基本都是"正在运行的安装程序自己"。交给 TEMP 副本在父进程退出后再收尾一轮，
         // 第三方程序还占着的文件由副本排队到重启删除。
