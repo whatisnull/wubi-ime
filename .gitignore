@@ -1,0 +1,85 @@
+# ===== 构建产物 =====
+build/
+dist/
+*.o
+*.obj
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+
+# ===== tools 只保留构建与词库生成必需脚本，其余（探针、调试脚本、截图）不入库 =====
+tools/*
+!tools/build.bat
+!tools/build_mingw.bat
+!tools/build_engine.bat
+!tools/build_manager.bat
+!tools/build_setup.bat
+!tools/build_dictdeploy.bat
+!tools/build_dict.py
+!tools/make_freq.py
+!tools/make_logo.py
+!tools/update_dict.py
+!tools/build_poetry_dict.ps1
+!tools/merge_poetry_dict.ps1
+!tools/upgrade.ps1
+!tools/dictdeploy.cpp
+!tools/verify.py
+!tools/input_probe.cpp
+!tools/cand_probe.cpp
+!tools/learning_test.cpp
+
+# ===== 便携 MinGW-w64 工具链（约 1.6GB，按需自备）=====
+tools/mingw/
+
+# ===== Windows SDK 头文件包（约 470MB，按需自备）=====
+tools/sdkheaders/
+
+# ===== 早期 Logo 备选稿（设计素材，不入库）=====
+assets/ai/
+
+# ===== 安装包载荷副本（windres 打包前的中间产物）=====
+installer/payload/
+
+# ===== 上游码表仓库的本地克隆/链接（不入库）=====
+data/rime-wubi86-jidian/
+data/sougouscel/
+
+# ===== 词库中间产物与历史备份 =====
+data/*.pre-*.txt
+data/wubi86.orig.txt
+data/jieba_dict.txt
+data/jieba_wubi.txt
+data/poetry.dict
+data/poetry_all.dict
+data/poetry_extra.txt
+data/*.txt.bak
+
+# ===== 源码备份 =====
+*.bak
+*.bak_*
+src/*.bak*
+manager/*.bak*
+
+# ===== 截图与临时验证产物 =====
+tools/*.bmp
+tools/center_*.png
+tools/wizard_*.png
+tools/shot_*.png
+admin/
+
+# ===== 本地测试备份目录 =====
+build/pre_uninstall_backup/
+build/pre_cleanup_backup/
+
+# ===== 日志 =====
+*.log
+
+# ===== 编辑器 / 系统 =====
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

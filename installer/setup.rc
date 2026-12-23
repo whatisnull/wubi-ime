@@ -1,0 +1,37 @@
+1 ICON "../assets/logo.ico"
+2 RCDATA "../assets/logo.png"
+1 24 "app.manifest"
+101 RCDATA "payload/WubiIME.dll"
+102 RCDATA "payload/wubi86.txt"
+103 RCDATA "payload/WubiCenter.exe"
+104 RCDATA "payload/WubiEngine.exe"
+105 RCDATA "payload/logo.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,6,0,0
+PRODUCTVERSION 1,6,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Wang Wubi"
+            VALUE "FileDescription", "Wang's Wubi 86 Installer"
+            VALUE "FileVersion", "1.6.0.0"
+            VALUE "InternalName", "WangWubiSetup"
+            VALUE "LegalCopyright", "Copyright (c) 2026 Wang Wubi"
+            VALUE "OriginalFilename", "WubiSetup.exe"
+            VALUE "ProductName", "Wang's Wubi 86"
+            VALUE "ProductVersion", "1.6.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

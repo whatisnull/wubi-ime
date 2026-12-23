@@ -1,0 +1,1553 @@
+// 王的五笔 安装程序 v1.6.0（单文件 exe：内嵌 WubiIME.dll 薄壳、WubiEngine.exe 引擎、词库、设置中心）
+// 标准安装向导：① 欢迎 + 最终用户许可协议（同意 / 不同意）→ ② 选择安装目录（默认 + 浏览）
+//               → ③ 安装进度（分步执行）→ ④ 完成（可立即运行 王的五笔设置）
+// 命令行静默模式：王的五笔安装程序.exe --install [--dir=<目录>] | --uninstall
+#ifndef UNICODE
+#define UNICODE
+#endif
+#ifndef _UNICODE
+#define _UNICODE
+#endif
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <shellapi.h>
+#include <shlobj.h>
+#include <shlguid.h>
+#include <gdiplus.h>
+#include <string>
+#include <vector>
+#include <memory>
+#include <cmath>
+#include <cwchar>
+#include "../src/settings.h"
+#include "../src/brand.h"
+#include "../src/common.h"   // CLSID_WubiIME / GUID_WubiProfile —— GUID 的唯一权威来源
+
+using namespace Gdiplus;
+
+// 以前这里把 CLSID / Profile / 版本号全部写死，换 GUID 之后安装程序仍在按旧 GUID 干活：
+// 卸载时 removeFromUserLanguageList() 删的是旧值名，输入法列表里的新条目纹丝不动。
+// 现在改为运行期从 common.h 派生，升级换 GUID 不用再同步这个地方。
+static std::wstring g_appTitleBuf, g_clsidBuf, g_profBuf, g_imeBuf;
+static const wchar_t* APP_TITLE = L"王的五笔 安装程序";
+static const wchar_t* CLSID_STR = L"";
+static const wchar_t* PROFILE_STR = L"";
+static const wchar_t* IME_PROFILE_ID = L"";
+
+static void initIds() {
+    if (!g_clsidBuf.empty()) return;
+    wchar_t b1[64] = {}, b2[64] = {};
+    StringFromGUID2(CLSID_WubiIME, b1, 64);
+    StringFromGUID2(GUID_WubiProfile, b2, 64);
+    g_clsidBuf = b1;
+    g_profBuf = b2;
+    g_imeBuf = std::wstring(L"0804:") + b1 + b2;
+    g_appTitleBuf = std::wstring(WUBI_BRAND) + L" 安装程序 v" + WUBI_VERSION_STR;
+    CLSID_STR = g_clsidBuf.c_str();
+    PROFILE_STR = g_profBuf.c_str();
+    IME_PROFILE_ID = g_imeBuf.c_str();
+    APP_TITLE = g_appTitleBuf.c_str();
+}
+
+static const wchar_t* USER_PROFILE_KEY = L"Control Panel\\International\\User Profile\\zh-Hans-CN";
+static const wchar_t* SORT_ORDER_KEY = L"Software\\Microsoft\\CTF\\SortOrder\\AssemblyItem\\0x00000804\\{34745C63-B2F0-4784-8B67-5E12C8701A31}";
+
+enum {
+    IDR_PAYLOAD_DLL = 101,
+    IDR_PAYLOAD_DICT = 102,
+    IDR_PAYLOAD_MANAGER = 103,
+    IDR_PAYLOAD_ENGINE = 104,
+    IDR_PAYLOAD_ICON = 105
+};
+
+static HINSTANCE g_hInst = nullptr;
+static int R0(double v) { return (int)std::lround(v); }
+static int uiScaleDpi() {
+    HDC dc = GetDC(nullptr);
+    int dpi = dc ? GetDeviceCaps(dc, LOGPIXELSX) : 96;
+    if (dc) ReleaseDC(nullptr, dc);
+    return dpi > 0 ? dpi : 96;
+}
+
+
+// ---------- 不透明窗口：子像素 ClearType 渲染 ----------
+// 分层窗口（WS_EX_LAYERED + UpdateLayeredWindow）只能做灰度抗锯齿，小号中文会发虚；
+// 改为普通不透明窗口 + GDI+ ClearType，圆角用窗口区域裁剪，阴影交给 DWM。
+typedef HRESULT (WINAPI *PFN_DwmSetWindowAttribute)(HWND, DWORD, LPCVOID, DWORD);
+static void applyOpaqueFrame(HWND hwnd, int w, int h, int radius) {
+    HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+    if (dwm) {
+        auto setAttr = (PFN_DwmSetWindowAttribute)GetProcAddress(dwm, "DwmSetWindowAttribute");
+        if (setAttr) {
+            DWORD pref = 1; // DWMWCP_DONOTROUND：圆角半径按卡片自绘值，由 SetWindowRgn 完成
+            setAttr(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &pref, sizeof(pref));
+        }
+        FreeLibrary(dwm);
+    }
+    HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, radius * 2, radius * 2);
+    if (rgn) SetWindowRgn(hwnd, rgn, TRUE);
+}
+
+// ---------- 路径与注册表工具 ----------
+static std::wstring defaultInstallDir() {
+    wchar_t buf[MAX_PATH] = {};
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buf, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) {
+        if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, buf))) {
+            wcscpy(buf, L"C:\\");
+        }
+    }
+    return std::wstring(buf) + L"\\WubiIME";
+}
+static std::wstring regGetStr(HKEY hk, const wchar_t* sub, const wchar_t* name) {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(hk, sub, 0, KEY_READ, &k) != ERROR_SUCCESS) return L"";
+    wchar_t buf[1024] = {};
+    DWORD type = 0, sz = sizeof(buf);
+    std::wstring out;
+    if (RegQueryValueExW(k, name, nullptr, &type, (LPBYTE)buf, &sz) == ERROR_SUCCESS && type == REG_SZ)
+        out = buf;
+    RegCloseKey(k);
+    return out;
+}
+static bool regKeyExists(HKEY hk, const wchar_t* sub) {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(hk, sub, 0, KEY_READ, &k) == ERROR_SUCCESS) { RegCloseKey(k); return true; }
+    return false;
+}
+static bool setRegStr(HKEY hk, const wchar_t* sub, const wchar_t* name, const std::wstring& val) {
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(hk, sub, 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) != ERROR_SUCCESS)
+        return false;
+    LONG r = RegSetValueExW(k, name, 0, REG_SZ,
+        (const BYTE*)val.c_str(), (DWORD)((val.size() + 1) * sizeof(wchar_t)));
+    RegCloseKey(k);
+    return r == ERROR_SUCCESS;
+}
+static bool setRegDword(HKEY hk, const wchar_t* sub, const wchar_t* name, DWORD val) {
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(hk, sub, 0, nullptr, 0, KEY_WRITE, nullptr, &k, nullptr) != ERROR_SUCCESS)
+        return false;
+    LONG r = RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&val, sizeof(val));
+    RegCloseKey(k);
+    return r == ERROR_SUCCESS;
+}
+static std::wstring detectInstallDir() {
+    std::wstring reg = regGetStr(HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WubiIME", L"InstallLocation");
+    if (!reg.empty()) return reg;
+    std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
+    if (regKeyExists(HKEY_CURRENT_USER, tip.c_str()) || regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str()))
+        return defaultInstallDir();
+    return L"";
+}
+static bool isInstalled() {
+    std::wstring dir = detectInstallDir();
+    if (dir.empty()) return false;
+    return GetFileAttributesW((dir + L"\\WubiIME.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+static std::wstring selfPath() {
+    wchar_t buf[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, buf, MAX_PATH);
+    return buf;
+}
+
+// ---------- 系统级注册 / 当前用户输入法列表 ----------
+// Windows 10/11：TSF TIP 必须注册到 HKLM\Software\Microsoft\CTF\TIP（系统级），
+// 再用 input.dll!InstallLayoutOrTip 把配置加入当前用户“输入法列表”，Win+Space 与
+// 设置→添加键盘 才能看到。前者需要一次管理员权限，后者在普通用户进程完成。
+typedef BOOL (CALLBACK *PFN_InstallLayoutOrTip)(LPCWSTR, DWORD);
+static const DWORD ILOT_UNINSTALL = 0x00000001;
+
+static bool regValueExists(HKEY hk, const wchar_t* sub, const wchar_t* name) {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(hk, sub, 0, KEY_READ, &k) != ERROR_SUCCESS) return false;
+    DWORD type = 0, sz = 0;
+    LONG r = RegQueryValueExW(k, name, nullptr, &type, nullptr, &sz);
+    RegCloseKey(k);
+    return r == ERROR_SUCCESS;
+}
+static bool machineRegisteredTo(const std::wstring& dllPath) {
+    std::wstring sub = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR + L"\\InprocServer32";
+    std::wstring cur = regGetStr(HKEY_LOCAL_MACHINE, sub.c_str(), nullptr);
+    if (_wcsicmp(cur.c_str(), dllPath.c_str()) != 0) return false;
+    std::wstring lp = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR +
+                      L"\\LanguageProfile\\0x00000804\\" + PROFILE_STR;
+    return regKeyExists(HKEY_LOCAL_MACHINE, lp.c_str());
+}
+static bool inUserLanguageList() {
+    return regValueExists(HKEY_CURRENT_USER, USER_PROFILE_KEY, IME_PROFILE_ID);
+}
+// 以管理员身份重新启动自身执行辅助命令（--register-machine / --unregister-machine），等待结束
+static bool runElevatedSelf(const std::wstring& args, std::wstring& err) {
+    std::wstring exe = selfPath();
+    SHELLEXECUTEINFOW sei = {};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+    sei.lpVerb = L"runas";
+    sei.lpFile = exe.c_str();
+    sei.lpParameters = args.c_str();
+    sei.nShow = SW_HIDE;
+    if (!ShellExecuteExW(&sei) || !sei.hProcess) {
+        DWORD e = GetLastError();
+        err = (e == ERROR_CANCELLED)
+                  ? L"已取消管理员确认，无法注册系统输入法。请重新安装并在弹窗中点“是”。"
+                  : L"请求管理员权限失败（错误 " + std::to_wstring(e) + L"）";
+        return false;
+    }
+    DWORD code = 1;
+    if (WaitForSingleObject(sei.hProcess, 180000) == WAIT_TIMEOUT) {
+        TerminateProcess(sei.hProcess, 1);
+        CloseHandle(sei.hProcess);
+        err = L"注册系统输入法超时";
+        return false;
+    }
+    GetExitCodeProcess(sei.hProcess, &code);
+    CloseHandle(sei.hProcess);
+    if (code != 0) {
+        err = L"系统级注册输入法失败（写入系统注册表被拒绝或输入法内核无法加载）";
+        return false;
+    }
+    return true;
+}
+static bool addToUserLanguageList() {
+    HMODULE m = LoadLibraryW(L"input.dll");
+    if (m) {
+        auto fn = (PFN_InstallLayoutOrTip)GetProcAddress(m, "InstallLayoutOrTip");
+        if (fn) fn(IME_PROFILE_ID, 0);
+        FreeLibrary(m);
+    }
+    if (!inUserLanguageList()) {
+        // 兜底：与系统 API 写入的结构一致（User Profile 值 + SortOrder 顺序项）
+        setRegDword(HKEY_CURRENT_USER, USER_PROFILE_KEY, IME_PROFILE_ID, 1);
+        int slot = -1;
+        for (int i = 0; i < 32; ++i) {
+            wchar_t nm[16];
+            swprintf(nm, 16, L"%08X", i);
+            std::wstring sub = std::wstring(SORT_ORDER_KEY) + L"\\" + nm;
+            if (!regKeyExists(HKEY_CURRENT_USER, sub.c_str())) { slot = i; break; }
+            if (_wcsicmp(regGetStr(HKEY_CURRENT_USER, sub.c_str(), L"CLSID").c_str(), CLSID_STR) == 0) { slot = i; break; }
+        }
+        if (slot < 0) slot = 31;
+        wchar_t nm[16];
+        swprintf(nm, 16, L"%08X", slot);
+        std::wstring sub = std::wstring(SORT_ORDER_KEY) + L"\\" + nm;
+        setRegStr(HKEY_CURRENT_USER, sub.c_str(), L"CLSID", CLSID_STR);
+        setRegDword(HKEY_CURRENT_USER, sub.c_str(), L"KeyboardLayout", 0);
+        setRegStr(HKEY_CURRENT_USER, sub.c_str(), L"Profile", PROFILE_STR);
+    }
+    return inUserLanguageList();
+}
+static void removeFromUserLanguageList() {
+    HMODULE m = LoadLibraryW(L"input.dll");
+    if (m) {
+        auto fn = (PFN_InstallLayoutOrTip)GetProcAddress(m, "InstallLayoutOrTip");
+        if (fn) fn(IME_PROFILE_ID, ILOT_UNINSTALL);
+        FreeLibrary(m);
+    }
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, USER_PROFILE_KEY, 0, KEY_SET_VALUE, &k) == ERROR_SUCCESS) {
+        RegDeleteValueW(k, IME_PROFILE_ID);
+        RegCloseKey(k);
+    }
+    for (int i = 0; i < 32; ++i) {
+        wchar_t nm[16];
+        swprintf(nm, 16, L"%08X", i);
+        std::wstring sub = std::wstring(SORT_ORDER_KEY) + L"\\" + nm;
+        if (_wcsicmp(regGetStr(HKEY_CURRENT_USER, sub.c_str(), L"CLSID").c_str(), CLSID_STR) == 0)
+            RegDeleteTreeW(HKEY_CURRENT_USER, sub.c_str());
+    }
+}
+// 管理员辅助进程：写入系统级注册（HKLM）
+static bool doMachineRegister(const std::wstring& dir) {
+    std::wstring dllPath = dir + L"\\WubiIME.dll";
+    if (GetFileAttributesW(dllPath.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    HMODULE mod = LoadLibraryW(dllPath.c_str());
+    if (!mod) { if (SUCCEEDED(hrInit)) CoUninitialize(); return false; }
+    typedef HRESULT (STDAPICALLTYPE *REGPROC)(void);
+    REGPROC reg = (REGPROC)GetProcAddress(mod, "DllRegisterServer");
+    HRESULT hr = reg ? reg() : E_FAIL;
+    FreeLibrary(mod);
+    if (SUCCEEDED(hrInit)) CoUninitialize();
+    if (FAILED(hr)) return false;
+    return machineRegisteredTo(dllPath);
+}
+// 管理员辅助进程：清除系统级注册（HKLM）
+static bool doMachineUnregister(const std::wstring& dir) {
+    std::wstring dllPath = dir + L"\\WubiIME.dll";
+    HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    HMODULE mod = LoadLibraryW(dllPath.c_str());
+    if (mod) {
+        typedef HRESULT (STDAPICALLTYPE *REGPROC)(void);
+        REGPROC unreg = (REGPROC)GetProcAddress(mod, "DllUnregisterServer");
+        if (unreg) unreg();
+        FreeLibrary(mod);
+    }
+    if (SUCCEEDED(hrInit)) CoUninitialize();
+    std::wstring cls = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR;
+    std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, cls.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, tip.c_str());
+    return !regKeyExists(HKEY_LOCAL_MACHINE, cls.c_str()) && !regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str());
+}
+
+static std::wstring startMenuLnkPath() {
+    wchar_t buf[MAX_PATH] = {};
+    if (FAILED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf))) return L"";
+    return std::wstring(buf) + L"\\王的五笔设置.lnk";
+}
+
+// ---------- 释放内嵌资源 ----------
+static bool extractRes(int id, const std::wstring& dest) {
+    HRSRC res = FindResourceW(g_hInst, MAKEINTRESOURCEW(id), RT_RCDATA);
+    if (!res) return false;
+    DWORD sz = SizeofResource(g_hInst, res);
+    HGLOBAL hg = LoadResource(g_hInst, res);
+    void* p = hg ? LockResource(hg) : nullptr;
+    if (!p || !sz) return false;
+
+    auto writeOnce = [&](const std::wstring& path) -> bool {
+        HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
+                               CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (f == INVALID_HANDLE_VALUE) return false;
+        DWORD written = 0;
+        BOOL ok = WriteFile(f, p, sz, &written, nullptr);
+        CloseHandle(f);
+        return ok && written == sz;
+    };
+
+    if (writeOnce(dest)) return true;
+    // 被占用时尝试替换：先把旧文件改名，再写入
+    std::wstring old = dest + L".old";
+    DeleteFileW(old.c_str());
+    if (MoveFileExW(dest.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        if (writeOnce(dest)) { DeleteFileW(old.c_str()); return true; }
+        MoveFileExW(old.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    if (DeleteFileW(dest.c_str()) && writeOnce(dest)) return true;
+    return false;
+}
+
+static bool createStartMenuShortcut(const std::wstring& dir, std::wstring& err) {
+    std::wstring lnk = startMenuLnkPath();
+    if (lnk.empty()) { err = L"无法定位开始菜单目录"; return false; }
+    std::wstring target = dir + L"\\王的五笔设置.exe";
+    if (GetFileAttributesW(target.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        err = L"设置中心程序缺失";
+        return false;
+    }
+    bool ok = false;
+    HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    IShellLinkW* sl = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
+                                  IID_IShellLinkW, (void**)&sl);
+    if (SUCCEEDED(hr) && sl) {
+        sl->SetPath(target.c_str());
+        sl->SetWorkingDirectory(dir.c_str());
+        sl->SetDescription(L"王的五笔 设置");
+        IPersistFile* pf = nullptr;
+        if (SUCCEEDED(sl->QueryInterface(IID_IPersistFile, (void**)&pf)) && pf) {
+            if (SUCCEEDED(pf->Save(lnk.c_str(), TRUE))) ok = true;
+            pf->Release();
+        }
+        sl->Release();
+    }
+    if (SUCCEEDED(hrInit)) CoUninitialize();
+    if (!ok) err = L"创建开始菜单快捷方式失败";
+    return ok;
+}
+
+// ---------- 安装步骤（UI 向导与静默安装共用） ----------
+static std::wstring todayYmd() {
+    SYSTEMTIME st = {};
+    GetLocalTime(&st);
+    wchar_t buf[16] = {};
+    swprintf(buf, 16, L"%04d%02d%02d", st.wYear, st.wMonth, st.wDay);
+    return buf;
+}
+static bool writeUninstallRegistry(const std::wstring& dir) {
+    const wchar_t* key = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WubiIME";
+    std::wstring installer = dir + L"\\王的五笔安装程序.exe";
+    std::wstring manager = dir + L"\\王的五笔设置.exe";
+    setRegStr(HKEY_CURRENT_USER, key, L"DisplayName", L"王的五笔（五笔86）");
+    setRegStr(HKEY_CURRENT_USER, key, L"DisplayVersion", WUBI_VERSION_STR);
+    setRegStr(HKEY_CURRENT_USER, key, L"Publisher", WUBI_BRAND);
+    setRegStr(HKEY_CURRENT_USER, key, L"InstallLocation", dir);
+    setRegStr(HKEY_CURRENT_USER, key, L"DisplayIcon", manager);
+    setRegStr(HKEY_CURRENT_USER, key, L"UninstallString", L"\"" + installer + L"\" --uninstall");
+    setRegStr(HKEY_CURRENT_USER, key, L"QuietUninstallString", L"\"" + installer + L"\" --uninstall");
+    setRegStr(HKEY_CURRENT_USER, key, L"InstallDate", todayYmd());
+    setRegDword(HKEY_CURRENT_USER, key, L"NoModify", 1);
+    setRegDword(HKEY_CURRENT_USER, key, L"NoRepair", 1);
+    setRegDword(HKEY_CURRENT_USER, key, L"EstimatedSize", 12360);
+    return true;
+}
+
+static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err) {
+    switch (step) {
+    case 0: {
+        std::wstring dataDir = dir + L"\\data";
+        CreateDirectoryW(dir.c_str(), nullptr);
+        CreateDirectoryW(dataDir.c_str(), nullptr);
+        if (!extractRes(IDR_PAYLOAD_DLL, dir + L"\\WubiIME.dll")) {
+            err = L"释放输入法内核 WubiIME.dll 失败（文件被占用？请关闭正在使用王的五笔的程序后重试）";
+            return false;
+        }
+        // v1.6.0 起逻辑与词库在独立引擎进程里：壳（DLL）只负责收键/画候选/转发，
+        // 升级时只需重启 WubiEngine.exe，不必重启每个宿主程序。
+        if (!extractRes(IDR_PAYLOAD_ENGINE, dir + L"\\WubiEngine.exe")) {
+            err = L"释放输入引擎 WubiEngine.exe 失败（文件被占用？请关闭正在使用王的五笔的程序后重试）";
+            return false;
+        }
+        // 输入法图标必须与 DLL 同目录，注册代码会从这里找 logo.ico 写进 IconFile。
+        // 以前安装包没带这个文件，干净机器装完图标是系统默认的。
+        if (!extractRes(IDR_PAYLOAD_ICON, dir + L"\\logo.ico")) {
+            err = L"释放输入法图标 logo.ico 失败";
+            return false;
+        }
+        return true;
+    }
+    case 1: {
+        // 覆盖安装 / 修复时保留已在线更新的词库：用户可能已通过「检查并更新词库」获得新词条，
+        // 升级程序不应把它们冲掉；仅当词库缺失或明显损坏（< 200KB）时才释放内置词库。
+        std::wstring dst = dir + L"\\data\\wubi86.txt";
+        WIN32_FILE_ATTRIBUTE_DATA fad = {};
+        if (GetFileAttributesExW(dst.c_str(), GetFileExInfoStandard, &fad) &&
+            fad.nFileSizeHigh == 0 && fad.nFileSizeLow >= 200u * 1024u) {
+            return true;
+        }
+        if (!extractRes(IDR_PAYLOAD_DICT, dst)) {
+            err = L"释放五笔86词库失败";
+            return false;
+        }
+        return true;
+    }
+    case 2: {
+        if (!extractRes(IDR_PAYLOAD_MANAGER, dir + L"\\王的五笔设置.exe")) {
+            err = L"释放「王的五笔设置」失败";
+            return false;
+        }
+        std::wstring self = selfPath();
+        std::wstring inst = dir + L"\\王的五笔安装程序.exe";
+        if (_wcsicmp(self.c_str(), inst.c_str()) != 0) {
+            if (!CopyFileW(self.c_str(), inst.c_str(), FALSE)) {
+                err = L"写入安装/修复入口失败";
+                return false;
+            }
+        }
+        DeleteFileW((dir + L"\\卸载五笔86.exe").c_str());   // 清理旧版遗留副本
+        DeleteFileW((dir + L"\\墨码五笔设置.exe").c_str()); // 清理旧品牌文件
+        DeleteFileW((dir + L"\\墨码五笔安装程序.exe").c_str());
+        DeleteFileW((dir + L"\\卸载墨码五笔.exe").c_str());
+        return true;
+    }
+    case 3: {
+        // 系统级注册（HKLM）：Win10/11 只承认系统级 TSF 注册；已注册且指向当前 DLL 时跳过，不重复弹 UAC
+        std::wstring dllPath = dir + L"\\WubiIME.dll";
+        if (!machineRegisteredTo(dllPath)) {
+            std::wstring args = L"--register-machine --dir=\"" + dir + L"\"";
+            std::wstring e2;
+            if (!runElevatedSelf(args, e2)) {
+                err = e2;
+                return false;
+            }
+            if (!machineRegisteredTo(dllPath)) {
+                err = L"注册系统输入法后未能在系统注册表中检出「王的五笔」";
+                return false;
+            }
+        }
+        return true;
+    }
+    case 4: {
+        // 清理旧版按用户注册的残留，避免与系统级注册重复
+        {
+            std::wstring cls = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR;
+            std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
+            RegDeleteTreeW(HKEY_CURRENT_USER, cls.c_str());
+            RegDeleteTreeW(HKEY_CURRENT_USER, tip.c_str());
+        }
+        // 把「王的五笔」加入当前用户的输入法列表（Win+Space / 设置→添加键盘 可见）
+        if (!addToUserLanguageList()) {
+            err = L"未能把「王的五笔」加入系统输入法列表（安装后可在「王的五笔设置」点「添加到输入法列表」重试）";
+            return false;
+        }
+        return true;
+    }
+    case 5: {
+        writeUninstallRegistry(dir);
+        std::wstring e2;
+        if (!createStartMenuShortcut(dir, e2)) {
+            err = e2;
+            return false;
+        }
+        {   // 清理旧品牌的开始菜单快捷方式
+            wchar_t buf[MAX_PATH] = {};
+            if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf)))
+                DeleteFileW((std::wstring(buf) + L"\\墨码五笔设置.lnk").c_str());
+        }
+        return true;
+    }
+    default:
+        return true;
+    }
+}
+static bool doSilentInstall(const std::wstring& dir) {
+    std::wstring err;
+    for (int i = 0; i < 6; ++i) {
+        if (!runInstallStep(dir, i, err)) return false;
+    }
+    return true;
+}
+static bool doUninstall() {
+    std::wstring dir = detectInstallDir();
+    if (dir.empty()) dir = defaultInstallDir();
+    std::wstring dllPath = dir + L"\\WubiIME.dll";
+
+    // 1) 从当前用户的输入法列表移除（普通权限即可）
+    removeFromUserLanguageList();
+
+    // 2) 清理系统级注册（需要管理员权限，会弹出一次确认）
+    // 这里以前忽略返回值：UAC 被取消时静默失败，HKLM 里的 CLSID/TIP 全部留着，
+    // 而 DLL 已被删掉，切到该输入法必然加载失败。现在必须把结果带出去。
+    bool machineClean = true;
+    std::wstring machineErr;
+    {
+        std::wstring cls = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR;
+        std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
+        if (regKeyExists(HKEY_LOCAL_MACHINE, cls.c_str()) || regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str())) {
+            machineClean = runElevatedSelf(L"--unregister-machine --dir=\"" + dir + L"\"", machineErr);
+            if (machineClean) {
+                machineClean = !regKeyExists(HKEY_LOCAL_MACHINE, cls.c_str()) &&
+                               !regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str());
+                if (!machineClean) machineErr = L"系统级注册仍然存在（HKLM 未被清理）";
+            }
+        }
+    }
+
+    // 3) 清理按用户注册的旧残留与卸载项
+    HMODULE mod = LoadLibraryW(dllPath.c_str());
+    if (mod) {
+        typedef HRESULT (STDAPICALLTYPE *REGPROC)(void);
+        REGPROC unreg = (REGPROC)GetProcAddress(mod, "DllUnregisterServer");
+        if (unreg) unreg();
+        FreeLibrary(mod);
+    }
+    std::wstring cls = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR;
+    RegDeleteTreeW(HKEY_CURRENT_USER, cls.c_str());
+    std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
+    RegDeleteTreeW(HKEY_CURRENT_USER, tip.c_str());
+    RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WubiIME");
+
+    std::wstring lnk = startMenuLnkPath();
+    if (!lnk.empty()) DeleteFileW(lnk.c_str());
+    {
+        // 桌面的那个快捷方式以前漏删，卸载后桌面上还留着图标，点它只会报找不到文件
+        wchar_t buf[MAX_PATH] = {};
+        if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_DESKTOPDIRECTORY, nullptr, 0, buf)))
+            DeleteFileW((std::wstring(buf) + L"\\王的五笔设置.lnk").c_str());
+        if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf))) {
+            DeleteFileW((std::wstring(buf) + L"\\墨码五笔设置.lnk").c_str());
+            DeleteFileW((std::wstring(buf) + L"\\王的五笔设置.lnk").c_str());
+        }
+    }
+
+    // 补齐以前漏删的：引擎进程、词库更新程序、图标。
+    // 老版本卸载后目录里会剩 WubiEngine.exe / 词库更新.exe / logo.ico，看着像没卸干净。
+    std::wstring files[] = {
+        dir + L"\\data\\wubi86.txt",
+        dir + L"\\data\\wubi86.txt.bak",
+        dir + L"\\WubiIME.dll",
+        dir + L"\\WubiIME.dll.old",
+        dir + L"\\WubiEngine.exe",
+        dir + L"\\WubiEngine.exe.old",
+        dir + L"\\词库更新.exe",
+        dir + L"\\logo.ico",
+        dir + L"\\王的五笔设置.exe",
+        dir + L"\\王的五笔安装程序.exe",
+        dir + L"\\WubiSetup.exe",
+        dir + L"\\卸载王的五笔.exe",
+        dir + L"\\墨码五笔设置.exe",
+        dir + L"\\墨码五笔安装程序.exe",
+        dir + L"\\卸载墨码五笔.exe",
+        dir + L"\\卸载五笔86.exe"
+    };
+    for (auto& f : files) {
+        if (GetFileAttributesW(f.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+        if (!DeleteFileW(f.c_str())) {
+            if (GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                MoveFileExW(f.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+            }
+        }
+    }
+    RemoveDirectoryW((dir + L"\\data").c_str());
+    RemoveDirectoryW(dir.c_str());
+    if (!machineClean) {
+        // 让调用方把失败明确报出来，不再"看着卸载成功、实际系统里还注册着"
+        OutputDebugStringW((L"[uninstall] " + machineErr + L"\n").c_str());
+        return false;
+    }
+    return true;
+}
+
+// ======================= 向导界面 =======================
+namespace {
+
+static const int CW = 700, CH = 616, MARGIN = 0;
+
+struct Region { RECT r; int id; };
+
+enum {
+    R_NONE = 0,
+    R_CLOSE = 1,
+    R_AGREE = 2, R_DISAGREE,
+    R_BROWSE, R_DEFAULTDIR,
+    R_BACK, R_NEXT, R_CANCEL, R_INSTALL, R_FINISH, R_OPENSYS, R_RUNCHK, R_FAILCLOSE
+};
+
+static HWND        g_hwnd = nullptr;
+static double      g_s = 1.0;
+static int         g_cardW = 0, g_cardH = 0, g_margin = 0, g_winW = 0, g_winH = 0;
+static int         g_posX = 0, g_posY = 0;
+static Bitmap*     g_logo = nullptr;
+
+static RECT rcClose{}, rcStep[4]{}, rcLicCard{}, rcRadioAgree{}, rcRadioDisagree{};
+static RECT rcDirBox{}, rcBrowse{}, rcDefaultDir{};
+static RECT rcProgressTrack{}, rcRunChk{};
+static RECT rcBtnLeft{}, rcBtnSec{}, rcBtnPrimary{}, rcBtnTertiary{};
+static RECT rcDonePath{}, rcDoneNext{};
+
+static std::vector<Region> g_regions;
+static int    g_page = 0;
+static int    g_hover = R_NONE, g_pressed = R_NONE;
+static bool   g_dragging = false;
+static POINT  g_dragCursor{}, g_dragWin{};
+static bool   g_tracking = false;
+static int    g_agree = 0;            // 0 未选 1 同意 -1 不同意
+static std::wstring g_dir;
+static bool   g_wasInstalled = false;
+static int    g_step = 0;             // 已完成的安装步骤数（0..5）
+static bool   g_installing = false;
+static bool   g_failed = false;
+static std::wstring g_err;
+static bool   g_runAfter = true;
+static int    g_licScroll = 0, g_licMax = 0;
+
+static void makeRoundRect(GraphicsPath& p, const RectF& r, REAL radius);
+static void fillRound(Graphics& g, const RectF& r, REAL radius, const Color& c);
+static void strokeRound(Graphics& g, const RectF& r, REAL radius, const Color& c, REAL width);
+
+static int S(double v) { return R0(v * g_s); }
+static RECT SRect(double x, double y, double w, double h) {
+    RECT r = { S(x), S(y), S(x + w), S(y + h) };
+    return r;
+}
+static RectF RF(const RECT& r) {
+    return RectF((REAL)r.left, (REAL)r.top, (REAL)(r.right - r.left), (REAL)(r.bottom - r.top));
+}
+static RectF RF2(double x, double y, double w, double h) {
+    return RectF((REAL)S(x), (REAL)S(y), (REAL)S(w), (REAL)S(h));
+}
+static Color Col(int r, int g, int b, int a = 255) {
+    return Color((BYTE)a, (BYTE)r, (BYTE)g, (BYTE)b);
+}
+
+static void computeGeom() {
+    g_s = uiScaleDpi() / 96.0;
+    if (g_s < 0.75) g_s = 0.75;
+    g_cardW = S(CW);
+    g_cardH = S(CH);
+    g_margin = S(MARGIN);
+    g_winW = g_cardW + g_margin * 2;
+    g_winH = g_cardH + g_margin * 2;
+
+    rcClose = SRect(634, 20, 32, 32);
+    for (int i = 0; i < 4; ++i) rcStep[i] = SRect(34 + i * 158, 102, 148, 28);
+    rcLicCard = SRect(34, 206, 632, 236);
+    rcRadioAgree = SRect(34, 456, 632, 34);
+    rcRadioDisagree = SRect(34, 494, 632, 34);
+
+    rcDirBox = SRect(34, 236, 632, 52);
+    rcBrowse = SRect(568, 246, 86, 32);
+    rcDefaultDir = SRect(34, 302, 112, 26);
+    rcRunChk = SRect(34, 462, 500, 34);
+    rcDonePath = SRect(34, 236, 632, 52);
+    rcDoneNext = SRect(34, 304, 632, 146);
+
+    rcProgressTrack = SRect(34, 214, 632, 14);
+    rcBtnLeft = SRect(34, 558, 108, 42);
+    rcBtnSec = SRect(392, 558, 120, 42);
+    rcBtnPrimary = SRect(522, 558, 144, 42);
+    rcBtnTertiary = SRect(352, 558, 160, 42);
+}
+
+static void buildRegions() {
+    g_regions.clear();
+    auto add = [](const RECT& r, int id) { g_regions.push_back({ r, id }); };
+    if (!g_installing) add(rcClose, R_CLOSE);
+    if (g_page == 0) {
+        add(rcRadioAgree, R_AGREE);
+        add(rcRadioDisagree, R_DISAGREE);
+        add(rcBtnSec, R_CANCEL);
+        add(rcBtnPrimary, R_NEXT);
+    } else if (g_page == 1) {
+        add(rcBrowse, R_BROWSE);
+        add(rcDefaultDir, R_DEFAULTDIR);
+        add(rcBtnLeft, R_BACK);
+        add(rcBtnSec, R_CANCEL);
+        add(rcBtnPrimary, R_INSTALL);
+    } else if (g_page == 2) {
+        if (g_failed) add(rcBtnPrimary, R_FAILCLOSE);
+    } else if (g_page == 3) {
+        add(rcRunChk, R_RUNCHK);
+        add(rcBtnTertiary, R_OPENSYS);
+        add(rcBtnPrimary, R_FINISH);
+    }
+}
+static bool regionEnabled(int id) {
+    if (id == R_NEXT) return g_agree == 1;
+    return true;
+}
+static int hitTest(int x, int y) {
+    POINT p = { x, y };
+    for (auto it = g_regions.rbegin(); it != g_regions.rend(); ++it) {
+        if (PtInRect(&it->r, p)) return it->id;
+    }
+    return R_NONE;
+}
+
+// ---------- 绘图基础 ----------
+void makeRoundRect(GraphicsPath& p, const RectF& r, REAL radius) {
+    REAL rad = radius;
+    REAL maxR = std::min(r.Width, r.Height) / 2.0f;
+    if (rad > maxR) rad = maxR;
+    if (rad <= 0.1f) { p.AddRectangle(r); return; }
+    REAL d = rad * 2.0f;
+    p.AddArc(r.X, r.Y, d, d, 180, 90);
+    p.AddArc(r.GetRight() - d, r.Y, d, d, 270, 90);
+    p.AddArc(r.GetRight() - d, r.GetBottom() - d, d, d, 0, 90);
+    p.AddArc(r.X, r.GetBottom() - d, d, d, 90, 90);
+    p.CloseFigure();
+}
+void fillRound(Graphics& g, const RectF& r, REAL radius, const Color& c) {
+    GraphicsPath p; makeRoundRect(p, r, radius);
+    SolidBrush br(c); g.FillPath(&br, &p);
+}
+void strokeRound(Graphics& g, const RectF& r, REAL radius, const Color& c, REAL width) {
+    GraphicsPath p; makeRoundRect(p, r, radius);
+    Pen pen(c, width); g.DrawPath(&pen, &p);
+}
+struct FontCache {
+    FontFamily* fam = nullptr;
+    std::vector<std::pair<long long, std::unique_ptr<Font>>> items;
+    Font& get(double px, bool bold) {
+        long long key = (long long)std::llround(px * 100.0) * 2 + (bold ? 1 : 0);
+        for (auto& kv : items) if (kv.first == key) return *kv.second;
+        items.push_back({ key, std::make_unique<Font>(fam, (REAL)px,
+                            bold ? FontStyleBold : FontStyleRegular, UnitPixel) });
+        return *items.back().second;
+    }
+};
+static void txt(Graphics& g, FontCache& fc, const std::wstring& s, double px, bool bold,
+                const Color& c, double x, double y, double w, double h,
+                StringAlignment hAlign = StringAlignmentNear,
+                StringAlignment vAlign = StringAlignmentCenter, bool ellipsis = true) {
+    StringFormat f;
+    f.SetAlignment(hAlign);
+    f.SetLineAlignment(vAlign);
+    f.SetFormatFlags(StringFormatFlagsNoWrap);
+    if (ellipsis) f.SetTrimming(StringTrimmingEllipsisCharacter);
+    SolidBrush br(c);
+    g.DrawString(s.c_str(), (INT)s.size(), &fc.get(px * g_s, bold), RF2(x, y, w, h), &f, &br);
+}
+static void drawButton(Graphics& g, FontCache& fc, const RECT& rc, const std::wstring& label,
+                       int style, bool enabled, int id, double fontSize = 13.5) {
+    // style: 0 次要（白底描边） 1 主要（蓝色）
+    RectF r = RF(rc);
+    bool hover = enabled && g_hover == id;
+    bool press = enabled && g_pressed == id;
+    REAL rad = (REAL)S(10);
+    Color bg, fg, border;
+    if (style == 1) {
+        border = Col(0, 0, 0, 0);
+        if (!enabled) {
+            bg = Col(226, 232, 240);
+            fg = Col(100, 116, 139);
+        } else {
+            bg = press ? Col(30, 64, 175) : (hover ? Col(29, 78, 216) : Col(37, 99, 235));
+            fg = Col(255, 255, 255);
+        }
+    } else {
+        border = Col(203, 213, 225);
+        bg = !enabled ? Col(248, 250, 252)
+                      : (press ? Col(226, 232, 240) : (hover ? Col(241, 245, 249) : Col(255, 255, 255)));
+        fg = enabled ? Col(30, 41, 59) : Col(148, 163, 184);
+    }
+    fillRound(g, r, rad, bg);
+    if (border.GetA() > 0) strokeRound(g, r, rad, border, 1.2f);
+    StringFormat f;
+    f.SetAlignment(StringAlignmentCenter);
+    f.SetLineAlignment(StringAlignmentCenter);
+    f.SetFormatFlags(StringFormatFlagsNoWrap);
+    SolidBrush br(fg);
+    g.DrawString(label.c_str(), (INT)label.size(), &fc.get(fontSize * g_s, style == 1), r, &f, &br);
+}
+
+// ---------- 头部 / 步骤条 / 页脚 ----------
+static void drawHeader(Graphics& g, FontCache& fc) {
+    const double s = g_s;
+    {
+        RectF band(0, 0, (REAL)g_cardW, (REAL)S(88));
+        LinearGradientBrush lg(PointF(0, 0), PointF((REAL)g_cardW, (REAL)S(88)),
+                               Col(241, 246, 255), Col(255, 255, 255));
+        g.FillRectangle(&lg, band);
+        Pen sep(Col(226, 232, 240), 1.0f);
+        g.DrawLine(&sep, 0.0f, (REAL)S(88), (REAL)g_cardW, (REAL)S(88));
+    }
+    if (g_logo) {
+        g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+        g.DrawImage(g_logo, RF2(34, 19, 48, 48));
+    }
+    txt(g, fc, WUBI_BRAND, 23.5, true, Col(15, 23, 42), 96, 16, 360, 34);
+    txt(g, fc, std::wstring(L"五笔86 · 原生 TSF 输入法 · 安装程序  v") + WUBI_VERSION_STR, 12.8, false,
+        Col(71, 85, 105), 96, 51, 520, 22);
+
+    RectF cr = RF(rcClose);
+    if (!g_installing && g_hover == R_CLOSE) fillRound(g, cr, cr.Height / 2, Col(226, 232, 240));
+    if (!g_installing) {
+        REAL cx = cr.X + cr.Width / 2, cy = cr.Y + cr.Height / 2;
+        REAL d = 6.5f * (REAL)s;
+        Pen xp(Col(71, 85, 105), 1.9f * (REAL)s);
+        xp.SetStartCap(LineCapRound);
+        xp.SetEndCap(LineCapRound);
+        g.DrawLine(&xp, cx - d, cy - d, cx + d, cy + d);
+        g.DrawLine(&xp, cx + d, cy - d, cx - d, cy + d);
+    }
+
+    // 步骤条
+    const wchar_t* labels[4] = { L"许可协议", L"安装目录", L"正在安装", L"完成" };
+    for (int i = 0; i < 4; ++i) {
+        bool done = i < g_page;
+        bool cur = i == g_page;
+        RectF pill = RF(rcStep[i]);
+        fillRound(g, pill, pill.Height / 2,
+                  cur ? Col(37, 99, 235) : (done ? Col(219, 234, 254) : Col(238, 242, 247)));
+        Color tx = cur ? Col(255, 255, 255) : (done ? Col(30, 64, 175) : Col(71, 85, 105));
+        txt(g, fc, done ? L"✓" : std::to_wstring(i + 1), 11.6, true, tx,
+            34 + i * 158 + 12, 102, 18, 28, StringAlignmentCenter);
+        txt(g, fc, labels[i], 12.8, cur || done, tx, 34 + i * 158 + 32, 102, 108, 28);
+        if (i < 3) {
+            Pen ln(done ? Col(147, 197, 253) : Col(203, 213, 225), 2.0f * (REAL)s);
+            REAL y = (REAL)S(116);
+            g.DrawLine(&ln, (REAL)S(34 + i * 158 + 150), y, (REAL)S(34 + (i + 1) * 158 - 2), y);
+        }
+    }
+}
+
+static void drawFooter(Graphics& g, FontCache& fc) {
+    Pen sep(Col(226, 232, 240), 1.0f);
+    g.DrawLine(&sep, (REAL)S(34), (REAL)S(548), (REAL)S(666), (REAL)S(548));
+    std::wstring hint;
+    if (g_page == 0)
+        hint = g_agree == 1 ? L"已同意许可协议，点击「下一步」继续"
+             : (g_agree == -1 ? L"已选择不同意，请点击「取消」退出安装"
+                              : L"请先阅读协议并选择“我同意”或“我不同意”");
+    else if (g_page == 1) hint = L"仅注册输入法时需管理员确认，其余免提权";
+    else if (g_page == 2) hint = g_failed ? L"安装失败" : L"安装过程中请勿关闭窗口";
+    else hint = L"点击「完成」结束安装";
+    double hx = g_page == 1 ? 156 : 34;          // 目录页左侧有「上一步」按钮，提示右移避免压字
+    double hw = g_page == 1 ? 236 : 340;
+    txt(g, fc, hint, g_page == 1 ? 11.0 : 12.5, false,
+        g_page == 0 && g_agree == -1 ? Col(154, 52, 18) : Col(71, 85, 105), hx, 558, hw, 42);
+
+    if (g_page == 0) {
+        drawButton(g, fc, rcBtnSec, L"取消", 0, true, R_CANCEL);
+        drawButton(g, fc, rcBtnPrimary, L"下一步", 1, g_agree == 1, R_NEXT);
+    } else if (g_page == 1) {
+        drawButton(g, fc, rcBtnLeft, L"上一步", 0, true, R_BACK);
+        drawButton(g, fc, rcBtnSec, L"取消", 0, true, R_CANCEL);
+        drawButton(g, fc, rcBtnPrimary, g_wasInstalled ? L"升级 / 重新安装" : L"安装", 1, true, R_INSTALL);
+    } else if (g_page == 2) {
+        if (g_failed) {
+            drawButton(g, fc, rcBtnPrimary, L"关闭", 1, true, R_FAILCLOSE);
+        } else {
+            txt(g, fc, L"正在安装，请稍候…", 12.5, false, Col(71, 85, 105), 486, 558, 180, 42,
+                StringAlignmentFar);
+        }
+    } else if (g_page == 3) {
+        drawButton(g, fc, rcBtnTertiary, L"打开系统输入法设置", 0, true, R_OPENSYS, 12.8);
+        drawButton(g, fc, rcBtnPrimary, L"完成", 1, true, R_FINISH);
+    }
+}
+
+// ---------- 第 1 页：欢迎 + 许可协议 ----------
+static void drawLicensePage(Graphics& g, FontCache& fc) {
+    txt(g, fc, L"欢迎使用 王的五笔 安装向导", 21.5, true, Col(15, 23, 42), 34, 140, 560, 34);
+    txt(g, fc, L"在继续安装之前，请阅读并同意以下最终用户许可协议。", 13.4, false, Col(51, 65, 85),
+        34, 178, 620, 20);
+
+    RectF card = RF(rcLicCard);
+    fillRound(g, card, (REAL)S(10), Col(248, 250, 252));
+    strokeRound(g, card, (REAL)S(10), Col(203, 213, 225), 1.0f);
+
+    REAL pad = (REAL)S(16);
+    RectF view(card.X + pad, card.Y + pad, card.Width - pad * 2 - (REAL)S(8), card.Height - pad * 2);
+    g.SetClip(view, CombineModeReplace);
+    Font& f = fc.get(13.0 * g_s, false);
+    RectF layout(0, 0, view.Width - (REAL)S(10), 4000.0f), bounds;
+    g.MeasureString(WUBI_LICENSE_TEXT, -1, &f, layout, &bounds);
+    g_licMax = (int)std::max(0.0f, bounds.Height - view.Height + (REAL)S(8));
+    if (g_licScroll > g_licMax) g_licScroll = g_licMax;
+    if (g_licScroll < 0) g_licScroll = 0;
+    StringFormat fmt;
+    fmt.SetAlignment(StringAlignmentNear);
+    fmt.SetLineAlignment(StringAlignmentNear);
+    SolidBrush tb(Col(15, 23, 42));
+    RectF drawRect(view.X, view.Y - (REAL)g_licScroll, view.Width - (REAL)S(10), 4000.0f);
+    g.DrawString(WUBI_LICENSE_TEXT, -1, &f, drawRect, &fmt, &tb);
+    g.ResetClip();
+    if (g_licMax > 0) {
+        REAL tx = view.GetRight() + (REAL)S(3);
+        fillRound(g, RectF(tx, view.Y, (REAL)S(6), view.Height), (REAL)S(3), Col(226, 232, 240));
+        REAL th = std::max((REAL)S(36), view.Height * view.Height / (view.Height + (REAL)g_licMax));
+        REAL ty = view.Y + (view.Height - th) * ((REAL)g_licScroll / (REAL)g_licMax);
+        fillRound(g, RectF(tx, ty, (REAL)S(6), th), (REAL)S(3), Col(100, 116, 139));
+    }
+
+    auto radio = [&](const RECT& rc, bool selected, bool hover, const wchar_t* label) {
+        if (hover) {
+            RectF hr((REAL)(rc.left - S(6)), (REAL)(rc.top + S(1)),
+                     (REAL)(rc.right - rc.left + S(12)), (REAL)(rc.bottom - rc.top - S(2)));
+            fillRound(g, hr, (REAL)S(8), Col(239, 246, 255));
+        }
+        REAL ry = (REAL)rc.top + ((REAL)(rc.bottom - rc.top) - (REAL)S(22)) / 2;
+        RectF ring((REAL)rc.left + (REAL)S(4), ry, (REAL)S(22), (REAL)S(22));
+        if (selected) {
+            fillRound(g, ring, ring.Width / 2, Col(37, 99, 235));
+            SolidBrush wb(Col(255, 255, 255));
+            g.FillEllipse(&wb, ring.X + ring.Width * 0.30f, ring.Y + ring.Height * 0.30f,
+                          ring.Width * 0.40f, ring.Height * 0.40f);
+        } else {
+            fillRound(g, ring, ring.Width / 2, Col(255, 255, 255));
+            strokeRound(g, ring, ring.Width / 2, hover ? Col(37, 99, 235) : Col(148, 163, 184), 1.8f);
+        }
+        txt(g, fc, label, 13.6, selected, selected ? Col(29, 78, 216) : Col(15, 23, 42),
+            (double)rc.left / g_s + 40.0, (double)rc.top / g_s, 580.0,
+            (double)(rc.bottom - rc.top) / g_s);
+    };
+    radio(rcRadioAgree, g_agree == 1, g_hover == R_AGREE, L"我同意以上许可协议的条款，继续安装");
+    radio(rcRadioDisagree, g_agree == -1, g_hover == R_DISAGREE, L"我不同意以上许可协议，退出安装");
+}
+
+// ---------- 第 2 页：选择安装目录 ----------
+static void drawDirPage(Graphics& g, FontCache& fc) {
+    txt(g, fc, L"选择安装位置", 21.5, true, Col(15, 23, 42), 34, 140, 560, 34);
+    txt(g, fc, L"选择安装位置；注册系统输入法时会请求一次管理员权限（写入系统注册表项）。", 13.4, false,
+        Col(51, 65, 85), 34, 178, 632, 20);
+    txt(g, fc, L"安装目录", 13.5, true, Col(15, 23, 42), 34, 208, 200, 22);
+
+    RectF box = RF(rcDirBox);
+    fillRound(g, box, (REAL)S(10), Col(248, 250, 252));
+    strokeRound(g, box, (REAL)S(10), Col(148, 163, 184), 1.2f);
+    {
+        REAL fx = box.X + (REAL)S(16), fy = box.Y + (REAL)S(17);
+        REAL w = (REAL)S(20), h = (REAL)S(17);
+        fillRound(g, RectF(fx, fy, w * 0.46f, h * 0.42f), (REAL)S(2), Col(96, 165, 250));
+        fillRound(g, RectF(fx, fy + h * 0.26f, w, h * 0.74f), (REAL)S(2.5f), Col(37, 99, 235));
+    }
+    txt(g, fc, g_dir, 13.4, false, Col(15, 23, 42), 34 + 50, 236, 632 - 50 - 104, 52);
+    {
+        RectF br = RF(rcBrowse);
+        bool hov = g_hover == R_BROWSE, pr = g_pressed == R_BROWSE;
+        fillRound(g, br, (REAL)S(8), pr ? Col(226, 232, 240) : (hov ? Col(239, 246, 255) : Col(255, 255, 255)));
+        strokeRound(g, br, (REAL)S(8), hov ? Col(37, 99, 235) : Col(148, 163, 184), 1.2f);
+        txt(g, fc, L"浏览…", 13.2, false, Col(15, 23, 42), 568, 246, 86, 32, StringAlignmentCenter);
+    }
+    txt(g, fc, L"恢复默认目录", 13.0, false,
+        g_hover == R_DEFAULTDIR ? Col(37, 99, 235) : Col(30, 64, 175), 34, 302, 110, 26);
+    txt(g, fc, L"约 7 MB  ·  默认位置：%LOCALAPPDATA%\\WubiIME", 12.5, false, Col(71, 85, 105),
+        150, 302, 520, 26);
+
+    {
+        RectF r = RF2(34, 344, 310, 106);
+        fillRound(g, r, (REAL)S(10), Col(248, 250, 252));
+        strokeRound(g, r, (REAL)S(10), Col(203, 213, 225), 1.0f);
+        txt(g, fc, L"安装内容", 13.6, true, Col(15, 23, 42), 52, 356, 200, 22);
+        txt(g, fc, L"内核、五笔86词库 91453 条、设置中心、", 12.8, false, Col(15, 23, 42), 52, 386, 286, 20);
+        txt(g, fc, L"系统注册与输入法列表登记。", 12.8, false, Col(15, 23, 42), 52, 412, 286, 20);
+    }
+    {
+        RectF r = RF2(356, 344, 310, 106);
+        fillRound(g, r, (REAL)S(10), Col(248, 250, 252));
+        strokeRound(g, r, (REAL)S(10), Col(203, 213, 225), 1.0f);
+        txt(g, fc, L"升级与数据保留", 13.6, true, Col(15, 23, 42), 374, 356, 220, 22);
+        txt(g, fc, L"覆盖安装 / 升级保留用户数据：", 12.8, false, Col(15, 23, 42), 374, 386, 286, 20);
+        txt(g, fc, L"已更新词库、词频记录与外观设置。", 12.8, false, Col(15, 23, 42), 374, 412, 286, 20);
+    }
+    txt(g, fc, L"文件写入当前用户目录；仅“注册输入法”一步需要管理员确认，其余步骤无需提权。", 12.6, false,
+        Col(71, 85, 105), 34, 470, 632, 22);
+}
+
+// ---------- 第 3 页：安装进度 ----------
+static const wchar_t* STEP_LABELS[6] = {
+    L"释放输入法内核与输入引擎（DLL + WubiEngine）",
+    L"释放五笔86词库 wubi86.txt（内置 20.7 万条，含古诗词整句）",
+    L"释放「王的五笔设置」与安装入口",
+    L"注册系统输入法（将弹出管理员确认）",
+    L"将「王的五笔」加入系统输入法列表",
+    L"写入卸载信息与开始菜单快捷方式"
+};
+static void drawProgressPage(Graphics& g, FontCache& fc) {
+    txt(g, fc, L"正在安装 王的五笔", 21.5, true, Col(15, 23, 42), 34, 140, 560, 34);
+    txt(g, fc, g_failed ? L"安装过程中遇到问题，请查看下方提示。"
+                        : L"正在释放文件、注册输入法并加入输入法列表；若弹出管理员确认请点“是”。", 13.4, false,
+        g_failed ? Col(185, 28, 28) : Col(51, 65, 85), 34, 178, 632, 20);
+
+    float ratio = (float)g_step / 6.0f;
+    if (!g_failed && ratio < 0.02f) ratio = 0.02f;
+    if (ratio > 1.0f) ratio = 1.0f;
+    RectF track = RF(rcProgressTrack);
+    fillRound(g, track, track.Height / 2, Col(226, 232, 240));
+    if (ratio > 0) {
+        RectF fill(track.X, track.Y, track.Width * ratio, track.Height);
+        fillRound(g, fill, track.Height / 2, g_failed ? Col(220, 38, 38) : Col(37, 99, 235));
+    }
+    txt(g, fc, std::to_wstring((int)std::lround(ratio * 100)) + L"%", 16.0, true,
+        g_failed ? Col(185, 28, 28) : Col(30, 64, 175), 34, 240, 632, 26, StringAlignmentFar);
+
+    for (int i = 0; i < 6; ++i) {
+        double y = 262 + i * 39;
+        bool done = i < g_step;
+        bool cur = (i == g_step) && !g_failed;
+        bool failedHere = g_failed && i == g_step;
+        RectF ic = RF2(34, y, 26, 26);
+        if (done) {
+            fillRound(g, ic, 13.0f * S(1), Col(37, 99, 235));
+            Pen ck(Col(255, 255, 255), 2.4f * (REAL)g_s);
+            ck.SetStartCap(LineCapRound); ck.SetEndCap(LineCapRound);
+            g.DrawLine(&ck, ic.X + ic.Width * 0.24f, ic.Y + ic.Height * 0.52f,
+                       ic.X + ic.Width * 0.43f, ic.Y + ic.Height * 0.71f);
+            g.DrawLine(&ck, ic.X + ic.Width * 0.43f, ic.Y + ic.Height * 0.71f,
+                       ic.X + ic.Width * 0.77f, ic.Y + ic.Height * 0.30f);
+        } else if (failedHere) {
+            fillRound(g, ic, 13.0f * S(1), Col(220, 38, 38));
+            txt(g, fc, L"!", 13.5, true, Col(255, 255, 255), 34, y, 26, 26, StringAlignmentCenter);
+        } else if (cur) {
+            fillRound(g, ic, 13.0f * S(1), Col(219, 234, 254));
+            strokeRound(g, ic, 13.0f * S(1), Col(37, 99, 235), 2.0f);
+            SolidBrush db(Col(37, 99, 235));
+            g.FillEllipse(&db, ic.X + ic.Width * 0.30f, ic.Y + ic.Height * 0.30f,
+                          ic.Width * 0.40f, ic.Height * 0.40f);
+        } else {
+            fillRound(g, ic, 13.0f * S(1), Col(248, 250, 252));
+            strokeRound(g, ic, 13.0f * S(1), Col(203, 213, 225), 1.2f);
+        }
+        Color tc = done ? Col(15, 23, 42)
+                        : (cur ? Col(29, 78, 216) : (failedHere ? Col(185, 28, 28) : Col(71, 85, 105)));
+        txt(g, fc, STEP_LABELS[i], 13.6, cur || failedHere || done, tc, 74, y, 570, 26);
+    }
+
+    if (g_failed) {
+        RectF er = RF2(34, 492, 632, 42);
+        fillRound(g, er, (REAL)S(8), Col(254, 242, 242));
+        strokeRound(g, er, (REAL)S(8), Col(252, 165, 165), 1.2f);
+        txt(g, fc, g_err, 12.8, false, Col(153, 27, 27), 48, 492, 604, 42);
+    } else {
+        txt(g, fc, g_step < 6 ? L"当前步骤：" + std::wstring(STEP_LABELS[g_step]) : L"安装完成，正在收尾…", 12.8, false,
+            Col(71, 85, 105), 34, 492, 632, 24);
+    }
+}
+
+// ---------- 第 4 页：完成 ----------
+static void drawDonePage(Graphics& g, FontCache& fc) {
+    {
+        RectF c = RF2(34, 142, 54, 54);
+        fillRound(g, c, 27.0f * (REAL)S(1), Col(220, 252, 231));
+        strokeRound(g, c, 27.0f * (REAL)S(1), Col(74, 222, 128), 1.2f);
+        Pen ck(Col(5, 122, 85), 3.2f * (REAL)g_s);
+        ck.SetStartCap(LineCapRound); ck.SetEndCap(LineCapRound);
+        g.DrawLine(&ck, c.X + c.Width * 0.27f, c.Y + c.Height * 0.52f,
+                   c.X + c.Width * 0.43f, c.Y + c.Height * 0.68f);
+        g.DrawLine(&ck, c.X + c.Width * 0.43f, c.Y + c.Height * 0.68f,
+                   c.X + c.Width * 0.74f, c.Y + c.Height * 0.34f);
+    }
+    txt(g, fc, L"安装完成", 23.0, true, Col(15, 23, 42), 106, 142, 400, 34);
+    txt(g, fc, std::wstring(WUBI_BRAND) + L" v" + WUBI_VERSION_STR + L" 已安装，并已加入系统输入法列表：", 13.4, false,
+        Col(51, 65, 85), 106, 180, 560, 20);
+
+    {
+        RectF r = RF(rcDonePath);
+        fillRound(g, r, (REAL)S(10), Col(248, 250, 252));
+        strokeRound(g, r, (REAL)S(10), Col(203, 213, 225), 1.0f);
+        txt(g, fc, g_dir, 13.4, false, Col(15, 23, 42), 52, 236, 600, 52);
+    }
+
+    {
+        RectF r = RF(rcDoneNext);
+        fillRound(g, r, (REAL)S(10), Col(248, 250, 252));
+        strokeRound(g, r, (REAL)S(10), Col(203, 213, 225), 1.0f);
+        txt(g, fc, L"接下来", 13.6, true, Col(15, 23, 42), 52, 316, 200, 22);
+        const wchar_t* lines[3] = {
+            L"按 Win+Space，或点任务栏右下角输入指示器，选择「王的五笔」即可开始打字。",
+            L"在记事本输入 khlg，候选窗显示「中国」；空格 / 数字选词上屏。",
+            L"外观、字号、配色与词库更新都在「王的五笔设置」里，随时可打开。"
+        };
+        for (int i = 0; i < 3; ++i) {
+            double y = 346 + i * 30;
+            RectF dot = RF2(52, y + 8, 7, 7);
+            fillRound(g, dot, 3.5f * S(1), Col(37, 99, 235));
+            txt(g, fc, lines[i], 12.9, false, Col(15, 23, 42), 70, y, 580, 24);
+        }
+    }
+
+    {
+        bool hov = g_hover == R_RUNCHK;
+        RectF box = RF2(36, 468, 22, 22);
+        if (g_runAfter) {
+            fillRound(g, box, (REAL)S(5), Col(37, 99, 235));
+            Pen ck(Col(255, 255, 255), 2.4f * (REAL)g_s);
+            ck.SetStartCap(LineCapRound); ck.SetEndCap(LineCapRound);
+            g.DrawLine(&ck, box.X + box.Width * 0.22f, box.Y + box.Height * 0.52f,
+                       box.X + box.Width * 0.42f, box.Y + box.Height * 0.72f);
+            g.DrawLine(&ck, box.X + box.Width * 0.42f, box.Y + box.Height * 0.72f,
+                       box.X + box.Width * 0.79f, box.Y + box.Height * 0.28f);
+        } else {
+            fillRound(g, box, (REAL)S(5), Col(255, 255, 255));
+            strokeRound(g, box, (REAL)S(5), hov ? Col(37, 99, 235) : Col(148, 163, 184), 1.8f);
+        }
+        txt(g, fc, L"立即运行 王的五笔设置（推荐）", 13.6, false,
+            g_runAfter ? Col(29, 78, 216) : Col(15, 23, 42), 68, 462, 460, 34);
+    }
+}
+
+static void render() {
+    if (!g_hwnd) return;
+    computeGeom();
+    buildRegions();
+
+    HDC screenDC = GetDC(nullptr);
+    if (!screenDC) return;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = g_winW;
+    bmi.bmiHeader.biHeight = -g_winH;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(screenDC, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!dib || !bits) { if (dib) DeleteObject(dib); ReleaseDC(nullptr, screenDC); return; }
+    HDC memDC = CreateCompatibleDC(screenDC);
+    HGDIOBJ oldBmp = SelectObject(memDC, dib);
+
+    {
+        Bitmap bmp(g_winW, g_winH, g_winW * 4, PixelFormat32bppRGB, (BYTE*)bits);
+        Graphics g(&bmp);
+        g.SetSmoothingMode(SmoothingModeAntiAlias);
+        g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
+        g.Clear(Color(255, 255, 255, 255));
+        g.TranslateTransform((REAL)g_margin, (REAL)g_margin);
+
+        const double s = g_s;
+        for (int k = g_margin; k >= 1; --k) {
+            REAL grow = (REAL)k;
+            GraphicsPath sp;
+            makeRoundRect(sp, RectF(-grow, -grow + 3.0f * (REAL)s, g_cardW + grow * 2, g_cardH + grow * 2),
+                          (REAL)S(18) + grow * 0.6f);
+            int alpha = (int)(20.0 * (1.0 - (double)(k - 1) / std::max(1, g_margin)));
+            SolidBrush sb(Col(15, 23, 42, std::max(1, alpha)));
+            g.FillPath(&sb, &sp);
+        }
+        fillRound(g, RectF(0, 0, (REAL)g_cardW, (REAL)g_cardH), (REAL)S(16), Col(255, 255, 255));
+        strokeRound(g, RectF(0.5f, 0.5f, (REAL)g_cardW - 1.0f, (REAL)g_cardH - 1.0f),
+                    (REAL)S(16), Col(203, 213, 225), 1.2f);
+
+        FontFamily fam1(L"Microsoft YaHei UI");
+        FontFamily fam2(L"Microsoft YaHei");
+        FontCache fc;
+        fc.fam = fam1.IsAvailable() ? &fam1 : &fam2;
+
+        {
+            GraphicsPath cp;
+            makeRoundRect(cp, RectF(0, 0, (REAL)g_cardW, (REAL)g_cardH), (REAL)S(16));
+            g.SetClip(&cp, CombineModeReplace);
+        }
+        drawHeader(g, fc);
+        switch (g_page) {
+        case 0: drawLicensePage(g, fc); break;
+        case 1: drawDirPage(g, fc); break;
+        case 2: drawProgressPage(g, fc); break;
+        case 3: drawDonePage(g, fc); break;
+        default: break;
+        }
+        drawFooter(g, fc);
+        g.ResetClip();
+    }
+
+    HDC wdc = GetDC(g_hwnd);
+    if (wdc) {
+        BitBlt(wdc, 0, 0, g_winW, g_winH, memDC, 0, 0, SRCCOPY);
+        ReleaseDC(g_hwnd, wdc);
+    }
+
+    SelectObject(memDC, oldBmp);
+    DeleteObject(dib);
+    DeleteDC(memDC);
+    ReleaseDC(nullptr, screenDC);
+}
+
+// ---------- 交互 ----------
+static void startInstall() {
+    g_page = 2;
+    g_step = 0;
+    g_failed = false;
+    g_err.clear();
+    g_installing = true;
+    SetTimer(g_hwnd, 1, 260, nullptr);
+    render();
+}
+static void finishAndClose() {
+    HWND h = g_hwnd;
+    if (g_page == 3 && g_runAfter) {
+        std::wstring mgr = g_dir + L"\\王的五笔设置.exe";
+        if (GetFileAttributesW(mgr.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            ShellExecuteW(h, L"open", mgr.c_str(), nullptr, g_dir.c_str(), SW_SHOWNORMAL);
+        }
+    }
+    DestroyWindow(h);
+}
+static void act(int id) {
+    switch (id) {
+    case R_CLOSE:
+    case R_CANCEL:
+        if (g_page == 2) break;
+        DestroyWindow(g_hwnd);
+        break;
+    case R_AGREE:
+        g_agree = 1;
+        render();
+        break;
+    case R_DISAGREE:
+        g_agree = -1;
+        render();
+        break;
+    case R_NEXT:
+        if (g_agree == 1) { g_page = 1; render(); }
+        break;
+    case R_BACK:
+        g_page = 0;
+        render();
+        break;
+    case R_BROWSE: {
+        BROWSEINFOW bi = {};
+        bi.hwndOwner = g_hwnd;
+        bi.lpszTitle = L"选择王的五笔的安装文件夹";
+        bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_EDITBOX;
+        PIDLIST_ABSOLUTE pidl = SHBrowseForFolderW(&bi);
+        if (pidl) {
+            wchar_t path[MAX_PATH] = {};
+            if (SHGetPathFromIDListW(pidl, path) && path[0]) {
+                std::wstring p = path;
+                if (p.size() <= 3) {
+                    while (!p.empty() && (p.back() == L'\\' || p.back() == L'/')) p.pop_back();
+                    p += L"\\WubiIME";
+                }
+                while (p.size() > 3 && (p.back() == L'\\' || p.back() == L'/')) p.pop_back();
+                g_dir = p;
+            }
+            CoTaskMemFree(pidl);
+        }
+        render();
+        break;
+    }
+    case R_DEFAULTDIR:
+        g_dir = defaultInstallDir();
+        render();
+        break;
+    case R_INSTALL:
+        startInstall();
+        break;
+    case R_FAILCLOSE:
+        DestroyWindow(g_hwnd);
+        break;
+    case R_RUNCHK:
+        g_runAfter = !g_runAfter;
+        render();
+        break;
+    case R_OPENSYS:
+        ShellExecuteW(g_hwnd, L"open", L"ms-settings:regionlanguage", nullptr, nullptr, SW_SHOWNORMAL);
+        break;
+    case R_FINISH:
+        finishAndClose();
+        break;
+    default:
+        break;
+    }
+}
+
+static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_NCCALCSIZE:
+        if (wp) return 0;   // 客户区覆盖整个窗口（含 WS_THICKFRAME 边框），由 DWM 提供阴影与圆角
+        break;
+    case WM_NCHITTEST:
+        return HTCLIENT;    // 不做系统改大小，拖动与点击都由客户区自绘处理
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        BeginPaint(hwnd, &ps);
+        EndPaint(hwnd, &ps);
+        render();
+        return 0;
+    }
+    case WM_MOUSEACTIVATE:
+        return MA_ACTIVATE;
+    case WM_MOUSEMOVE: {
+        if (g_dragging) {
+            POINT cur;
+            GetCursorPos(&cur);
+            g_posX = g_dragWin.x + (cur.x - g_dragCursor.x);
+            g_posY = g_dragWin.y + (cur.y - g_dragCursor.y);
+            SetWindowPos(hwnd, nullptr, g_posX, g_posY, 0, 0,
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            return 0;
+        }
+        int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
+        int cx = x - S(MARGIN), cy = y - S(MARGIN);
+        int id = hitTest(cx, cy);
+        if (id != R_NONE && !regionEnabled(id)) id = R_NONE;
+        if (id != g_hover) { g_hover = id; render(); }
+        if (!g_tracking) {
+            TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, hwnd, 0 };
+            TrackMouseEvent(&tme);
+            g_tracking = true;
+        }
+        if (id != R_NONE)
+            SetCursor(LoadCursor(nullptr, IDC_HAND));
+        else if (!g_installing && cy >= 0 && cy < S(88) && cx >= 0 && cx < S(CW) - S(56))
+            SetCursor(LoadCursor(nullptr, IDC_SIZEALL));
+        else
+            SetCursor(LoadCursor(nullptr, IDC_ARROW));
+        return 0;
+    }
+    case WM_MOUSELEAVE:
+        g_tracking = false;
+        if (g_hover != R_NONE && !g_dragging) { g_hover = R_NONE; render(); }
+        return 0;
+    case WM_LBUTTONDOWN: {
+        int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
+        int cx = x - S(MARGIN), cy = y - S(MARGIN);
+        int id = hitTest(cx, cy);
+        if (id != R_NONE && regionEnabled(id)) {
+            g_pressed = id;
+            SetCapture(hwnd);
+            render();
+            return 0;
+        }
+        if (!g_installing && cy >= 0 && cy < S(88) && cx >= 0 && cx < S(CW)) {
+            g_dragging = true;
+            GetCursorPos(&g_dragCursor);
+            RECT wr;
+            GetWindowRect(hwnd, &wr);
+            g_dragWin.x = wr.left;
+            g_dragWin.y = wr.top;
+            g_posX = wr.left;
+            g_posY = wr.top;
+            SetCapture(hwnd);
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP: {
+        if (g_dragging) {
+            g_dragging = false;
+            ReleaseCapture();
+            return 0;
+        }
+        int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
+        int cx = x - S(MARGIN), cy = y - S(MARGIN);
+        int id = hitTest(cx, cy);
+        int pressed = g_pressed;
+        g_pressed = R_NONE;
+        ReleaseCapture();
+        if (pressed != R_NONE && id == pressed && regionEnabled(pressed)) {
+            act(pressed);
+        } else {
+            render();
+        }
+        return 0;
+    }
+    case WM_MOUSEWHEEL: {
+        if (g_page == 0) {
+            POINT pt = { (short)LOWORD(lp), (short)HIWORD(lp) };
+            ScreenToClient(hwnd, &pt);
+            int cx = pt.x - S(MARGIN), cy = pt.y - S(MARGIN);
+            RECT lic = { rcLicCard.left, rcLicCard.top, rcLicCard.right, rcLicCard.bottom };
+            if (PtInRect(&lic, POINT{ cx, cy })) {
+                int delta = GET_WHEEL_DELTA_WPARAM(wp);
+                int step = (delta > 0 ? -1 : 1) * S(64);
+                int old = g_licScroll;
+                g_licScroll = std::max(0, std::min(g_licMax, g_licScroll + step));
+                if (g_licScroll != old) render();
+            }
+        }
+        return 0;
+    }
+    case WM_TIMER: {
+        if (wp == 1 && g_page == 2 && !g_failed) {
+            if (g_step < 6) {
+                std::wstring err;
+                if (!runInstallStep(g_dir, g_step, err)) {
+                    g_failed = true;
+                    g_err = err;
+                    g_installing = false;
+                    KillTimer(hwnd, 1);
+                    render();
+                    return 0;
+                }
+                ++g_step;
+                render();
+            } else {
+                KillTimer(hwnd, 1);
+                SetTimer(hwnd, 2, 380, nullptr);
+            }
+        } else if (wp == 2) {
+            KillTimer(hwnd, 2);
+            g_installing = false;
+            g_page = 3;
+            render();
+        }
+        return 0;
+    }
+    case WM_KEYDOWN:
+        if (wp == VK_ESCAPE && !g_installing) { DestroyWindow(hwnd); return 0; }
+        if (wp == VK_RETURN) {
+            if (g_page == 0 && g_agree == 1) act(R_NEXT);
+            else if (g_page == 1) act(R_INSTALL);
+            else if (g_page == 3) act(R_FINISH);
+            return 0;
+        }
+        break;
+    case WM_CLOSE:
+        if (g_installing) return 0;
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        KillTimer(hwnd, 1);
+        KillTimer(hwnd, 2);
+        PostQuitMessage(0);
+        return 0;
+    default:
+        break;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static Bitmap* loadPngRes(HINSTANCE hi, int id) {
+    HRSRC r = FindResourceW(hi, MAKEINTRESOURCEW(id), RT_RCDATA);
+    if (!r) return nullptr;
+    DWORD sz = SizeofResource(hi, r);
+    HGLOBAL hg = LoadResource(hi, r);
+    void* p = hg ? LockResource(hg) : nullptr;
+    if (!p || !sz) return nullptr;
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, sz);
+    if (!mem) return nullptr;
+    void* dst = GlobalLock(mem);
+    if (!dst) { GlobalFree(mem); return nullptr; }
+    memcpy(dst, p, sz);
+    GlobalUnlock(mem);
+    IStream* st = nullptr;
+    Bitmap* bmp = nullptr;
+    if (SUCCEEDED(CreateStreamOnHGlobal(mem, TRUE, &st)) && st) {
+        bmp = Bitmap::FromStream(st);
+        st->Release();
+        if (bmp && bmp->GetLastStatus() != Ok) { delete bmp; bmp = nullptr; }
+    } else {
+        GlobalFree(mem);
+    }
+    return bmp;
+}
+
+} // namespace
+
+int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
+    initIds();          // CLSID / Profile / 标题全部从 common.h + brand.h 派生，必须先于任何使用
+    g_hInst = hInst;
+
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    bool silentInstall = false, silentUninstall = false, regMachine = false, unregMachine = false;
+    std::wstring cmdDir;
+    for (int i = 1; i < argc; ++i) {
+        if (_wcsicmp(argv[i], L"--install") == 0) silentInstall = true;
+        else if (_wcsicmp(argv[i], L"--uninstall") == 0) silentUninstall = true;
+        else if (_wcsicmp(argv[i], L"--register-machine") == 0) regMachine = true;
+        else if (_wcsicmp(argv[i], L"--unregister-machine") == 0) unregMachine = true;
+        else if (_wcsnicmp(argv[i], L"--dir=", 6) == 0) cmdDir = argv[i] + 6;
+    }
+    if (argv) LocalFree(argv);
+    // 管理员辅助模式（由安装/卸载流程以 runas 启动，无窗口）
+    if (regMachine || unregMachine) {
+        std::wstring dir = cmdDir.empty() ? detectInstallDir() : cmdDir;
+        if (dir.empty()) dir = defaultInstallDir();
+        while (dir.size() > 3 && (dir.back() == L'\\' || dir.back() == L'/')) dir.pop_back();
+        return (regMachine ? doMachineRegister(dir) : doMachineUnregister(dir)) ? 0 : 1;
+    }
+    if (silentInstall) {
+        std::wstring dir = cmdDir.empty() ? defaultInstallDir() : cmdDir;
+        return doSilentInstall(dir) ? 0 : 1;
+    }
+    if (silentUninstall) return doUninstall() ? 0 : 1;
+
+    GdiplusStartupInput gi;
+    ULONG_PTR gdipToken = 0;
+    if (GdiplusStartup(&gdipToken, &gi, nullptr) != Ok) return 1;
+    g_logo = loadPngRes(hInst, 2);
+
+    std::wstring existing = detectInstallDir();
+    g_wasInstalled = isInstalled();
+    g_dir = (!existing.empty() && g_wasInstalled) ? existing : defaultInstallDir();
+
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = wndProc;
+    wc.hInstance = hInst;
+    wc.hIcon = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE);
+    wc.hIconSm = wc.hIcon;
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.lpszClassName = L"MoMaWubiSetupWindow";
+    RegisterClassExW(&wc);
+
+    computeGeom();
+    RECT work = { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) };
+    HMONITOR mon = MonitorFromPoint(POINT{ work.right / 2, work.bottom / 2 }, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi = { sizeof(mi) };
+    if (mon && GetMonitorInfoW(mon, &mi)) work = mi.rcWork;
+    g_posX = work.left + (work.right - work.left - g_cardW) / 2 - g_margin;
+    g_posY = work.top + (work.bottom - work.top - g_cardH) / 2 - g_margin;
+    if (g_posX < work.left) g_posX = work.left;
+    if (g_posY < work.top) g_posY = work.top;
+
+    g_hwnd = CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, APP_TITLE,
+                             WS_POPUP | WS_THICKFRAME, g_posX, g_posY, g_winW, g_winH,
+                             nullptr, nullptr, hInst, nullptr);
+    if (!g_hwnd) {
+        if (g_logo) delete g_logo;
+        GdiplusShutdown(gdipToken);
+        return 1;
+    }
+    applyOpaqueFrame(g_hwnd, g_winW, g_winH, S(16));
+    render();
+    ShowWindow(g_hwnd, nShow == SW_SHOWMINIMIZED ? SW_SHOWMINIMIZED : SW_SHOWNORMAL);
+    SetForegroundWindow(g_hwnd);
+
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    if (g_logo) delete g_logo;
+    GdiplusShutdown(gdipToken);
+    return (int)msg.wParam;
+}
