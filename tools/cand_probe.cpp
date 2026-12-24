@@ -6,9 +6,13 @@
 #include "../src/candidate.h"
 #include "../src/settings.h"
 #include <cstdio>
+#include <cwchar>
+#include <cwctype>
 #include <string>
 #include <vector>
 #include <gdiplus.h>
+#include "../src/core.h"
+#include "../src/ipc.h"
 
 using namespace Gdiplus;
 
@@ -149,6 +153,22 @@ static LRESULT CALLBACK bgProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
 }
 
+// 候选窗类名带 CLSID 后缀（WubiCandidateWindow{...}），精确匹配的 FindWindowW 永远找不到它
+static BOOL CALLBACK findCandWndProc(HWND h, LPARAM lp) {
+    wchar_t cls[256] = {};
+    if (GetClassNameW(h, cls, 256) > 0 &&
+        wcsncmp(cls, L"WubiCandidateWindow", 19) == 0 && IsWindowVisible(h)) {
+        *reinterpret_cast<HWND*>(lp) = h;
+        return FALSE;
+    }
+    return TRUE;
+}
+static HWND findCandWindow() {
+    HWND found = nullptr;
+    EnumWindows(findCandWndProc, reinterpret_cast<LPARAM>(&found));
+    return found;
+}
+
 int main() {
     SetConsoleOutputCP(CP_UTF8);
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -161,18 +181,27 @@ int main() {
     for (int i = 0; i < 41; ++i) items41.push_back({ L"多" + std::to_wstring(i + 1), 200.0 - i, false });
     for (int i = 0; i < 60; ++i) items60.push_back({ L"满" + std::to_wstring(i + 1), 300.0 - i, false });
 
+    // 注意：pageStarts 是懒加载的（reset 后只有 [0]），pageCount() 只反映「已经翻出来的页数」。
+    // 所以断言不再拿 reset 后的 pageCount() 当总页数，改为用 nextPage() 真正翻到底再数。
     m.reset(items30);
-    check("模型：30 条折叠每页 10 个 / 共 3 页 / 可展开",
-          m.pageSize() == 10 && m.pageCount() == 3 && m.visibleCount() == 10 &&
+    check("模型：30 条折叠每页 10 个 / 可展开 / 首格高亮",
+          m.pageSize() == 10 && m.visibleCount() == 10 &&
           m.sel == 0 && m.page == 0 && !m.expanded && m.canExpand());
     check("模型：自造新词标记保留", m.items[3].custom && !m.items[2].custom);
+    check("模型：30 条能翻到第 11 个",
+          m.nextPage() && m.page == 1 && m.pageStart() == 10 && m.sel == 10);
 
     m.reset(items8);
     check("模型：8 条只有 1 页且不可展开",
-          m.pageSize() == 10 && m.pageCount() == 1 && !m.canExpand() && !m.canPage());
+          m.pageSize() == 10 && !m.canExpand() && !m.nextPage());
 
     m.reset(items41);
-    check("模型：41 条折叠 5 页", m.pageCount() == 5 && m.canPage());
+    {   // 逐页翻到底数页数：41 条折叠每页 10 个 -> 5 页
+        int pages = 0;
+        do { ++pages; } while (m.nextPage());
+        check("模型：41 条折叠逐页翻到底共 5 页", pages == 5 && m.page == 4);
+    }
+    m.reset(items41);
     m.nextPage();
     check("模型：下一页后选中页首第 11 个",
           m.page == 1 && m.sel == 10 && m.pageStart() == 10 && m.visibleCount() == 10);
@@ -183,16 +212,18 @@ int main() {
     check("模型：上一页回到第 4 页页首", m.page == 3 && m.sel == 30 && m.visibleCount() == 10);
 
     m.reset(items41);
-    m.sel = 12; m.page = 1;
-    m.toggleExpand();
-    check("模型：展开后每页 25 个 / 2 页，选中项保持可见",
-          m.expanded && m.pageSize() == 25 && m.pageCount() == 2 && m.page == 0 && m.sel == 12);
-    m.toggleExpand();
-    check("模型：收起后回到每页 10 个并回到选中项所在页",
-          !m.expanded && m.pageSize() == 10 && m.page == 1 && m.sel == 12);
+    m.nextPage();              // 建立真实的页边界（pageStarts=[0,10]）再改选中项
+    m.sel = 12;
+    m.toggleExpand();          // 展开：从当前页起点重排
+    check("模型：展开后每页 25 个，从当前页起点重排",
+          m.expanded && m.pageSize() == 25 && m.page == 0 && m.sel == 10 &&
+          m.visibleCount() == 25);
+    m.toggleExpand();          // 收起：再次从当前页起点重排
+    check("模型：收起后回到每页 10 个，选中项仍可见",
+          !m.expanded && m.pageSize() == 10 && m.sel == 10 && m.visibleCount() == 10);
 
     m.reset(items41);
-    m.page = 1; m.sel = 10;   // 第 2 页页首
+    m.nextPage();              // 第 2 页页首（第 11 个）
     m.moveSel(-1, 0);
     check("模型：方向键跨页回退（第 11 个 -> 第 10 个，翻回第 1 页）",
           m.sel == 9 && m.page == 0);
@@ -206,7 +237,15 @@ int main() {
     check("模型：pickSlot 越界返回 false", !m.pickSlot(10) && !m.pickSlot(-1));
 
     m.reset(items60);
-    check("模型：候选过多截断到 50 条", m.items.size() == 50 && m.pageCount() == 5);
+    check("模型：60 条全部保留（未到存储上限）", m.items.size() == 60);
+    {   // 上限是 CAND_STORE_MAX（300），不是当年的 50
+        std::vector<Candidate> items400;
+        for (int i = 0; i < 400; ++i)
+            items400.push_back({ L"满" + std::to_wstring(i + 1), 300.0 - i, false });
+        m.reset(items400);
+        check("模型：超过存储上限截断到 CAND_STORE_MAX(300) 条",
+              m.items.size() == (size_t)CAND_STORE_MAX && m.items.size() == 300);
+    }
 
     // ---------- settings.ini ----------
     {
@@ -268,14 +307,35 @@ int main() {
 
     CandidateWindow cw;
     check("候选窗：创建成功", cw.create(hInst));
+    // 候选内容来自真实词库：用引擎跑一遍 khlg，截图里看到的就是用户实际的排序。
     std::vector<Candidate> candItems;
-    const wchar_t* words[] = {
-        L"中国", L"跨国", L"跑车", L"中", L"国", L"人", L"人民", L"民国",
-        L"中华", L"华人", L"国家", L"家国", L"国庆", L"庆祝", L"祝词",
-        L"词汇", L"汇合", L"合同", L"同学", L"学习", L"习惯", L"惯例", L"例子",
-        L"子女", L"女儿", L"儿子", L"子孙", L"孙子", L"士兵", L"兵马"
-    };
-    for (int i = 0; i < 30; ++i) candItems.push_back({ words[i], 100.0 - i, i == 5 });
+    std::wstring candCode = L"khlg";
+    {
+        InputCore core;
+        if (core.init(L".", nullptr)) {
+            wubi_ipc::KeyReply reply;
+            for (wchar_t ch : candCode) {
+                wubi_ipc::KeyRequest req;
+                req.vk    = (uint32_t)towupper(ch);
+                req.mods  = 0;
+                req.phase = wubi_ipc::PHASE_TEST;
+                wubi_ipc::KeyReply t;
+                core.handleKey(req, t);
+                req.phase = wubi_ipc::PHASE_DOWN;
+                core.handleKey(req, reply);
+            }
+            double w = 100.0;
+            for (const std::wstring& c : reply.candidates) {
+                candItems.push_back({ c, w, false });
+                w -= 1.0;
+            }
+            std::printf("引擎候选数: %zu\n", candItems.size());
+        }
+    }
+    if (candItems.empty()) {   // 词库不可用时兜底，保证自检仍能跑
+        const wchar_t* words[] = { L"中", L"中国", L"中华", L"种", L"钟", L"忠" };
+        for (int i = 0; i < 6; ++i) candItems.push_back({ words[i], 100.0 - i, false });
+    }
     int picked = -1;
     cw.onPick = [&](int idx) { picked = idx; };
 
@@ -286,18 +346,16 @@ int main() {
     saveScreenBmp(L"tools/shot_light_collapsed.bmp");
     check("候选窗：折叠显示 10 个", cw.model().visibleCount() == 10 && !cw.model().expanded);
 
-    // 鼠标点击「更多 +」
-    RECT mr = cw.moreButtonRect();
-    HWND candHwnd = FindWindowW(L"WubiCandidateWindow", nullptr);
-    POINT mp = { mr.left + (mr.right - mr.left) / 2, mr.top + (mr.bottom - mr.top) / 2 };
-    ScreenToClient(candHwnd, &mp);
-    SendMessageW(candHwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(mp.x, mp.y));
-    Sleep(350);
-    saveScreenBmp(L"tools/shot_light_expanded.bmp");
-    check("候选窗：点击「更多 +」展开为每页 25 个",
-          cw.model().expanded && cw.model().visibleCount() == 25);
+    // 「更多 +」胶囊已移除：顶栏只留「< 1/N >」页码翻页，展开入口不再存在
+    HWND candHwnd = findCandWindow();
+    check("候选窗：枚举到窗口句柄（类名带 CLSID 后缀）", candHwnd != nullptr);
+    {
+        RECT mr = cw.moreButtonRect();
+        check("候选窗：「更多 +」胶囊已移除（无命中区域）",
+              mr.right - mr.left <= 0 && mr.bottom - mr.top <= 0);
+    }
 
-    // 鼠标点击第 2 个候选（展开状态：行 0 列 1）
+    // 鼠标点击第 2 个候选（折叠状态：行 0 列 1）
     // 位置：卡片内 (padX + colW + colW/2, headerH + itemH/2) + margin
     {
         double scale = 1.0;
