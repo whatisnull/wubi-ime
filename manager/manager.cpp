@@ -31,15 +31,21 @@ using namespace Gdiplus;
 
 static const wchar_t* APP_TITLE = L"王的五笔 设置 v1.5.2";
 
-// 内置在线词库源：开源项目 KyleBing/rime-wubi86-jidian（极点五笔86，Rime 码表，持续更新）。
-// 按顺序尝试，前一个不可用自动切换下一个；用户无需手工配置任何地址。
+// 内置在线词库源（按顺序尝试，前一个不可用自动切换下一个；用户无需手工配置）：
+//   ① ② 本仓库 data/wubi86.txt —— 作者维护的完整词库（20.7 万条，含 jieba 扩容与古诗词）。
+//        第三方上游只有 8.9 万条，缺的那 11.8 万条只有这里能补齐。
+//   ③~⑥ 第三方开源上游 KyleBing/rime-wubi86-jidian（极点五笔86 码表），自有源不可达时兜底。
+// 注：合并是并集，本地独有的词条与调权一律保留，不会因为换源而丢词。
 static const wchar_t* const DICT_MIRRORS[] = {
+    L"https://raw.githubusercontent.com/whatisnull/wubi-ime/main/data/wubi86.txt",
+    L"https://cdn.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/wubi86.txt",
     L"https://raw.githubusercontent.com/KyleBing/rime-wubi86-jidian/master/wubi86_jidian.dict.yaml",
     L"https://cdn.jsdelivr.net/gh/KyleBing/rime-wubi86-jidian@master/wubi86_jidian.dict.yaml",
     L"https://fastly.jsdelivr.net/gh/KyleBing/rime-wubi86-jidian@master/wubi86_jidian.dict.yaml",
     L"https://gh-proxy.com/https://raw.githubusercontent.com/KyleBing/rime-wubi86-jidian/master/wubi86_jidian.dict.yaml",
 };
-static const wchar_t* const DICT_SOURCE_NAME = L"极点五笔86 · Rime 开源词库（KyleBing/rime-wubi86-jidian）";
+static const wchar_t* const DICT_SOURCE_NAME =
+    L"本仓库 wubi86.txt（完整 20.7 万条）· 兜底：KyleBing/rime-wubi86-jidian";
 
 enum { IDR_LOGO_PNG = 2, IDR_AVATAR_JPG = 3 };
 
@@ -702,7 +708,7 @@ static DWORD WINAPI dictUpdateWorker(LPVOID param) {
     bool fetched = false;
     for (const auto& u : urls) {
         std::wstring e;
-        if (httpGet(u, payload, e, 12000) && payload.size() > 1024) { fetched = true; break; }
+        if (httpGet(u, payload, e, 20000) && payload.size() > 1024) { fetched = true; break; }
         lastErr = e.empty() ? L"响应内容为空" : e;
     }
     if (!fetched) return finish(2, L"在线更新失败：" + lastErr + L"（请检查网络，或改用本地导入）");
@@ -1363,11 +1369,11 @@ static void drawDict(Graphics& g, FontCache& fc) {
         txt(g, fc, L"在线更新", 13.5, true, g_pal.text, 244, 218, 140, 22);
         RectF badge = RF2(616, 220, 136, 22);
         fillRound(g, badge, 11.0f * S(1), g_pal.successSoft);
-        txt(g, fc, L"开源词库 · 持续更新", 10.0, true, g_pal.success, 616, 220, 136, 22,
+        txt(g, fc, L"完整词库 · 在线同步", 10.0, true, g_pal.success, 616, 220, 136, 22,
             StringAlignmentCenter);
-        txt(g, fc, L"自动获取「极点五笔86」开源词库的最新词条，并合并到本机词库；",
+        txt(g, fc, L"自动获取作者维护的完整词库（20.7 万条）并合并到本机；",
             11.4, false, g_pal.textSub, 244, 248, 512, 18);
-        txt(g, fc, L"保留已调校的词频、自造新词与扩展词，无需任何配置，校验通过后自动生效。",
+        txt(g, fc, L"保留已调校的词频、自造新词与扩展词；源不可用时自动切换备用线路。",
             11.4, false, g_pal.textSub, 244, 268, 512, 18);
         txt(g, fc, L"词库源", 10.5, false, g_pal.textFaint, 244, 298, 44, 18);
         txt(g, fc, DICT_SOURCE_NAME, 10.6, false, g_pal.textMuted, 292, 298, 464, 18);
