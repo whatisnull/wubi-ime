@@ -26,6 +26,15 @@ if not defined INJVER (
 set "INJECTED="
 if defined INJVER (
     echo [0/3] Injecting version !INJVER! ...
+    REM Back up the four version files first; restore from the copies afterwards,
+    REM so uncommitted edits in them are NOT thrown away by git checkout.
+    set "VBAK=%ROOT%\build\.verinject"
+    if exist "!VBAK!" rd /s /q "!VBAK!"
+    mkdir "!VBAK!" >nul 2>nul
+    copy /y "%ROOT%\src\brand.h" "!VBAK!\brand.h" >nul
+    copy /y "%ROOT%\src\common.h" "!VBAK!\common.h" >nul
+    copy /y "%ROOT%\manager\manager.rc" "!VBAK!\manager.rc" >nul
+    copy /y "%ROOT%\installer\setup.rc" "!VBAK!\setup.rc" >nul
     pwsh -NoProfile -File "%ROOT%\tools\ci_inject_version.ps1" -Version "!INJVER!" >nul 2>nul
     if errorlevel 1 (
         echo [WARN] version inject failed, building with source constants
@@ -57,6 +66,10 @@ if defined INJECTED call :restore
 echo [FAIL] build failed
 exit /b 1
 :restore
-git -C "%ROOT%" checkout -- src/brand.h src/common.h manager/manager.rc installer/setup.rc >nul 2>nul
+copy /y "!VBAK!\brand.h" "%ROOT%\src\brand.h" >nul 2>nul
+copy /y "!VBAK!\common.h" "%ROOT%\src\common.h" >nul 2>nul
+copy /y "!VBAK!\manager.rc" "%ROOT%\manager\manager.rc" >nul 2>nul
+copy /y "!VBAK!\setup.rc" "%ROOT%\installer\setup.rc" >nul 2>nul
+if exist "!VBAK!" rd /s /q "!VBAK!"
 echo [--] version files restored
 exit /b 0

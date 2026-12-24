@@ -27,6 +27,7 @@ tools/*
 !tools/merge_poetry_dict.ps1
 !tools/upgrade.ps1
 !tools/ci_inject_version.ps1
+!tools/ci_check_notes.ps1
 !tools/dictdeploy.cpp
 !tools/verify.py
 !tools/input_probe.cpp
