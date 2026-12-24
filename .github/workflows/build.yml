@@ -160,6 +160,6 @@ jobs:
 
             Intel 与 Apple Silicon（M 系列）共用同一份包，各自原生运行，不依赖 Rosetta。
 
-            未做 Developer ID 签名与公证，首次打开会提示「无法验证开发者」：**右键点 pkg →「打开」→ 确认打开**。
+            未做 Developer ID 签名与公证，首次安装会提示「Apple 无法验证」：双击 pkg → 点「完成」→ **系统设置 → 隐私与安全性 → 滚到「安全性」→「仍要打开」** → 输入开机密码 → 警告框再出现时点「打开」。
             安装后在「系统设置 → 键盘 → 文字输入 → 编辑 → +」里选「王的五笔」添加。
             卸载：`sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"`

@@ -10,7 +10,7 @@
 # 上真跑一遍引擎自检，避免"包里有 arm64 切片但一跑就崩"。
 #
 # 证书说明：CI 里没有 Developer ID 证书，走 ad-hoc 签名 + 未签名 pkg。
-# 用户下载后需右键「打开」绕过 Gatekeeper；本机有证书时用 package.sh 出正式签名版。
+# 用户首次双击会被 Gatekeeper 拦一次，需到「系统设置 → 隐私与安全性 → 仍要打开」放行（macOS 15 起右键绕过已取消）。
 name: macOS Build
 
 on:
