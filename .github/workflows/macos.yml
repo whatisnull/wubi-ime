@@ -53,6 +53,10 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" platform/macos/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' platform/macos/Info.plist
 
+      - name: 校验版本说明
+        shell: bash
+        run: pwsh -NoProfile -File tools/ci_check_notes.ps1 -Version '${{ steps.ver.outputs.version }}'
+
       - name: 编译 app
         shell: bash
         run: |

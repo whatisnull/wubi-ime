@@ -60,6 +60,10 @@ jobs:
         shell: pwsh
         run: pwsh -NoProfile -File tools\ci_inject_version.ps1 -Version '${{ steps.ver.outputs.version }}'
 
+      - name: 校验版本说明
+        shell: pwsh
+        run: pwsh -NoProfile -File tools\ci_check_notes.ps1 -Version '${{ steps.ver.outputs.version }}'
+
       - name: 编译 TSF 薄壳
         shell: cmd
         env:
