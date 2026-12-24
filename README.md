@@ -1,4 +1,4 @@
-# 王的五笔 WANG'S WUBI 86 — 自研五笔86 输入法（Windows / macOS）v1.7.34
+# 王的五笔 WANG'S WUBI 86 — 自研五笔86 输入法（Windows / macOS）v1.7.35
 
 **王的五笔**（WANG'S WUBI 86）是一个从零实现的 Windows 五笔86 输入法内核，基于 TSF（Text Services Framework），
 自带点击调权、新词发现、词库热更新、在线更新与原生预编辑，解决系统自带五笔“词少、用多了排序不变、界面简陋”的问题。
@@ -303,7 +303,7 @@ python tools\verify.py
 - 大厂词频：[maqibg/sougouscel](https://github.com/maqibg/sougouscel)、腾讯词向量词频、THUOCL
 - 调频算法：借鉴 [librime](https://github.com/rime/librime) 的贝叶斯 + 时间衰减模型
 
-> 当前状态（v1.7.34）：`verify.py` 全绿；`input_probe` 32/32、`cand_probe` 24/24、`learning_test` 49/49；
+> 当前状态（v1.7.35）：`verify.py` 全绿；`input_probe` 32/32、`cand_probe` 24/24、`learning_test` 49/49；
 > 设置中心六页截图核对通过；「检查并更新词库」端到端实测通过（上游已是新版，mock 码表源合并成功、`.bak` 备份正常）；
 > 安装程序覆盖安装后 `HKLM\SOFTWARE\Microsoft\CTF\TIP\{5BA8DF07-08DC-4C6B-B4C9-10F301590C57}` 与 Win+Space 输入法列表均已生效；
 > 64 / 32 双视图均已注册，企业微信等 x86 宿主真机可用（32 位壳 `LoadLibrary` → `DllGetClassObject` → `CreateInstance` 全 `S_OK`，
