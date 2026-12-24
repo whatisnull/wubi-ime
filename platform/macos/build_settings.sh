@@ -47,6 +47,8 @@ clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     src/learner.cpp src/discovery.cpp
 
 codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "warn: codesign 失败（本地自用可忽略）"
+# 资源文件必须对所有人可读：600 时系统读不到，输入法名字会退回 bundle id、图标退回占位图
+chmod -R go+r "$APP/Contents/Resources"
 plutil -lint "$APP/Contents/Info.plist"
 
 echo "== 架构校验"
