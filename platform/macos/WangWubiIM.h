@@ -1,0 +1,15 @@
+#pragma once
+// macOS 输入法控制器：把 IMK 事件翻译成引擎的按键请求，并负责预编辑、上屏、
+// 候选窗联动。行为对齐 Windows 侧的 WubiTextService（TSF）实现。
+#import <Cocoa/Cocoa.h>
+#import <InputMethodKit/InputMethodKit.h>
+
+@class WubiCandidatePanel;
+
+@interface WangWubiInputController : IMKInputController {
+@private
+    id _currentClient;          // 最近一次激活的文本客户端
+    WubiCandidatePanel *_panel;
+    BOOL _hasMarked;            // 当前是否显示着内嵌预编辑（编码串）
+}
+@end

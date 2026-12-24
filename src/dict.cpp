@@ -373,7 +373,7 @@ bool Dictionary::load(const std::wstring& pathW) {
     // 若装在 Program Files 且以普通用户运行，那里不可写，退回 %APPDATA%\WubiIME。
     std::vector<std::wstring> cachePaths;
     cachePaths.push_back(pathW + L".cache");
-    cachePaths.push_back(wubiUserDir() + L"\\dict.cache");
+    cachePaths.push_back(wubiUserDir() + L"/dict.cache");
 
     // 命中缓存就直接返回 —— 这才是把 6 秒变成零点几秒的地方
     for (auto& cp : cachePaths) {

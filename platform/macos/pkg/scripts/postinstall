@@ -1,0 +1,27 @@
+#!/bin/bash
+# pkg 安装后脚本：修权限、去 quarantine、注册到 Text Input Sources
+set -u
+
+APP="/Library/Input Methods/WangWubi86.app"
+CONSOLE_USER="$(/usr/bin/stat -f "%Su" /dev/console 2>/dev/null)"
+
+/usr/bin/xattr -dr com.apple.quarantine "$APP" 2>/dev/null
+/usr/sbin/chown -R root:wheel "$APP" 2>/dev/null
+/bin/chmod -R go-w "$APP" 2>/dev/null
+/bin/chmod 755 "$APP" 2>/dev/null
+/bin/chmod 755 "$APP/Contents/MacOS/WangWubi86" 2>/dev/null
+
+# 以登录用户身份注册，才能落到该用户的 TIS 会话里
+TOOL="$APP/Contents/MacOS/wubi-register"
+if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+    /usr/bin/sudo -u "$CONSOLE_USER" "$TOOL" "$APP" || true
+fi
+
+# 让菜单栏与输入法守护进程重新扫描
+/usr/bin/killall imklaunchagent 2>/dev/null || true
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+    /usr/bin/killall -u "$CONSOLE_USER" SystemUIServer 2>/dev/null || true
+    /usr/bin/killall -u "$CONSOLE_USER" TextInputMenuAgent 2>/dev/null || true
+fi
+
+exit 0

@@ -88,3 +88,12 @@ build/pre_cleanup_backup/
 .idea/
 Thumbs.db
 desktop.ini
+
+# ===== macOS 签名证书、私钥与本地凭据（严禁入库/上传）=====
+keys/
+*.key
+*.csr
+*.p12
+*.cer
+*.mobileprovision
+!platform/macos/assets/*.png

@@ -42,7 +42,7 @@ const wchar_t* InputCore::punctFor(uint32_t vk, bool shift) {
 }
 
 bool InputCore::init(const std::wstring& dataDir, DictionaryHolder* warm) {
-    dictPath_     = dataDir + L"\\data\\wubi86.txt";
+    dictPath_     = dataDir + L"/data/wubi86.txt";
     userDictPath_ = ::userDictPath();
     settingsPath_ = ::userSettingsPath();
     warm_         = warm;

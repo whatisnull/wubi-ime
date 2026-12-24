@@ -1,0 +1,115 @@
+# 王的五笔 86 —— macOS 构建流水线
+#
+# 与 Windows 的 build.yml 完全独立：
+#   · 独立文件、独立 runner（macos-13 / Intel）、独立产物名（-macos 后缀）
+#   · 不修改 build.yml 的任何一行
+#   · 两者只共享同一个 tag 触发的 Release：各自 append 自己的说明和文件
+#
+# 证书说明：CI 里没有 Developer ID 证书，走 ad-hoc 签名 + 未签名 pkg。
+# 用户下载后需右键「打开」绕过 Gatekeeper；本机有证书时用 package.sh 出正式签名版。
+name: macOS Build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS 编译打包
+    runs-on: macos-13
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 解析版本号
+        id: ver
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            V="${GITHUB_REF_NAME#v}"
+          else
+            V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' platform/macos/Info.plist)
+          fi
+          if ! printf '%s' "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "版本号格式不合法：$V" >&2
+            exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "本次版本：$V"
+
+      - name: 注入版本号
+        shell: bash
+        run: |
+          V='${{ steps.ver.outputs.version }}'
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" platform/macos/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" platform/macos/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' platform/macos/Info.plist
+
+      - name: 编译 app
+        shell: bash
+        run: |
+          chmod +x platform/macos/build.sh
+          ./platform/macos/build.sh
+
+      - name: 校验产物
+        shell: bash
+        run: |
+          set -e
+          APP='dist/WangWubi86.app'
+          test -x "$APP/Contents/MacOS/WangWubi86"
+          test -x "$APP/Contents/MacOS/wubi-register"
+          test -f "$APP/Contents/Resources/data/wubi86.txt"
+          test -f "$APP/Contents/Resources/menubar.png"
+          test -f "$APP/Contents/Resources/uninstall.sh"
+          echo "bundle id: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
+          echo "版本: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          echo "词库行数: $(wc -l < "$APP/Contents/Resources/data/wubi86.txt")"
+          du -sh "$APP"
+
+      - name: 打包 pkg 与 dmg
+        shell: bash
+        env:
+          WUBI_SKIP_SIGN: '1'
+        run: |
+          chmod +x platform/macos/package.sh
+          ./platform/macos/package.sh
+
+      - name: 整理发布文件
+        shell: bash
+        run: |
+          V='${{ steps.ver.outputs.version }}'
+          mkdir -p out
+          cp "dist/macos-release/WangWubi86-${V}.dmg" "out/WangWubi86-${V}-macos.dmg"
+          cp "dist/macos-release/WangWubi86-${V}.pkg" "out/WangWubi86-${V}-macos.pkg"
+          ls -lh out
+
+      - name: 保存构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: wangwubi86-macos-${{ steps.ver.outputs.version }}
+          path: out/*
+          retention-days: 14
+
+      - name: 发布 Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: out/*
+          append_body: true
+          body: |
+            ### macOS v${{ steps.ver.outputs.version }}（Beta，未签名）
+
+            - `WangWubi86-${{ steps.ver.outputs.version }}-macos.dmg` — 推荐，双击挂载后运行里面的 pkg
+            - `WangWubi86-${{ steps.ver.outputs.version }}-macos.pkg` — 直接安装（装到 `/Library/Input Methods`）
+
+            未做 Developer ID 签名与公证，首次打开会提示「无法验证开发者」：
+            **右键点 pkg →「打开」→ 确认打开**，即可正常安装。
+
+            安装后在「系统设置 → 键盘 → 文字输入 → 编辑 → +」里选「王的五笔」添加。
+
+            卸载：`sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"`
