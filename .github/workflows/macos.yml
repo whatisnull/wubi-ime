@@ -20,7 +20,7 @@ permissions:
 jobs:
   macos:
     name: macOS 编译打包
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - name: 检出源码
         uses: actions/checkout@v4
