@@ -97,11 +97,12 @@ static int          g_scroll[2] = { 0, 0 };
 static int          g_maxScroll = 0;
 
 // 后台任务结果（工作线程 new，UI 线程 delete）
-enum { ASYNC_DICT = 1 };
+enum { ASYNC_DICT = 1, ASYNC_APP = 2 };
 struct AsyncResult {
     int          kind = 0;
     int          level = 0;   // 0 普通 1 成功 2 错误
     std::wstring text;
+    std::wstring path;        // ASYNC_APP：下载好的安装包落地路径
 };
 static const UINT WM_APP_ASYNC_DONE = WM_APP + 1;
 static void setMsg(int kind, const std::wstring& m);
@@ -779,6 +780,63 @@ static bool startDictUpdate() {
     return true;
 }
 
+// ---------- 软件更新：安装包后台下载 ----------
+// 原来这段是同步跑在 UI 线程上的：15 MB 下完之前窗口不响应任何消息，
+// 鼠标指针一直转圈，用户以为程序卡死。改成和词库更新一样丢到工作线程，
+// 下载期间窗口照常可拖动、可滚动、可切页面。
+struct AppJob {
+    HWND         hwnd = nullptr;
+    std::wstring url;
+    std::wstring ver;
+};
+static bool g_downloadingApp = false;
+
+static DWORD WINAPI appDownloadWorker(LPVOID param) {
+    std::unique_ptr<AppJob> job((AppJob*)param);
+    std::unique_ptr<AsyncResult> res(new AsyncResult());
+    res->kind = ASYNC_APP;
+    auto finish = [&](int level, const std::wstring& text) -> DWORD {
+        res->level = level;
+        res->text = text;
+        PostMessageW(job->hwnd, WM_APP_ASYNC_DONE, 0, (LPARAM)res.release());
+        return 0;
+    };
+    std::string data;
+    std::wstring err;
+    if (!httpGet(job->url, data, err, 60000)) return finish(2, L"下载失败：" + err);
+    if (data.size() < 100000 || data[0] != 'M' || data[1] != 'Z')
+        return finish(2, L"下载的文件不是有效的 Windows 安装程序");
+    wchar_t tmp[MAX_PATH] = {};
+    GetTempPathW(MAX_PATH, tmp);
+    std::wstring path = std::wstring(tmp) + L"WangWubiSetup-" + job->ver + L".exe";
+    std::wstring werr;
+    if (!writeBytesAtomic(path, data.data(), data.size(), werr))
+        return finish(2, L"保存安装程序失败：" + werr);
+    res->path = path;
+    return finish(1, L"新版本 v" + job->ver + L" 已下载，正在启动安装程序…");
+}
+
+static bool startAppDownload() {
+    if (g_downloadingApp || g_newUrl.empty()) return false;
+    auto* job = new AppJob();
+    job->hwnd = g_hwnd;
+    job->url = g_newUrl;
+    job->ver = g_newVer;
+    g_downloadingApp = true;
+    setMsg(0, L"正在后台下载 v" + g_newVer + L" 安装程序…（期间可正常操作本窗口）");
+    render();
+    HANDLE th = CreateThread(nullptr, 0, appDownloadWorker, job, 0, nullptr);
+    if (!th) {
+        delete job;
+        g_downloadingApp = false;
+        setMsg(2, L"无法启动下载任务，请重试");
+        render();
+        return false;
+    }
+    CloseHandle(th);
+    return true;
+}
+
 // ---------- 输入法列表（当前用户） ----------
 // 这里原来是硬编码的旧 GUID，跟 register.cpp 用的 common.h 完全脱钩：
 // 升级一换 CLSID，设置程序就会把新装的输入法判成「未安装」，
@@ -1449,19 +1507,23 @@ static void drawUpdate(Graphics& g, FontCache& fc) {
         strokeRound(g, r, (REAL)S(12), g_pal.accentBorder, 1.0f);
         txt(g, fc, L"发现新版本 v" + g_newVer, 13.5, true, g_pal.accentDeep, 244, 288, 300, 22);
         txt(g, fc, g_newUrl.empty() ? L"该版本未提供在线下载地址，请手动获取新版安装程序。"
-                                    : L"可一键下载并启动新版安装程序，安装后保留用户词库与外观设置。",
-            10.8, false, g_pal.textSub, 244, 314, 328, 18);
+                                    : (g_downloadingApp
+                                           ? L"后台下载中，界面可操作，下完自动关窗安装。"
+                                           : L"一键下载并启动安装程序，保留词库与外观设置。"),
+            10.8, false, g_pal.textSub, 244, 314, 330, 18);
         if (!g_newUrl.empty())
-            drawButton(g, fc, rcDownloadNew, L"下载并安装 v" + g_newVer, true, true, R_DOWNLOADNEW, 11.5);
+            drawButton(g, fc, rcDownloadNew,
+                       g_downloadingApp ? L"正在下载…" : (L"下载并安装 v" + g_newVer),
+                       true, true, R_DOWNLOADNEW, 11.5);
     } else {
         RectF r = RF2(224, 276, 548, 168);
         fillRound(g, r, (REAL)S(12), g_pal.cardSoft);
         strokeRound(g, r, (REAL)S(12), g_pal.border, 1.0f);
         txt(g, fc, L"如何升级", 12.5, true, g_pal.text, 244, 290, 200, 22);
         const wchar_t* tips[3] = {
-            L"点「检查更新」查询是否有新版本，有新版本时会出现一键下载按钮",
-            L"也可直接在资源管理器里双击新版安装包，覆盖安装即可",
-            L"覆盖安装会保留用户词库、自造新词与外观设置，完成后本页状态自动刷新"
+            L"点「检查更新」查是否有新版本，有新版时可一键下载",
+            L"也可直接双击新版安装包覆盖安装，词库与设置保留",
+            L"开始安装时本窗口会自动关闭，装完从开始菜单打开"
         };
         for (int i = 0; i < 3; ++i) {
             double y = 326 + i * 38;
@@ -2080,32 +2142,7 @@ static void act(int id) {
     }
     case R_DOWNLOADNEW: {
         if (g_newUrl.empty()) break;
-        setMsg(0, L"正在下载 v" + g_newVer + L" 安装程序…");
-        render();
-        std::string data;
-        std::wstring err;
-        if (!httpGet(g_newUrl, data, err, 30000)) {
-            setMsg(2, L"下载失败：" + err);
-            render();
-            break;
-        }
-        if (data.size() < 100000 || data[0] != 'M' || data[1] != 'Z') {
-            setMsg(2, L"下载的文件不是有效的 Windows 安装程序");
-            render();
-            break;
-        }
-        wchar_t tmp[MAX_PATH] = {};
-        GetTempPathW(MAX_PATH, tmp);
-        std::wstring path = std::wstring(tmp) + L"WangWubiSetup-" + g_newVer + L".exe";
-        std::wstring werr;
-        if (!writeBytesAtomic(path, data.data(), data.size(), werr)) {
-            setMsg(2, L"保存安装程序失败：" + werr);
-            render();
-            break;
-        }
-        ShellExecuteW(g_hwnd, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-        setMsg(1, L"新版本 v" + g_newVer + L" 已下载并启动安装，完成后返回本窗口即可");
-        render();
+        startAppDownload();
         break;
     }
     default: break;
@@ -2161,6 +2198,18 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (r->kind == ASYNC_DICT) {
                 g_updatingDict = false;
                 if (r->level == 1) refreshDictInfo();
+            } else if (r->kind == ASYNC_APP) {
+                g_downloadingApp = false;
+                if (r->level == 1 && !r->path.empty()) {
+                    std::wstring path = r->path;
+                    delete r;
+                    // 安装程序要覆盖 %LOCALAPPDATA%\WubiIME 下的可执行文件，
+                    // 设置中心自己正开着就会占用这些文件，覆盖会失败；
+                    // 所以先把安装程序拉起来，再把自己这扇窗关掉。
+                    ShellExecuteW(nullptr, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+                    PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                    return 0;
+                }
             }
             setMsg(r->level, r->text);
             delete r;

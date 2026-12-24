@@ -1,3 +1,39 @@
+## v1.7.40 (2026-12-24) 下载新版不再卡住界面，开始安装时自动关掉设置中心
+
+### 起因
+用户反馈「下载过程中就卡住，鼠标转圈」，并追问「出现安装界面后，原来的旧版界面要不要关闭」。
+
+### 定位
+- `R_DOWNLOADNEW` 里 `httpGet(...)` 是**同步调用跑在 UI 线程**上的：15 MB 安装包下完之前
+  窗口不取任何消息，系统给忙等窗口的指针加转圈，看着就像卡死。
+  （对比：词库更新早已是 `CreateThread` + `PostMessage(WM_APP_ASYNC_DONE)`。）
+- 安装程序要覆盖 `%LOCALAPPDATA%\WubiIME` 下的 `王的五笔设置.exe`，设置中心自己开着就占着
+  目标文件，覆盖可能失败 —— 所以拉起安装程序前必须先把自己关掉。
+
+### 改动
+- `manager/manager.cpp`
+  - `AsyncResult` 增加 `kind = ASYNC_APP` 与 `path` 字段
+  - 新增 `AppJob` / `appDownloadWorker` / `startAppDownload()`：下载、`MZ` 校验、落盘
+    `%TEMP%\WangWubiSetup-<ver>.exe` 全在工作线程完成；`g_downloadingApp` 防重复点击
+  - `R_DOWNLOADNEW` 由同步下载改为调用 `startAppDownload()`
+  - `WM_APP_ASYNC_DONE` 增加 `ASYNC_APP` 分支：成功后 `ShellExecute` 拉起安装程序，
+    紧接着 `PostMessage(WM_CLOSE)` 关掉本窗口；失败则照旧在状态栏显示原因
+  - 下载中按钮变「正在下载…」，说明文字改为「后台下载中，界面可操作，下完自动关窗安装。」
+  - 「如何升级」三条文案改写并缩短：原第三条「完成后本页状态自动刷新」已不成立（窗口会自动关闭），
+    另两条也压到不溢出卡片宽度的长度
+- `src/brand.h`：新增 1.7.40 版本说明条目
+
+### 验证
+- 本地起一个 `TcpListener` 假更新源（`127.0.0.1:8765`，`latest.txt` 报 1.7.99、
+  `setup.exe` 用 340 KB 文件按 16 KB / 350 ms 慢速吐），`settings.ini` 加 `[update] appUrl` 指过去
+- 点「下载并安装」后每 400 ms 给窗口发一次 `SendMessageTimeout(WM_NULL, 500ms)`：
+  下载全程 15 次采样全部 `alive 0ms` —— UI 线程完全没被占用（旧版这里会整段超时）
+- 下载完成后窗口自动关闭、临时包 `WangWubiSetup-1.7.99.exe` 落地、`ShellExecute`
+  拉起目标进程；关闭瞬间 3 次采样为 `TIMEOUT`（等价于 `WM_CLOSE`→`DestroyWindow` 正在进行），
+  之后 `WubiCenter` 进程正常退出
+- 三种状态截图：发现新版本、下载中（按钮「正在下载…」）、最新版本 + 如何升级块，文案均无截断
+- 测完恢复 `settings.ini`、关掉假更新源、删除临时安装包
+
 ## v1.7.39 (2026-12-24) 任务栏点图标可以在显示与最小化之间切换
 
 ### 起因
