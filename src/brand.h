@@ -7,6 +7,14 @@ static const wchar_t* const WUBI_BRAND_TAGLINE  = L"五笔86 · 原生 TSF 输�
 static const wchar_t* const WUBI_BRAND_EN       = L"WANG'S WUBI 86";
 static const wchar_t* const WUBI_VERSION_STR = L"1.7.31";
 
+// 在线更新信息地址（纯文本两行：第 1 行版本号，第 2 行安装包下载地址）。
+// 指向本仓库最新 Release 里固定名为 latest.txt 的资产，地址本身永久不变；
+// 打完 tag 后该资产由流水线自动生成，内容随版本更新。
+// settings.ini 的 [update] appUrl 一旦配置则以配置为准（便于内网镜像或测试）；
+// 想关掉在线检查，把它写成 off 即可。
+static const wchar_t* const WUBI_APP_UPDATE_URL =
+    L"https://github.com/whatisnull/wubi-ime/releases/latest/download/latest.txt";
+
 static const wchar_t* const WUBI_LICENSE_TEXT =
     L"王的五笔 最终用户许可协议\n\n"
     L"一、软件性质\n"
@@ -34,6 +42,16 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.38|2026-12-24|软件更新页真正接上在线更新；更新源随每次发版自动生成\n"
+    L"## 「在线更新服务尚未接入」不再是死胡同\n"
+    L"- 以前这一页只会吐这句话，因为更新地址一直是空的——检查、下载、拉起安装的代码早就写完了，缺的只是一个能读到的版本信息文件。\n"
+    L"- 现在内置默认地址，指向本仓库最新 Release 里固定名为 latest.txt 的资产：第一行版本号，第二行安装包地址。\n"
+    L"- 点「检查更新」会真的联网比对版本；有新版本时出现「下载并安装」，下载后校验文件头再拉起安装程序，词库、自造词与外观设置都会保留。\n"
+    L"## 地址为什么不会失效\n"
+    L"- latest.txt 由流水线在打 tag 时自动生成并随 Release 上传，内容跟着版本走，地址永远指向「最新」那一版，不需要每版改代码。\n"
+    L"- 想走自建镜像或内网测试，在 settings.ini 里写 [update] appUrl=你的地址即可覆盖默认值；写成 off 就关闭在线检查。\n"
+    L"## 首次仍要手动装一次\n"
+    L"- 1.7.37 及更早的版本里没有这个默认地址，得先手动装一次 1.7.38；从这一版起才能用一键更新。\n"
     L"# 1.7.37|2026-12-24|补回漏掉五版的版本说明；发版前校验说明是否跟上版本\n"
     L"## 这一页为什么停在 1.7.31\n"
     L"- 正文一直是硬编码文本，从 1.7.32 起连着五个版本只改代码没补说明，日期还写着 12-24，看着就是「新版本配旧说明」。\n"

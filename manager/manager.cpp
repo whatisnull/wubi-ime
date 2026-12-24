@@ -885,6 +885,12 @@ static void refreshState() {
     g_inList = inUserLanguageList();
     g_settings = loadUiSettings(userSettingsPath());
     g_updateCfg = loadUpdateConfig(userSettingsPath());
+    // 更新地址默认走本仓库 Release 里的 latest.txt；配置里显式写了才以配置为准。
+    // 写成 off / none 表示关闭在线检查（内网或不想联网的机器）。
+    if (g_updateCfg.appUrl.empty()) g_updateCfg.appUrl = WUBI_APP_UPDATE_URL;
+    else if (_wcsicmp(g_updateCfg.appUrl.c_str(), L"off") == 0 ||
+             _wcsicmp(g_updateCfg.appUrl.c_str(), L"none") == 0)
+        g_updateCfg.appUrl.clear();
     refreshDictInfo();
 }
 static void setMsg(int kind, const std::wstring& m) { g_msgKind = kind; g_msg = m; }
@@ -2035,7 +2041,7 @@ static void act(int id) {
     case R_CHECKUPD: {
         if (g_updateCfg.appUrl.empty()) {
             g_hasNew = false;
-            setMsg(0, L"当前版本 v" + std::wstring(WUBI_VERSION_STR) + L"；在线更新服务尚未接入，请使用新版安装程序覆盖安装。");
+            setMsg(0, L"当前版本 v" + std::wstring(WUBI_VERSION_STR) + L"；在线检查已在 settings.ini 里关闭（appUrl=off），请使用新版安装程序覆盖安装。");
             render();
             break;
         }

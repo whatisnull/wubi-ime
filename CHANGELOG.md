@@ -1,3 +1,31 @@
+## v1.7.38 (2026-12-24) 软件更新页真正接上在线更新；更新源随每次发版自动生成
+
+### 起因
+「软件更新 → 检查更新」永远只回一句「在线更新服务尚未接入」。查证：检查、版本比较、
+下载、拉起安装的代码早已写完（`manager.cpp` 的 `R_CHECKUPD` / `R_DOWNLOADNEW`，
+`httpGet` 走 WinHTTP，支持 https、跟随重定向、64MB 上限），但更新地址 `appUrl`
+只能从 `settings.ini` 的 `[update] appUrl` 读，默认空且安装程序从不写入 ——
+所有用户都会落到「地址为空」这条分支，页面等于摆设。
+
+### 改动
+- `src/brand.h`：新增 `WUBI_APP_UPDATE_URL`，默认指向
+  `https://github.com/whatisnull/wubi-ime/releases/latest/download/latest.txt`
+- `manager/manager.cpp`
+  - `refreshState()` 里：`appUrl` 为空时填入默认地址；配置成 `off` / `none` 视为关闭在线检查
+  - 「检查更新」在地址被显式关闭时文案改为「在线检查已在 settings.ini 里关闭」
+- `.github/workflows/build.yml`：打 tag 时在「整理发布文件」里生成固定名 `out/latest.txt`
+  （第 1 行版本号，第 2 行该版 `setup.exe` 的 Release 下载地址，UTF-8 无 BOM），随 Release 一起上传
+- `tools/ci_check_notes.ps1`：除版本说明外，再校验 `WUBI_APP_UPDATE_URL` 存在且为 https，
+  地址偏离约定的 `latest.txt` 时打 `::warning::`
+- `README.md`：特性表补「软件更新」一条，新增「软件自身更新」小节（latest.txt 格式、
+  自建镜像覆盖方式、`appUrl=off` 关闭、旧版本首次需手动装一次）
+
+### 验证
+- `releases/latest/download/<资产名>` 机制实测：`wubi86-1.7.37.txt`、`WangWubi86-1.7.37-setup.exe` 均返回 200，
+  `latest.txt` 在生成前返回 404（符合预期，资产尚未存在）
+- 打 tag 前先在 v1.7.37 Release 放置测试用 `latest.txt`，用本地编出的 1.7.38 设置中心实点
+  「检查更新」，分别验证「发现新版本」与「当前已是最新版本」两条分支
+
 ## v1.7.37 (2026-12-24) 补回漏掉五版的版本说明；发版前校验说明是否跟上版本
 
 ### 起因

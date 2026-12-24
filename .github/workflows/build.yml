@@ -121,6 +121,14 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item 'dist/王的五笔安装程序.exe' "out/WangWubi86-$v-setup.exe"
           Copy-Item 'data/wubi86.txt' "out/wubi86-$v.txt"
+          # 更新信息文件：固定名 latest.txt 随每次发版覆盖，客户端只认这个地址。
+          # 第 1 行版本号，第 2 行本版安装包下载地址（设置中心按此解析）。
+          if ('${{ github.ref_type }}' -eq 'tag') {
+            $url = "https://github.com/whatisnull/wubi-ime/releases/download/v$v/WangWubi86-$v-setup.exe"
+            $body = "$v`n$url`n"
+            [IO.File]::WriteAllText((Join-Path $PWD 'out/latest.txt'), $body, (New-Object Text.UTF8Encoding $false))
+            Write-Host "latest.txt:"; Get-Content 'out/latest.txt' | ForEach-Object { "  $_" } | Write-Host
+          }
           Get-ChildItem out | ForEach-Object { "  {0}  {1:N0} 字节" -f $_.Name, $_.Length | Write-Host }
 
       - name: 保存构建产物

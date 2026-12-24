@@ -35,4 +35,14 @@ if ($first -ne $Version) {
     exit 1
 }
 
+# 软件更新页靠这个固定地址取版本信息，地址一旦被删改，用户就再也点不出新版本。
+$urlIdx = $text.IndexOf('WUBI_APP_UPDATE_URL')
+if ($urlIdx -lt 0) { throw 'src/brand.h 里没有 WUBI_APP_UPDATE_URL（软件更新地址）' }
+$u = [regex]::Match($text.Substring($urlIdx), 'https://[^"]+')
+if (-not $u.Success) { throw 'WUBI_APP_UPDATE_URL 不是合法的 https 地址' }
+if ($u.Value -notmatch '/releases/latest/download/latest\.txt$') {
+    Write-Host "::warning::更新地址不是约定的 latest.txt：$($u.Value)"
+}
+
 Write-Host "版本说明校验通过：首条 = $Version"
+Write-Host "更新地址：$($u.Value)"
