@@ -153,3 +153,13 @@ jobs:
             卸载保留 `%APPDATA%\WubiIME` 下的用户词库与设置。
 
             > 源码构建、词库格式与更新方式见 [README](https://github.com/${{ github.repository }}#readme)。
+
+            ### macOS（通用二进制，未签名）
+            - `WangWubi86-${{ steps.ver.outputs.version }}-macos.dmg` — 推荐，双击挂载后运行里面的 pkg
+            - `WangWubi86-${{ steps.ver.outputs.version }}-macos.pkg` — 直接安装（装到 `/Library/Input Methods`）
+
+            Intel 与 Apple Silicon（M 系列）共用同一份包，各自原生运行，不依赖 Rosetta。
+
+            未做 Developer ID 签名与公证，首次打开会提示「无法验证开发者」：**右键点 pkg →「打开」→ 确认打开**。
+            安装后在「系统设置 → 键盘 → 文字输入 → 编辑 → +」里选「王的五笔」添加。
+            卸载：`sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"`

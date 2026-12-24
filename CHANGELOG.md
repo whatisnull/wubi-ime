@@ -37,8 +37,18 @@ WangWubi86     单一架构 x86_64 (Intel)
   `pkgutil --expand-full` 拆开确认载荷里 `WangWubi86` 与 `wubi-register` 均为 `x86_64 arm64`。
 
 ### 说明
-CI 打包仍在 Intel runner（能一次编出双架构），arm64 的**运行**验证由另一个 Apple Silicon
-作业兜底；本机为 Intel，arm64 slice 无法在此执行，故不声称本地验过 arm64 运行。
+CI 打包仍在 Intel runner（能一次编出双架构）。arm64 的运行验证由新增的
+`macos-arm64-selftest` 作业在 Apple Silicon runner 上实跑：`runner 架构: arm64  macOS 15.8.3`，
+`init: OK, 词库条目=207536, 耗时=419 ms`，六组用例全过，与 Intel 本机结果一致。
+
+### 附带修复：macOS 发布说明一直没写进 Release
+v1.7.33 的 macOS 流水线在「补充 macOS 发布说明」步骤失败（`gh: Not Found (HTTP 404)`），
+根因不是权限、不是并发、也不是 draft——**GitHub 根本没有 `PATCH /releases/tags/{tag}` 这个端点**，
+按 tag 的地址只支持 GET，PATCH 必须用数字 `release_id`。
+
+改为：先 `GET /releases/tags/{tag}` 取 `id`，再 `PATCH /releases/{id}`。
+逻辑抽到 `.github/scripts/macos_release_notes.py`（仅标准库、幂等、带重试、失败打印 HTTP 码与响应体）。
+同时把 macOS 段并入 `build.yml` 的 body 模板，正常发版不再依赖事后补写。
 
 ---
 
