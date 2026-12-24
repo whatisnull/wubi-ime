@@ -19,9 +19,11 @@ OUT="dist/macos-release"
 BUILD="build/macos-pkg"
 PKGROOT="$BUILD/root"
 
-ASC_KEY="/Users/wangwenfeng/Magics/workspaces/xinhuanufang-monorepo/keys/apple/AuthKey_LY67J45MNY.p8"
-ASC_KEY_ID="LY67J45MNY"
-ASC_ISSUER="6dbf5d24-9a69-4fc4-9b68-f95fc0c52785"
+# 仅 WUBI_SKIP_SIGN=0（可选签名路径）才会用到公证凭据，从环境变量传入，
+# 不在仓库里写死个人路径与 Key ID。
+ASC_KEY="${ASC_API_KEY_PATH:-}"
+ASC_KEY_ID="${ASC_API_KEY_ID:-}"
+ASC_ISSUER="${ASC_API_ISSUER:-}"
 
 # 默认走无证书路线：ad-hoc 签名 app + 未签名 pkg + 不公证。
 SKIP_SIGN="${WUBI_SKIP_SIGN:-1}"
