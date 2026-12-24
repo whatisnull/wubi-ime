@@ -115,23 +115,42 @@
     [[NSFileManager defaultManager] createDirectoryAtPath:dir
                               withIntermediateDirectories:YES attributes:nil error:nil];
     SXSettingsController *c = [SXSettingsController shared];
+    double tApp = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
     [c showWindow];
     [c.window displayIfNeeded];
+    fprintf(stderr, "shot 启动+首窗构建: %.0fms\n",
+            [NSDate timeIntervalSinceReferenceDate] * 1000.0 - tApp);
 
     NSArray<NSString *> *names = @[@"01-overview", @"02-look", @"03-dict",
                                    @"04-update", @"05-notes", @"06-about"];
     for (NSInteger i = 0; i < 6; i++) {
+        double t0 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
         [c selectPage:i];
+        double t1 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
         NSView *v = c.window.contentView;
         [v layoutSubtreeIfNeeded];
         [c.window displayIfNeeded];
+        double t2 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
+        NSScrollView *sv = nil;
+        for (NSView *sub in c.window.contentView.subviews)
+            if ([sub isKindOfClass:[NSScrollView class]]) { sv = (NSScrollView *)sub; break; }
+        // 先量「首屏可见区」绘制：这才是用户切到这一页时真金白银等的时间
+        NSView *clip = sv.contentView;
+        double t5 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
+        NSBitmapImageRep *frep = [clip bitmapImageRepForCachingDisplayInRect:clip.bounds];
+        [clip cacheDisplayInRect:clip.bounds toBitmapImageRep:frep];
+        double t6 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
         NSBitmapImageRep *rep = [v bitmapImageRepForCachingDisplayInRect:v.bounds];
         [v cacheDisplayInRect:v.bounds toBitmapImageRep:rep];
+        double t3 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
         NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+        double t4 = [NSDate timeIntervalSinceReferenceDate] * 1000.0;
         NSString *path = [dir stringByAppendingPathComponent:
                           [NSString stringWithFormat:@"%@.png", names[(NSUInteger)i]]];
         [png writeToFile:path atomically:YES];
-        fprintf(stderr, "shot %s -> %s\n", names[(NSUInteger)i].UTF8String, path.UTF8String);
+        fprintf(stderr, "shot %s -> %s | 切页=%.0fms 首屏=%.0fms 整页绘制=%.0fms 编码=%.0fms 页高=%.0f\n",
+                names[(NSUInteger)i].UTF8String, path.UTF8String,
+                t1 - t0, t6 - t5, t3 - t6, t4 - t3, sv.documentView.frame.size.height);
     }
 
     // 顺带自检「点图标切换显示 / 隐藏」这条逻辑

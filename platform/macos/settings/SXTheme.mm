@@ -36,7 +36,14 @@ NSString *SXVersionShort(void) {
 + (NSColor *)warn      { return [self dark] ? RGB(255, 179, 64)  : RGB(217, 119, 6); }
 
 + (NSFont *)font:(CGFloat)size bold:(BOOL)bold {
-    NSFont *f = [NSFont systemFontOfSize:size weight:bold ? NSFontWeightSemibold : NSFontWeightRegular];
+    // 界面是中文的。systemFontOfSize 给的是 SF Pro，字体里没有汉字，于是每个汉字
+    // 都要走一次字体回退查找；版本说明那种上万字的长文本会因此慢到十几秒。
+    // 直接用系统的中文界面字体「苹方」：汉字西文同属一个字体，排版快，
+    // 观感也还是 macOS 原生的那一套。
+    NSString *name = bold ? @"PingFangSC-Semibold" : @"PingFangSC-Regular";
+    NSFont *f = [NSFont fontWithName:name size:size];
+    if (f == nil)
+        f = [NSFont systemFontOfSize:size weight:bold ? NSFontWeightSemibold : NSFontWeightRegular];
     return f ?: [NSFont systemFontOfSize:size];
 }
 

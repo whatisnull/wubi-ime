@@ -11,7 +11,7 @@ NSString *W2NS(const wchar_t *w);
 //   ## 小节            小节标题
 //   - 项目             项目
 //   其他非空行          正文
-static NSAttributedString *RenderNotes(NSString *raw, CGFloat width, BOOL compactHead) {
+static NSAttributedString *RenderNoteLines(NSArray<NSString *> *lines, CGFloat width, BOOL firstVersion) {
     NSMutableAttributedString *out = [[NSMutableAttributedString alloc] init];
     NSMutableParagraphStyle *body = [[NSMutableParagraphStyle alloc] init];
     body.lineSpacing = 3.2;
@@ -22,9 +22,6 @@ static NSAttributedString *RenderNotes(NSString *raw, CGFloat width, BOOL compac
     head.paragraphSpacingBefore = 14;
     head.paragraphSpacing = 5;
 
-    NSArray<NSString *> *lines = [raw componentsSeparatedByCharactersInSet:
-                                   [NSCharacterSet newlineCharacterSet]];
-    BOOL firstVersion = YES;
     for (NSString *line in lines) {
         NSString *s = [line stringByTrimmingCharactersInSet:
                         [NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -98,12 +95,42 @@ static NSAttributedString *RenderNotes(NSString *raw, CGFloat width, BOOL compac
     return out;
 }
 
+// 版本说明整页近万字：按版本切成若干块，每块单独一个文本框。
+// 这样滚动时系统只排版、绘制进入视口的那一块，不会每次把整页重排一遍。
+static NSArray<NSAttributedString *> *RenderNoteBlocks(NSString *raw, CGFloat width) {
+    NSArray<NSString *> *lines = [raw componentsSeparatedByCharactersInSet:
+                                   [NSCharacterSet newlineCharacterSet]];
+    NSMutableArray<NSAttributedString *> *blocks = [NSMutableArray array];
+    NSMutableArray<NSString *> *buf = [NSMutableArray array];
+    for (NSString *line in lines) {
+        NSString *s = [line stringByTrimmingCharactersInSet:
+                        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if ([s hasPrefix:@"# "] && buf.count > 0) {
+            [blocks addObject:RenderNoteLines(buf, width, YES)];
+            [buf removeAllObjects];
+        }
+        [buf addObject:line];
+    }
+    if (buf.count > 0) [blocks addObject:RenderNoteLines(buf, width, YES)];
+    return blocks;
+}
+
+static NSAttributedString *RenderNotes(NSString *raw, CGFloat width, BOOL compactHead) {
+    (void)compactHead;
+    NSArray<NSString *> *lines = [raw componentsSeparatedByCharactersInSet:
+                                   [NSCharacterSet newlineCharacterSet]];
+    return RenderNoteLines(lines, width, YES);
+}
+
 static NSTextField *TextBlock(NSAttributedString *attr, CGFloat width) {
     NSTextField *tf = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, width, 10)];
     tf.editable = NO;
     tf.selectable = YES;
     tf.bordered = NO;
     tf.drawsBackground = NO;
+    // 版本说明一整页近万字，渲染出来有一万多像素高。不给它图层缓存的话，
+    // 每次滚动 AppKit 都要把整段文本重新排一遍版，滚一下卡一下。
+    tf.wantsLayer = YES;
     tf.attributedStringValue = attr;
     NSSize sz = [attr boundingRectWithSize:NSMakeSize(width, CGFLOAT_MAX)
                                    options:NSStringDrawingUsesLineFragmentOrigin |
@@ -131,7 +158,9 @@ static NSTextField *TextBlock(NSAttributedString *attr, CGFloat width) {
             [NSString stringWithFormat:@"王的五笔 · 五笔86 输入法　当前版本 v%@", SXVersionShort()]
             attributes:@{ NSFontAttributeName: [SXTheme font:11.5 bold:NO],
                           NSForegroundColorAttributeName: [SXTheme textMuted] }], inner - 40) gap:4];
-        [stack add:TextBlock(RenderNotes(W2NS(WUBI_VERSION_TEXT), inner - 40, YES), inner - 40) gap:10];
+        NSArray<NSAttributedString *> *blocks = RenderNoteBlocks(W2NS(WUBI_VERSION_TEXT), inner - 40);
+        for (NSUInteger i = 0; i < blocks.count; i++)
+            [stack add:TextBlock(blocks[i], inner - 40) gap:(i == 0 ? 10 : 16)];
         CGFloat h = [stack finish];
         [self addSubview:stack];
 
