@@ -11,17 +11,17 @@ CONSOLE_USER="$(/usr/bin/stat -f "%Su" /dev/console 2>/dev/null)"
 /bin/chmod 755 "$APP" 2>/dev/null
 /bin/chmod 755 "$APP/Contents/MacOS/WangWubi86" 2>/dev/null
 
-# 以登录用户身份注册，才能落到该用户的 TIS 会话里
+# 以登录用户身份注册，才能落到该用户的 TIS 会话里。
+# 注意：这里必须限时。输入源相关的系统调用在某些情况下会长时间阻塞，
+# 一旦卡住，安装器就一直停在「正在运行软件包脚本…」。限时 5 秒，超时就放弃，
+# 用户之后在「系统设置 → 键盘 → 文字输入」里手动添加即可，不影响安装。
 TOOL="$APP/Contents/MacOS/wubi-register"
 if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
-    /usr/bin/sudo -u "$CONSOLE_USER" "$TOOL" "$APP" || true
+    /usr/bin/perl -e 'alarm 5; exec @ARGV' \
+        /usr/bin/sudo -u "$CONSOLE_USER" "$TOOL" "$APP" >/tmp/wubi-register.log 2>&1 || true
 fi
 
-# 让菜单栏与输入法守护进程重新扫描
+# 让输入法守护进程重新扫描目录（这一句很快，且不会重启菜单栏）
 /usr/bin/killall imklaunchagent 2>/dev/null || true
-if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
-    /usr/bin/killall -u "$CONSOLE_USER" SystemUIServer 2>/dev/null || true
-    /usr/bin/killall -u "$CONSOLE_USER" TextInputMenuAgent 2>/dev/null || true
-fi
 
 exit 0

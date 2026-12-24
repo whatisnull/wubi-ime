@@ -1,9 +1,12 @@
-// wubi-register —— 把输入法 bundle 注册进 Text Input Sources
-// 安装程序（pkg postinstall）调用，避免用户必须重启才能被系统认到。
-// 用法: wubi-register "/Library/Input Methods/WangWubi86.app"
+// wubi-register —— 只把「王的五笔」自己注册进输入源列表
+// 重要：绝不能遍历系统全部输入源去启用。macOS 里可选输入源有几百个，
+// 逐个启用会让安装脚本卡住好几分钟，还会把捷克语、爱沙尼亚语等一大堆
+// 键盘布局塞进用户的输入法列表。这里只按 bundle id 取自己那一个。
 #include <Carbon/Carbon.h>
 #include <stdio.h>
-#include <unistd.h>
+#include <string.h>
+
+#define WUBI_BUNDLE_ID "com.whatisnull.inputmethod.WangWubi86"
 
 int main(int argc, char **argv) {
     if (argc < 2) {
@@ -20,18 +23,22 @@ int main(int argc, char **argv) {
     CFRelease(url);
     printf("TISRegisterInputSource -> %d\n", (int)st);
 
-    // 顺手把该输入法的父 bundle 标成启用（模式级由系统设置里添加时写入）
-    CFArrayRef list = TISCreateInputSourceList(NULL, true);
-    if (list) {
-        CFIndex n = CFArrayGetCount(list);
-        for (CFIndex i = 0; i < n; i++) {
-            TISInputSourceRef s = (TISInputSourceRef)CFArrayGetValueAtIndex(list, i);
-            CFBooleanRef cap = TISGetInputSourceProperty(s, kTISPropertyInputSourceIsEnableCapable);
-            if (cap && CFBooleanGetValue(cap)) {
-                TISEnableInputSource(s);
-            }
-        }
-        CFRelease(list);
+    // 只取我们自己的输入源（过滤条件限定 bundle id），逐个启用。
+    const void *keys[] = { kTISPropertyBundleID };
+    const void *vals[] = { CFSTR(WUBI_BUNDLE_ID) };
+    CFDictionaryRef filter = CFDictionaryCreate(NULL, keys, vals, 1,
+        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFArrayRef mine = TISCreateInputSourceList(filter, false);
+    CFIndex n = mine ? CFArrayGetCount(mine) : 0;
+    int enabled = 0;
+    for (CFIndex i = 0; i < n; i++) {
+        TISInputSourceRef s = (TISInputSourceRef)CFArrayGetValueAtIndex(mine, i);
+        CFBooleanRef cap = TISGetInputSourceProperty(s, kTISPropertyInputSourceIsEnableCapable);
+        if (!cap || !CFBooleanGetValue(cap)) continue;
+        if (TISEnableInputSource(s) == noErr) enabled++;
     }
-    return st == noErr ? 0 : 1;
+    printf("自家输入源 %ld 个，启用 %d 个\n", (long)n, enabled);
+    if (mine) CFRelease(mine);
+    if (filter) CFRelease(filter);
+    return 0;
 }

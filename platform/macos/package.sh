@@ -16,7 +16,7 @@ BUNDLE_ID="com.whatisnull.inputmethod.WangWubi86"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' platform/macos/Info.plist)"
 APP="dist/${APP_NAME}.app"
 OUT="dist/macos-release"
-BUILD="build/macos-pkg"
+BUILD="${TMPDIR:-/tmp}/wubi-pkg-build"
 PKGROOT="$BUILD/root"
 
 # 仅 WUBI_SKIP_SIGN=0（可选签名路径）才会用到公证凭据，从环境变量传入，
