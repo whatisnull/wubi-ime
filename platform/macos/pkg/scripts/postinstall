@@ -24,4 +24,20 @@ fi
 # 让输入法守护进程重新扫描目录（这一句很快，且不会重启菜单栏）
 /usr/bin/killall imklaunchagent 2>/dev/null || true
 
+# 登记写进 plist 之后，系统设置的「输入法」列表和菜单栏的下拉都是各自缓存着的，
+# 不重启菜单代理就要等下次登录才看得到新输入法。这一步必须以登录用户身份做：
+# root 杀不到用户的 GUI 进程，所以要过 launchctl asuser。
+UID_NUM="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null)"
+if [ -n "$UID_NUM" ]; then
+    /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+fi
+
+# 让 LaunchServices 以真实安装位为准。若系统里还留着指向旧位置（打包暂存目录、
+# 临时目录）的记录，imklaunchagent 会按那条去启动，报 LaunchInputMethod error -50，
+# 表现就是「输入法选中了但打不出字」。
+LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+if [ -x "$LSREG" ]; then
+    "$LSREG" -f "$APP" >/dev/null 2>&1 || true
+fi
+
 exit 0

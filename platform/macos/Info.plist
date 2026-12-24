@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
+	<key>CFBundleDisplayName</key>
+	<string>王的五笔</string>
 	<key>CFBundleExecutable</key>
 	<string>WangWubi86</string>
 	<key>CFBundleIconFile</key>
@@ -14,43 +16,18 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>王的五笔</string>
-	<key>CFBundleDisplayName</key>
-	<string>王的五笔</string>
 	<key>CFBundlePackageType</key>
 	<string>IMK</string>
-	<!-- 输入法只在后台跑，不该出现在 Dock；没有这个键会被当普通程序启动，点了什么也没有 -->
-	<key>LSUIElement</key>
-	<true/>
+	<key>CFBundleShortVersionString</key>
+	<string>1.7.49</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>
 	</array>
-	<key>CFBundleShortVersionString</key>
-	<string>1.7.48</string>
 	<key>CFBundleVersion</key>
-	<string>1.7.42</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>10.15</string>
-	<key>LSBackgroundOnly</key>
-	<false/>
-	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
-	<key>NSSupportsAutomaticGraphicsSwitching</key>
-	<true/>
-	<key>TISInputSourceID</key>
-	<string>com.whatisnull.inputmethod.WangWubi86</string>
-	<key>InputMethodConnectionName</key>
-	<string>WangWubi86_Connection</string>
-	<key>InputMethodServerControllerClass</key>
-	<string>WangWubiInputController</string>
-	<key>tsInputMethodCharacterRepertoireKey</key>
-	<array>
-		<string>Hans</string>
-	</array>
-	<key>tsInputMethodIconFileKey</key>
-	<string>menubar.png</string>
+	<string>1.7.49</string>
 	<key>ComponentInputModeDict</key>
 	<dict>
 		<key>tsInputModeListKey</key>
@@ -61,12 +38,12 @@
 				<string>com.whatisnull.inputmethod.WangWubi86.Wubi86</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hans</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key>
+				<string>menubar.png</string>
 				<key>tsInputModeCharacterRepertoireKey</key>
 				<array>
 					<string>Hans</string>
 				</array>
-				<key>tsInputModeAlternateMenuIconFileKey</key>
-				<string>menubar.png</string>
 				<key>tsInputModeDefaultStateKey</key>
 				<true/>
 				<key>tsInputModeIsVisibleKey</key>
@@ -86,5 +63,27 @@
 			<string>com.whatisnull.inputmethod.WangWubi86.Wubi86</string>
 		</array>
 	</dict>
+	<key>InputMethodConnectionName</key>
+	<string>WangWubi86_Connection</string>
+	<key>InputMethodServerControllerClass</key>
+	<string>WangWubiInputController</string>
+	<key>LSBackgroundOnly</key>
+	<false/>
+	<key>LSMinimumSystemVersion</key>
+	<string>10.15</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>TISInputSourceID</key>
+	<string>com.whatisnull.inputmethod.WangWubi86</string>
+	<key>tsInputMethodCharacterRepertoireKey</key>
+	<array>
+		<string>Hans</string>
+	</array>
+	<key>tsInputMethodIconFileKey</key>
+	<string>menubar.png</string>
 </dict>
 </plist>
