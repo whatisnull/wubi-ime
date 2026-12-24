@@ -82,9 +82,21 @@ spctl -a -vvv "$APP" 2>&1 | head -3 || true
 
 # ---------- 3. 组装 pkg 载荷 ----------
 echo "== 组装 pkg 载荷"
+SETTINGS_APP="dist/王的五笔设置.app"
+if [ ! -d "$SETTINGS_APP" ]; then
+    echo "找不到 $SETTINGS_APP，请先运行 ./platform/macos/build_settings.sh"
+    exit 1
+fi
+# 设置程序与输入法本体一起分发：装完在「应用程序」里就能打开，点检查更新就能升级整套
+SETTINGS_VER="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$SETTINGS_APP/Contents/Info.plist")"
+if [ "$SETTINGS_VER" != "$VERSION" ]; then
+    echo "设置程序版本($SETTINGS_VER)与输入法版本($VERSION)不一致，请在 CI 里一起注入版本号"
+    exit 1
+fi
 rm -rf "$BUILD"
-mkdir -p "$PKGROOT/Library/Input Methods"
+mkdir -p "$PKGROOT/Library/Input Methods" "$PKGROOT/Applications"
 cp -R "$APP" "$PKGROOT/Library/Input Methods/"
+cp -R "$SETTINGS_APP" "$PKGROOT/Applications/"
 chmod 755 platform/macos/pkg/scripts/postinstall
 
 mkdir -p "$OUT"
@@ -149,6 +161,8 @@ cp "$SIGNED_PKG" "$DMGROOT/"
 5. 安装完成后打开「系统设置 → 键盘 → 文字输入『输入法』→ 编辑 → +」
 6. 左侧选「中文，简体」，右侧选「王的五笔」，点「添加」
 7. 菜单栏输入法菜单里选「王的五笔」即可打字
+8. 设置程序在「应用程序 → 王的五笔设置」，概览、外观、词库更新、软件更新都在里面
+   （装完打开它，「软件更新」页可以直接检查更新并自动装新版）
 
 卸载：运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh
 EOF
@@ -157,6 +171,17 @@ DMG="$OUT/${APP_NAME}-${VERSION}.dmg"
 rm -f "$DMG"
 hdiutil create -volname "王的五笔 $VERSION" \
     -srcfolder "$DMGROOT" -ov -format UDZO "$DMG" >/dev/null
+
+# ---------- 6. 自检：载荷必须同时含输入法与设置程序 ----------
+echo "== 载荷自检"
+pkgutil --payload-files "$SIGNED_PKG" > /tmp/wubi-pkgfiles.txt
+if grep -q "Library/Input Methods/WangWubi86.app" /tmp/wubi-pkgfiles.txt &&
+   grep -q "Contents/MacOS/WangWubi86Settings" /tmp/wubi-pkgfiles.txt; then
+    echo "   OK 含输入法本体与设置程序"
+else
+    echo "!! pkg 载荷不完整，安装后会缺东西" >&2
+    exit 1
+fi
 
 echo ""
 echo "== 完成"

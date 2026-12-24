@@ -116,6 +116,7 @@ WangWubi86-<版本>-setup.exe --uninstall
 3. **系统设置 → 隐私与安全性** → 向下滚到「安全性」→ 点「仍要打开」→ 输入开机密码
 4. 警告框再出现 → 点「打开」→ 按向导装完（输管理员密码，装到 `/Library/Input Methods`）
 5. 系统设置 → 键盘 → 文字输入 → 编辑 → `+` → 中文（简体）→ 王的五笔 → 添加
+6. 设置中心在**「应用程序 → 王的五笔设置」**，也可以点菜单栏上的图标打开；点一下显示，再点一下收起
 
 > 本包**不做 Apple 签名、不做公证**（永久策略），所以首次一定会被拦一次，放行后系统会记为例外。
 > 两者装完完全一样，dmg 只是多一份安装说明。
@@ -167,10 +168,11 @@ WangWubi86-<版本>-setup.exe --uninstall
 https://github.com/whatisnull/wubi-ime/releases/download/v1.7.41/WangWubi86-1.7.41-setup.exe
 ```
 
-- 第一行版本号，第二行安装包地址；地址用 `releases/latest/download/latest.txt` 这个永久链接，每版内容由流水线自动重写，客户端不用改。
+- 第一行版本号，第二行 Windows 安装包地址，第三行 macOS 安装包地址（macOS 版读第三行）；地址用 `releases/latest/download/latest.txt` 这个永久链接，每版内容由流水线自动重写，客户端不用改。
 - 有新版本时会多出「下载并安装」按钮：下载在后台进行，界面不卡；下载完成后校验文件再拉起安装程序，走覆盖安装，**词库、自造词与外观设置都保留**。
 - 安装要替换正在使用的程序文件，所以启动安装程序后设置中心会自动关闭，装完从开始菜单重开即可。
-- 想用自建镜像或内网分发，改 `%APPDATA%\WubiIME\settings.ini`：
+- macOS 版同一套逻辑：设置中心「软件更新」检查、后台下载 pkg、装前自动关窗，下载完直接拉起安装向导。
+- 想用自建镜像或内网分发，Windows 改 `%APPDATA%\WubiIME\settings.ini`、macOS 改 `~/Library/Application Support/WubiIME/settings.ini`：
 
 ```ini
 [update]

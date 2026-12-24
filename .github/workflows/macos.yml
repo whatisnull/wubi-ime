@@ -49,9 +49,13 @@ jobs:
         shell: bash
         run: |
           V='${{ steps.ver.outputs.version }}'
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" platform/macos/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" platform/macos/Info.plist
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' platform/macos/Info.plist
+          # 输入法本体与设置程序必须同一个版本号：设置程序的「软件更新」会拿版本比对，
+          # 两者漂移就会出现「装完还是提示有新版本」。
+          for P in platform/macos/Info.plist platform/macos/settings/Info.plist; do
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $V" "$P"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" "$P"
+            echo "$P -> $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$P")"
+          done
 
       - name: 校验版本说明
         if: startsWith(github.ref, 'refs/tags/')
@@ -61,8 +65,9 @@ jobs:
       - name: 编译 app
         shell: bash
         run: |
-          chmod +x platform/macos/build.sh
+          chmod +x platform/macos/build.sh platform/macos/build_settings.sh
           ./platform/macos/build.sh
+          ./platform/macos/build_settings.sh
 
       - name: 校验产物
         shell: bash
@@ -85,6 +90,15 @@ jobs:
             printf '%s' "$ARCHS" | grep -qw "$a" || { echo "错误：缺少 $a 架构"; exit 1; }
           done
           echo "双架构校验通过"
+          # 设置程序同样是双架构；它是独立进程，漏一边就有一类机器打不开
+          SET='dist/王的五笔设置.app'
+          test -x "$SET/Contents/MacOS/WangWubi86Settings"
+          echo "设置程序版本: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$SET/Contents/Info.plist")"
+          SET_ARCHS="$(lipo -archs "$SET/Contents/MacOS/WangWubi86Settings")"
+          echo "设置程序架构: $SET_ARCHS"
+          for a in x86_64 arm64; do
+            printf '%s' "$SET_ARCHS" | grep -qw "$a" || { echo "错误：设置程序缺少 $a 架构"; exit 1; }
+          done
 
       - name: 打包 pkg 与 dmg
         shell: bash
@@ -101,6 +115,13 @@ jobs:
           V='${{ steps.ver.outputs.version }}'
           test -f "dist/macos-release/WangWubi86-${V}.pkg"
           test -f "dist/macos-release/WangWubi86-${V}.dmg"
+          # pkg 里必须同时带输入法与设置程序，否则装完是「只有输入法、没有设置界面」
+          pkgutil --payload-files "dist/macos-release/WangWubi86-${V}.pkg" > /tmp/pkgfiles.txt
+          grep -q "Library/Input Methods/WangWubi86.app" /tmp/pkgfiles.txt
+          # 用不含中文的路径片段匹配：macOS 文件名是 NFD 规范化，直接 grep 中文会不匹配
+          grep -q "Applications/" /tmp/pkgfiles.txt
+          grep -q "Contents/MacOS/WangWubi86Settings" /tmp/pkgfiles.txt
+          echo "pkg 载荷含输入法与设置程序"
           test -x "dist/WangWubi86.app/Contents/MacOS/wubi-register"
           # 注册工具也必须双架构，否则 M 芯片上注册这一环会退回 Rosetta
           REG_ARCHS="$(lipo -archs "dist/WangWubi86.app/Contents/MacOS/wubi-register")"

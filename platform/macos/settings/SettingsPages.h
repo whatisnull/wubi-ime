@@ -1,0 +1,44 @@
+// 王的五笔设置（macOS）—— 页面基类与六个页面
+#pragma once
+#import <Cocoa/Cocoa.h>
+
+// 纵向堆叠容器：flipped，子视图自上而下排列，可画成圆角卡片
+@interface SXStack : NSView
+@property (nonatomic) CGFloat pad;
+@property (nonatomic) BOOL card;
+@property (nonatomic) CGFloat radius;
+- (instancetype)initWithWidth:(CGFloat)width;
+- (void)add:(NSView *)v gap:(CGFloat)gap;
+// 一排并排的控件（按钮并排，不各占一行）
+- (void)addRow:(NSArray<NSView *> *)views gap:(CGFloat)gap spacing:(CGFloat)spacing;
+- (CGFloat)finish;
+// 内容变化后按原有间距重新排布（文本换行导致高度变化时用）
+- (void)relayout;
+// 清空子视图，回到初始状态（页面重建用）
+- (void)reset;
+@end
+
+@interface SXPage : NSView
+@property (nonatomic, readonly) CGFloat contentWidth;
+- (instancetype)initWithWidth:(CGFloat)width;
+// 每次切到本页时调用：刷新状态（安装状态、词库统计、更新结果等）
+- (void)refresh;
+@end
+
+@interface SXOverviewPage : SXPage @end
+@interface SXLookPage     : SXPage @end
+@interface SXDictPage     : SXPage @end
+@interface SXUpdatePage   : SXPage @end
+@interface SXNotesPage    : SXPage @end
+@interface SXAboutPage    : SXPage @end
+
+// 在线抓取（串行试镜像；回调在后台线程）——设置程序自检也用它
+void SXFetchAny(NSArray<NSString *> *urls, NSUInteger i,
+                void (^done)(NSData *data, NSString *usedURL, NSString *err));
+NSArray<NSString *> *SXMirrorStrings(void);
+
+// 页面之间共享的小工具
+NSString *SXInstalledIMVersion(void);   // 已安装输入法版本，未安装返回 nil
+NSString *SXInputMethodPath(void);      // 输入法安装位置（用户级优先）
+NSString *SXDictPathForSettings(void);  // 设置程序读写的那份词库（用户目录优先）
+NSInteger SXDictEntryCount(NSString *path, long long *bytesOut);

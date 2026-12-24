@@ -20,6 +20,7 @@
 #include "settings.h"
 
 #include <mutex>
+#include <sys/stat.h>
 #include <string>
 #include <vector>
 
@@ -43,7 +44,19 @@ static void ensureCoreLoaded(void) {
             NSLog(@"[WangWubi] 找不到 Resources 目录，词库无法加载");
             return;
         }
-        const std::wstring dir = utf8ToWide([res UTF8String]);
+        std::wstring dir = utf8ToWide([res UTF8String]);
+
+        // 用户目录里如果有更新过的词库（设置程序「词库更新」写的那份），优先用它：
+        // 系统目录里的原始词库普通用户不可写，改不动；引擎 init 之后每次按键前还会
+        // ensureFresh()，所以这里换了目录，词库一更新下一键就生效，不用重启输入法。
+        const std::wstring userRoot = wubiUserDir();
+        const std::string userDict = wideToUtf8(userRoot + L"/data/wubi86.txt");
+        struct stat stt;
+        if (::stat(userDict.c_str(), &stt) == 0 && stt.st_size >= 64 * 1024) {
+            dir = userRoot;
+            NSLog(@"[WangWubi] 使用用户目录词库: %s", userDict.c_str());
+        }
+
         const unsigned long long t0 = GetTickCount64();
         {
             std::lock_guard<std::mutex> lk(g_coreMutex);

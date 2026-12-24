@@ -5,7 +5,7 @@
 static const wchar_t* const WUBI_BRAND          = L"王的五笔";
 static const wchar_t* const WUBI_BRAND_TAGLINE  = L"五笔86 · 原生 TSF 输入法";
 static const wchar_t* const WUBI_BRAND_EN       = L"WANG'S WUBI 86";
-static const wchar_t* const WUBI_VERSION_STR = L"1.7.31";
+static const wchar_t* const WUBI_VERSION_STR = L"1.7.42";
 
 // 在线更新信息地址（纯文本两行：第 1 行版本号，第 2 行安装包下载地址）。
 // 指向本仓库最新 Release 里固定名为 latest.txt 的资产，地址本身永久不变；
@@ -42,6 +42,17 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.42|2026-12-24|macOS 也有设置程序了\n"
+    L"## 和 Windows 一样的一整套设置界面\n"
+    L"- 装上 macOS 版之后，「应用程序」里会多一个「王的五笔设置」，打开就是六页：概览、外观设置、词库更新、软件更新、版本说明、个人说明。\n"
+    L"- 概览页能看到输入法装没装、装在哪、当前词库多少条；外观页能调候选字号和深浅配色，改完下一次按键生效。\n"
+    L"- 菜单栏常驻一个小图标：点一下显示窗口，再点一下收起；关窗口只是收起来，程序不退，Dock 图标点一下也能叫回来。\n"
+    L"## 升级可以在界面里完成\n"
+    L"- 软件更新页会真的联网比对版本，有新版本时出现安装按钮；安装包在后台下载，窗口不会卡住。\n"
+    L"- 下载完先关掉设置程序再交给系统安装器，因为安装会替换正在运行的程序本身。\n"
+    L"## 词库更新不用管理员密码\n"
+    L"- 系统目录里的原始词库普通用户改不动，所以更新后的词库放在你自己的用户目录，输入法启动时优先读它。\n"
+    L"- 在线合并仍按「只增不删、权重取大」：本机调过的词频、自造词都保留，只补新词条。\n"
     L"# 1.7.41|2026-12-24|版本说明改成只说功能与修复\n"
     L"- 这一页以前夹着不少实现细节（函数名、系统接口名、内部文件名），读起来像开发笔记。\n"
     L"- 现在每条只说「这次加了什么功能」「修好了什么现象」，界面上不再出现代码。\n"
@@ -217,6 +228,31 @@ static const wchar_t* const WUBI_VERSION_TEXT =
     L"# 1.0.0|2026-12-22|首个可用版本\n"
     L"- 自研 Windows 五笔86 输入法，内置极点86 码表九万余条与可展开候选窗。\n"
     L"- 单文件安装程序，不依赖第三方运行库。\n";
+
+// macOS 版的「个人说明」：与 Windows 版同一套结构，只把平台相关的实现与路径换成 mac 的实际情况。
+// （Windows 侧仍用上面的 WUBI_ABOUT_TEXT，两边互不影响）
+static const wchar_t* const WUBI_ABOUT_TEXT_MAC =
+    L"## 作者\n"
+    L"- 开发与维护：Wang.（个人独立开发）\n"
+    L"- 联系方式：whatisnull@icloud.com\n"
+    L"- 本项目没有团队、没有广告、没有内购，设计、编码、词库整理与界面打磨均由作者一人完成。反馈与建议请发邮件。\n"
+    L"## 关于王的五笔\n"
+    L"王的五笔（WANG'S WUBI 86）是一款专注五笔86 的 macOS 原生输入法。上层用系统 InputMethodKit 接入，内核（词库、排序、按键状态机、用户词频）是与 Windows 版共用的一套 C++ 代码；候选窗自绘，跟随系统浅色/深色外观。只在登录用户范围内工作，不需要管理员权限就能安装到用户目录。\n"
+    L"## 为什么叫「王的五笔」\n"
+    L"五笔字型由王永民先生发明（「王码五笔」），深刻改变了中文的键盘输入方式。取名「王的五笔」，既是向王码致敬，也代表一款干净、直接、专注五笔86 的输入法：装好即用，词库可持续更新，候选顺序随使用习惯变化，没有弹窗与多余的打扰。\n"
+    L"## 数据与隐私\n"
+    L"- 用户词库：~/Library/Application Support/WubiIME/user.dict，保存点选调权与自造新词，UTF-8 文本，可随时备份。\n"
+    L"- 外观设置：~/Library/Application Support/WubiIME/settings.ini，记录候选字号与配色，由设置程序自动维护。\n"
+    L"- 在线更新词库时，更新后的词库落在 ~/Library/Application Support/WubiIME/data/wubi86.txt，不动系统目录里的原始词库。\n"
+    L"- 不采集、不上传任何输入内容；更新词库只下载公开词库文件，不发送本机数据。\n"
+    L"## 词库来源与致谢\n"
+    L"编码骨架来自开源项目 KyleBing/rime-wubi86-jidian（极点五笔86 码表），遵循原项目许可；搜狗 / 腾讯词向量、THUOCL 等词频数据版权归各自来源所有。感谢所有开源输入法、词库与 Rime 社区的贡献。\n"
+    L"## 安装与卸载\n"
+    L"- 安装包是 pkg 向导，分「为所有用户安装（系统目录，需管理员密码）」与「仅当前用户」两种装法；装完在「系统设置 → 键盘 → 输入法」里添加「王的五笔」。\n"
+    L"- 首次打开 dmg/pkg 会被 Gatekeeper 拦一次（本项目不做开发者签名与公证），到「系统设置 → 隐私与安全性」点「仍要打开」即可，放行一次后系统会记住。\n"
+    L"- 卸载：运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh，或在系统设置里先移除输入法再删除 app；卸载不会删除用户词库与外观设置。\n"
+    L"## 反馈与建议\n"
+    L"王的五笔是个人自研、免费使用的工具。若使用中遇到候选顺序、词库缺失或交互细节问题，欢迎把复现步骤与截图发到 whatisnull@icloud.com，便于后续版本持续改进。\n";
 
 static const wchar_t* const WUBI_ABOUT_TEXT =
     L"## 作者\n"
