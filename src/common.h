@@ -68,7 +68,7 @@ static const wchar_t* WUBI_NAME      = L"王的五笔";
 static const wchar_t* WUBI_PROFILE   = L"五笔86";
 // 进 Win+Space / 语言列表里显示的名字；带版本号便于和旧 CLSID 的条目区分
 static const wchar_t* WUBI_TIP_NAME  = L"王的五笔 86";
-static const wchar_t* WUBI_VERSION   = L"1.7.44";
+static const wchar_t* WUBI_VERSION   = L"1.7.45";
 
 // 自造新词的初始基础分：低于多数静态候选（词库权重中位数约 10），
 // 用户每选中一次按 Learner 调权公式增加，逐步往前排。
