@@ -6,6 +6,7 @@
 103 RCDATA "payload/WubiCenter.exe"
 104 RCDATA "payload/WubiEngine.exe"
 105 RCDATA "payload/logo.ico"
+106 RCDATA "payload/WubiIME_x86.dll"
 
 1 VERSIONINFO
 FILEVERSION 1,7,29,0

@@ -28,16 +28,18 @@ jobs:
         with:
           msystem: MINGW64
           update: false
-          install: mingw-w64-x86_64-gcc
+          install: mingw-w64-x86_64-gcc mingw-w64-i686-gcc
           cache: true
 
       - name: 确认工具链
         shell: cmd
         env:
           WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
+          WUBI_MINGW_X86: ${{ steps.msys2.outputs.msys2-location }}\mingw32\bin
         run: |
           "%WUBI_MINGW%\g++.exe" --version
           "%WUBI_MINGW%\windres.exe" --version
+          "%WUBI_MINGW_X86%\i686-w64-mingw32-g++.exe" --version
 
       - name: 解析版本号
         id: ver
@@ -64,6 +66,12 @@ jobs:
           WUBI_MINGW: ${{ steps.msys2.outputs.msys2-location }}\mingw64\bin
         run: tools\build_mingw.bat
 
+      - name: 编译 TSF 薄壳（32 位）
+        shell: pwsh
+        env:
+          WUBI_MINGW_X86: ${{ steps.msys2.outputs.msys2-location }}\mingw32\bin
+        run: pwsh -NoProfile -File tools\build_mingw_x86.ps1
+
       - name: 编译输入引擎
         shell: cmd
         env:
@@ -87,6 +95,7 @@ jobs:
         run: |
           $need = @(
             'build/WubiIME.dll',
+            'build/WubiIME_x86.dll',
             'build/WubiEngine.exe',
             'dist/王的五笔设置.exe',
             'dist/王的五笔安装程序.exe'

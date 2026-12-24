@@ -59,7 +59,8 @@ enum {
     IDR_PAYLOAD_DICT = 102,
     IDR_PAYLOAD_MANAGER = 103,
     IDR_PAYLOAD_ENGINE = 104,
-    IDR_PAYLOAD_ICON = 105
+    IDR_PAYLOAD_ICON = 105,
+    IDR_PAYLOAD_DLL_X86 = 106
 };
 
 static HINSTANCE g_hInst = nullptr;
@@ -177,6 +178,43 @@ static bool machineRegisteredTo(const std::wstring& dllPath) {
                       L"\\LanguageProfile\\0x00000804\\" + PROFILE_STR;
     return regKeyExists(HKEY_LOCAL_MACHINE, lp.c_str());
 }
+
+// 32 位视图（WOW6432Node）的注册检查。安装程序是 64 位进程，可以直读 WOW6432Node 路径；
+// 而 32 位宿主（企业微信、旧版 Office、部分 Electron 客户端）只看得到这一份。
+static bool machineRegisteredToX86(const std::wstring& dllPath) {
+    std::wstring sub = std::wstring(L"Software\\Classes\\WOW6432Node\\CLSID\\") + CLSID_STR + L"\\InprocServer32";
+    std::wstring cur = regGetStr(HKEY_LOCAL_MACHINE, sub.c_str(), nullptr);
+    if (_wcsicmp(cur.c_str(), dllPath.c_str()) != 0) return false;
+    std::wstring lp = std::wstring(L"Software\\WOW6432Node\\Microsoft\\CTF\\TIP\\") + CLSID_STR +
+                      L"\\LanguageProfile\\0x00000804\\" + PROFILE_STR;
+    return regKeyExists(HKEY_LOCAL_MACHINE, lp.c_str());
+}
+
+// 用 SysWOW64\regsvr32 注册 / 反注册 32 位壳。
+// 本进程是 64 位，LoadLibrary 加载不了 32 位 DLL，只能交给 32 位进程；
+// 32 位进程访问 HKLM\Software 会被系统自动重定向到 WOW6432Node，正好落在该去的地方。
+// 提权由调用方保证（本函数运行在已提权的 --register-machine 辅助进程里）。
+static bool runWow64Regsvr32(const std::wstring& dllPath, bool unregister) {
+    if (GetFileAttributesW(dllPath.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    wchar_t sys[MAX_PATH] = {};
+    if (!GetSystemWow64DirectoryW(sys, MAX_PATH)) return false;   // 纯 32 位系统没有 WOW64
+    std::wstring cmd = L"\"" + std::wstring(sys) + L"\\regsvr32.exe\" /s ";
+    if (unregister) cmd += L"/u ";
+    cmd += L"\"" + dllPath + L"\"";
+    std::wstring mutableCmd = cmd;
+    STARTUPINFOW si = { sizeof(si) };
+    PROCESS_INFORMATION pi = {};
+    if (!CreateProcessW(nullptr, &mutableCmd[0], nullptr, nullptr, FALSE,
+                        0, nullptr, nullptr, &si, &pi))
+        return false;
+    if (WaitForSingleObject(pi.hProcess, 60000) == WAIT_TIMEOUT) TerminateProcess(pi.hProcess, 1);
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    return code == 0;
+}
+
 static bool inUserLanguageList() {
     return regValueExists(HKEY_CURRENT_USER, USER_PROFILE_KEY, IME_PROFILE_ID);
 }
@@ -273,7 +311,16 @@ static bool doMachineRegister(const std::wstring& dir) {
     FreeLibrary(mod);
     if (SUCCEEDED(hrInit)) CoUninitialize();
     if (FAILED(hr)) return false;
-    return machineRegisteredTo(dllPath);
+    if (!machineRegisteredTo(dllPath)) return false;
+
+    // 32 位视图：64 位的 DllRegisterServer 只写自己那份（HKLM\Software\Classes\CLSID），
+    // WOW6432Node 不会自动出现。缺了这份，32 位宿主按 Win+Space 时列表里根本没有本输入法。
+    std::wstring dllX86 = dir + L"\\WubiIME_x86.dll";
+    if (GetFileAttributesW(dllX86.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        if (!machineRegisteredToX86(dllX86)) runWow64Regsvr32(dllX86, false);
+        if (!machineRegisteredToX86(dllX86)) return false;   // 静默成功才是灾难，这里必须报错
+    }
+    return true;
 }
 // 管理员辅助进程：清除系统级注册（HKLM）
 static bool doMachineUnregister(const std::wstring& dir) {
@@ -287,11 +334,26 @@ static bool doMachineUnregister(const std::wstring& dir) {
         FreeLibrary(mod);
     }
     if (SUCCEEDED(hrInit)) CoUninitialize();
+
+    // 32 位视图：64 位 DllUnregisterServer 只清自己那份，WOW6432Node 留着就是死链接——
+    // 卸载后 32 位程序仍会尝试加载已被删除的 WubiIME_x86.dll。先让 32 位进程反注册，
+    // 再无条件 RegDeleteTree 兜底（DLL 常已先被删除，regsvr32 那步会直接跳过）。
+    runWow64Regsvr32(dir + L"\\WubiIME_x86.dll", true);
+
     std::wstring cls = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR;
     std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, cls.c_str());
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, tip.c_str());
-    return !regKeyExists(HKEY_LOCAL_MACHINE, cls.c_str()) && !regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str());
+
+    std::wstring clsX86 = std::wstring(L"Software\\Classes\\WOW6432Node\\CLSID\\") + CLSID_STR;
+    std::wstring tipX86 = std::wstring(L"Software\\WOW6432Node\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, clsX86.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, tipX86.c_str());
+
+    return !regKeyExists(HKEY_LOCAL_MACHINE, cls.c_str()) &&
+           !regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str()) &&
+           !regKeyExists(HKEY_LOCAL_MACHINE, clsX86.c_str()) &&
+           !regKeyExists(HKEY_LOCAL_MACHINE, tipX86.c_str());
 }
 
 static std::wstring startMenuLnkPath() {
@@ -477,6 +539,12 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             err = extractErrText(werr, dir, L"WubiIME.dll");
             return false;
         }
+        // 32 位壳：64 位 DLL 无法被 x86 宿主加载，企业微信 / 旧版 Office / 部分 Electron
+        // 客户端走的就是这条路。两份 DLL 同名不同名，靠注册表各自指向，互不干扰。
+        if (!extractRes(IDR_PAYLOAD_DLL_X86, dir + L"\\WubiIME_x86.dll", &werr)) {
+            err = extractErrText(werr, dir, L"WubiIME_x86.dll");
+            return false;
+        }
         // v1.6.0 起逻辑与词库在独立引擎进程里：壳（DLL）只负责收键/画候选/转发，
         // 升级时只需重启 WubiEngine.exe，不必重启每个宿主程序。
         if (!extractRes(IDR_PAYLOAD_ENGINE, dir + L"\\WubiEngine.exe", &werr)) {
@@ -528,9 +596,14 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
         return true;
     }
     case 3: {
-        // 系统级注册（HKLM）：Win10/11 只承认系统级 TSF 注册；已注册且指向当前 DLL 时跳过，不重复弹 UAC
+        // 系统级注册（HKLM）：Win10/11 只承认系统级 TSF 注册；已注册且指向当前 DLL 时跳过，不重复弹 UAC。
+        // 64 / 32 两份视图要分别判断：只修好 64 位就跳过提权，会导致 32 位宿主永远注册不上。
         std::wstring dllPath = dir + L"\\WubiIME.dll";
-        if (!machineRegisteredTo(dllPath)) {
+        std::wstring dllX86 = dir + L"\\WubiIME_x86.dll";
+        bool need64 = !machineRegisteredTo(dllPath);
+        bool need32 = GetFileAttributesW(dllX86.c_str()) != INVALID_FILE_ATTRIBUTES &&
+                      !machineRegisteredToX86(dllX86);
+        if (need64 || need32) {
             std::wstring args = L"--register-machine --dir=\"" + dir + L"\"";
             std::wstring e2;
             if (!runElevatedSelf(args, e2)) {
@@ -539,6 +612,10 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             }
             if (!machineRegisteredTo(dllPath)) {
                 err = L"注册系统输入法后未能在系统注册表中检出「王的五笔」";
+                return false;
+            }
+            if (GetFileAttributesW(dllX86.c_str()) != INVALID_FILE_ATTRIBUTES && !machineRegisteredToX86(dllX86)) {
+                err = L"32 位组件注册失败（WOW6432Node 未写入）：32 位程序里将看不到「王的五笔」";
                 return false;
             }
         }

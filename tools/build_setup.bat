@@ -18,6 +18,11 @@ if not exist "%ROOT%\build\WubiIME.dll" (
     echo [ERROR] build\WubiIME.dll not found. Run tools\build_mingw.bat first.
     exit /b 1
 )
+if not exist "%ROOT%\build\WubiIME_x86.dll" (
+    echo [ERROR] build\WubiIME_x86.dll not found. Run tools\build_mingw_x86.ps1 first.
+    echo         32-bit shell is required: x86 hosts like WeCom cannot load the 64-bit DLL.
+    exit /b 1
+)
 if not exist "%ROOT%\build\WubiEngine.exe" (
     echo [ERROR] build\WubiEngine.exe not found. Run tools\build_engine.bat first.
     exit /b 1
@@ -29,6 +34,7 @@ if not exist "%ROOT%\dist\WubiCenter.exe" (
 if not exist "%ROOT%\dist" mkdir "%ROOT%\dist"
 if not exist "%ROOT%\installer\payload" mkdir "%ROOT%\installer\payload"
 copy /Y "%ROOT%\build\WubiIME.dll" "%ROOT%\installer\payload\WubiIME.dll" >nul
+copy /Y "%ROOT%\build\WubiIME_x86.dll" "%ROOT%\installer\payload\WubiIME_x86.dll" >nul
 copy /Y "%ROOT%\build\WubiEngine.exe" "%ROOT%\installer\payload\WubiEngine.exe" >nul
 copy /Y "%ROOT%\data\wubi86.txt" "%ROOT%\installer\payload\wubi86.txt" >nul
 copy /Y "%ROOT%\dist\WubiCenter.exe" "%ROOT%\installer\payload\WubiCenter.exe" >nul
