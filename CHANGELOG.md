@@ -17,7 +17,11 @@ v1.7.31 那次提交（`72f8ceb`，2026-12-24）。v1.7.31 / 1.7.32 / 1.7.33 / 1
 - 新增 `tools/ci_check_notes.ps1`：读 `WUBI_VERSION_TEXT` 首条版本号，与本次发布版本比对，
   不一致打印 `::error::` 并 `exit 1`
 - `.github/workflows/build.yml`、`macos.yml`：在「注入版本号」之后加「校验版本说明」步骤，
-  Windows 与 macOS 两条流水线都拦这道关
+  Windows 与 macOS 两条流水线都拦这道关；该步骤只在 `refs/tags/` 触发，main 分支的编译验证
+  不会被版本号差异拖红
+- `tools/build_manager.bat`：本地注入版本号时先把四个版本文件备份到 `build\.verinject`，
+  编完用备份覆盖回去。原来是 `git checkout` 还原，会把未提交的改动一起冲掉——
+  这次就把刚写好的 `src/brand.h` 版本说明冲掉过一次，已改为备份还原
 
 ### 验证
 - 脚本正反用例：`-Version 1.7.37` → 通过（exit 0）；`-Version 1.7.36` → 报
