@@ -83,8 +83,8 @@ jobs:
 
       - name: 打包 pkg 与 dmg
         shell: bash
-        env:
-          WUBI_SKIP_SIGN: '1'
+        # 不签名、不公证已是 package.sh 的默认行为（WUBI_SKIP_SIGN 默认 1），
+        # 这里不再覆盖环境变量，保持单一真相源。
         run: |
           chmod +x platform/macos/package.sh
           ./platform/macos/package.sh

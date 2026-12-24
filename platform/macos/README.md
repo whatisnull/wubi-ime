@@ -65,8 +65,11 @@ Windows 版（TSF 输入法）的 1:1 移植。候选窗、按键、翻页、配
    改完偏好、重启 `TextInputMenuAgent` 后菜单仍可能不刷新，
    注销重新登录（或重启）一次即可。
 
-## 已知限制
+## 分发策略与已知限制
 
-- 当前使用 **ad-hoc 签名**（本地自用）。对外分发需要 Developer ID 证书 + 公证，
-  否则 `spctl` 评估为 `rejected`。
+- **不做 Developer ID 签名，不做公证**（2026-12-24 起确定的分发方式）。
+  app 用 ad-hoc 签名（`codesign --sign -`），pkg 未签名，`spctl` 评估为 `rejected` 属预期。
+  用户首次安装需**右键点 pkg →「打开」→ 再点「打开」**，之后按向导输入管理员密码即可。
+  本仓库不再要求钥匙串里存在 Developer ID 证书，`package.sh` 默认就按这个方式打包。
+- 保留旧的签名/公证路径（`WUBI_SKIP_SIGN=0`），仅在将来确实需要时启用，平时不要用。
 - 设置程序（对应 Windows 的 `manager.cpp`）与安装包（`setup.cpp`）尚未移植。

@@ -101,7 +101,7 @@ wubi-ime/
 │   └── res/about_w.jpg          个人说明页作者头像
 ├── platform/macos/              macOS 移植（与 src/ 共用同一套内核）
 │   ├── build.sh                 编译 dist/WangWubi86.app（InputMethodKit 输入法）
-│   ├── package.sh               打 pkg / dmg（装到 /Library/Input Methods，可无证书降级）
+│   ├── package.sh               打 pkg / dmg（装到 /Library/Input Methods，默认不签名）
 │   ├── WangWubiIM.mm            IMK 输入控制器（收键 / 预编辑 / 上屏）
 │   ├── CandidatePanel.mm        Cocoa 自绘候选窗
 │   ├── compat/windows.h         Win32 兼容垫片（UTF-16 语义模拟，因 macOS 上 wchar_t 为 4 字节）
@@ -156,7 +156,11 @@ platform/macos/test_engine.sh   # 引擎命令行自检：词库加载 / 按键�
 安装方式与搜狗、百度输入法一致：双击 `.pkg` 走系统向导装到 `/Library/Input Methods`，
 再到「系统设置 → 键盘 → 输入法」添加。卸载运行 `pkg/uninstall.sh`。
 macOS 26 起系统只扫描 `.app` 后缀，且需写入 `AppleEnabledThirdPartyInputSources` 白名单才会被接受，
-这两点由 `tools/wubi-register.c` 处理。细节、证书与已知限制见 [platform/macos/README.md](platform/macos/README.md)。
+这两点由 `tools/wubi-register.c` 处理。
+
+**分发不做 Apple 签名、不做公证**：app 用 ad-hoc 签名，pkg 未签名，所以首次安装会被 Gatekeeper 拦，
+需要**右键点 pkg →「打开」→ 再点「打开」**。本仓库不需要 Developer ID 证书。
+细节与已知限制见 [platform/macos/README.md](platform/macos/README.md)。
 
 CI 在 Intel runner 上编出双架构包，另有一个 Apple Silicon runner 作业真跑
 `test_engine.sh`，避免出现“包里有 arm64 切片、实际一跑就崩”却没被发现。

@@ -1,11 +1,12 @@
 #!/bin/bash
 # 王的五笔 86 —— macOS 分发包构建（pkg 安装向导 + dmg）
-# 流程与搜狗/百度输入法一致：
-#   Developer ID 签名 app → 打成 pkg（装到 /Library/Input Methods）→ 签 pkg
-#   → 公证 → staple → 装进 dmg 分发
+# 安装流程与搜狗/百度一致：pkg 走系统向导装到 /Library/Input Methods，装后在系统设置添加。
 #
-# 前置：钥匙串里要有
-#   "Developer ID Application: ..." 和 "Developer ID Installer: ..." 两张证书
+# 分发策略（2026-12-24 起）：不做 Developer ID 签名，不做公证。
+#   app 用 ad-hoc 签名（codesign --sign -），pkg 以未签名形式分发。
+#   用户首次双击会被 Gatekeeper 拦，右键「打开」即可安装。
+#   本项目不再要求钥匙串里有 Developer ID 证书。
+#   旧签名/公证路径保留但默认关闭；确实需要时用 WUBI_SKIP_SIGN=0 并备好证书。
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -22,23 +23,22 @@ ASC_KEY="/Users/wangwenfeng/Magics/workspaces/xinhuanufang-monorepo/keys/apple/A
 ASC_KEY_ID="LY67J45MNY"
 ASC_ISSUER="6dbf5d24-9a69-4fc4-9b68-f95fc0c52785"
 
-SKIP_SIGN="${WUBI_SKIP_SIGN:-0}"
+# 默认走无证书路线：ad-hoc 签名 app + 未签名 pkg + 不公证。
+SKIP_SIGN="${WUBI_SKIP_SIGN:-1}"
 if [ "$SKIP_SIGN" = "1" ]; then
-    # CI / 无证书环境：ad-hoc 签名 app，pkg 不签名、不公证，产物仍可安装（需右键打开）
     APP_ID="-"
     INST_ID=""
 else
+    # 可选路径：明确要求签名分发时才走这里（需钥匙串里有 Developer ID 两张证书）
     APP_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep "Developer ID Application" | head -1 | sed -E 's/^[^"]*"([^"]*)".*/\1/' || true)"
     INST_ID="$(security find-identity -v 2>/dev/null | grep "Developer ID Installer" | head -1 | sed -E 's/^[^"]*"([^"]*)".*/\1/' || true)"
     if [ -z "$APP_ID" ]; then
-        echo "缺少 Developer ID Application 证书，无法构建分发包。"
-        echo "在 https://developer.apple.com/account/resources/certificates/add 创建后导入钥匙串。"
-        echo "（只想出可安装的临时包，可用 WUBI_SKIP_SIGN=1 跳过签名）"
+        echo "WUBI_SKIP_SIGN=0 要求签名，但钥匙串里没有 Developer ID Application 证书。"
+        echo "本项目默认不需要证书，直接运行 ./platform/macos/package.sh 即可（会出未签名包）。"
         exit 1
     fi
     if [ -z "$INST_ID" ]; then
-        echo "缺少 Developer ID Installer 证书，pkg 无法签名。"
-        echo "在 https://developer.apple.com/account/resources/certificates/add 创建（类型选 Developer ID Installer）。"
+        echo "WUBI_SKIP_SIGN=0 要求签名，但钥匙串里没有 Developer ID Installer 证书。"
         exit 1
     fi
 fi
@@ -108,9 +108,11 @@ else
     mv "$UNSIGNED_PKG" "$SIGNED_PKG"
 fi
 
-# ---------- 4. 公证 ----------
-echo "== 提交公证（可能需要几分钟）"
-if [ -n "$INST_ID" ] && [ -f "$ASC_KEY" ]; then
+# ---------- 4. 公证（默认关闭） ----------
+if [ "$SKIP_SIGN" = "1" ]; then
+    echo "== 未签名模式：跳过公证（首次打开需右键「打开」）"
+elif [ -n "$INST_ID" ] && [ -f "$ASC_KEY" ]; then
+    echo "== 提交公证（可能需要几分钟）"
     if xcrun notarytool submit "$SIGNED_PKG" \
         --key "$ASC_KEY" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER" \
         --wait 2>&1 | tee /tmp/notary.log | tail -8; then
@@ -125,7 +127,7 @@ if [ -n "$INST_ID" ] && [ -f "$ASC_KEY" ]; then
         echo "!! 公证提交失败，见 /tmp/notary.log"
     fi
 else
-    echo "!! 找不到 ASC API Key，跳过公证（别人机器上会被拦）"
+    echo "!! 要求签名但找不到 ASC API Key，跳过公证（别人机器上会被拦）"
 fi
 
 # ---------- 5. 打 dmg ----------
@@ -136,7 +138,8 @@ cp "$SIGNED_PKG" "$DMGROOT/"
 {
     printf '王的五笔 86（macOS %s）\n\n' "$VERSION"
     cat <<'EOF'
-1. 双击 pkg 安装包（未签名版本请改右键 →「打开」），按向导安装（需要输入管理员密码）
+1. 右键点 pkg →「打开」→ 再点「打开」，按向导安装（需要输入管理员密码）
+   （本安装包未做 Apple 签名，双击会被 Gatekeeper 拦，用右键打开即可）
 2. 安装完成后打开「系统设置 → 键盘 → 文字输入『输入法』→ 编辑 → +」
 3. 左侧选「中文，简体」，右侧选「王的五笔」，点「添加」
 4. 菜单栏输入法菜单里选「王的五笔」即可打字
