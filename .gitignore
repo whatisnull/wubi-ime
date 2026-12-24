@@ -99,3 +99,4 @@ keys/
 *.cer
 *.mobileprovision
 !platform/macos/assets/*.png
+.metadata_never_index
