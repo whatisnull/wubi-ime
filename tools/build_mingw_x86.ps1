@@ -17,6 +17,19 @@ if (-not (Test-Path $gxx)) {
     exit 1
 }
 
+# MSYS2 的 g++ 依赖同目录下的若干 DLL（libisl / libwinpthread / zlib 等），
+# 只给绝对路径而不把该目录放进 PATH 时，进程会因找不到 DLL 直接启动失败，
+# 表现为"没有任何编译输出、只有非零退出码"。先把它加进 PATH 再试跑一次。
+$env:PATH = "$mingwBin;$env:PATH"
+try {
+    $verOut = & $gxx --version 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "g++ exited with $LASTEXITCODE" }
+    Write-Host "compiler: $(($verOut | Select-Object -First 1))"
+} catch {
+    Write-Host "[ERROR] cannot run ${gxx}: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}
+
 $srcDir = Join-Path $root "src"
 $objDir = Join-Path $root "build\x86"
 New-Item -ItemType Directory -Force -Path $objDir | Out-Null
@@ -39,11 +52,19 @@ $results = $units | ForEach-Object -Parallel {
     $u   = $_
     $obj = Join-Path $od "$u.o"
     $argv = $fl + @((Join-Path $sd "$u.cpp"), "-o", $obj)
-    $log = & $g @argv 2>&1
-    [pscustomobject]@{
-        Unit = $u
-        Exit = $LASTEXITCODE
-        Log  = ($log | Out-String)
+    try {
+        $log = & $g @argv 2>&1
+        [pscustomobject]@{
+            Unit = $u
+            Exit = $LASTEXITCODE
+            Log  = ($log | Out-String)
+        }
+    } catch {
+        [pscustomobject]@{
+            Unit = $u
+            Exit = 99
+            Log  = "EXCEPTION: $($_.Exception.Message)"
+        }
     }
 } -ThrottleLimit 10
 
