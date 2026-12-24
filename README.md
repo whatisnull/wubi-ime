@@ -1,4 +1,4 @@
-# 王的五笔 WANG'S WUBI 86 — 自研 Windows 五笔86 输入法 v1.7.27
+# 王的五笔 WANG'S WUBI 86 — 自研五笔86 输入法（Windows / macOS）v1.7.33
 
 **王的五笔**（WANG'S WUBI 86）是一个从零实现的 Windows 五笔86 输入法内核，基于 TSF（Text Services Framework），
 自带点击调权、新词发现、词库热更新、在线更新与原生预编辑，解决系统自带五笔“词少、用多了排序不变、界面简陋”的问题。
@@ -15,6 +15,11 @@
   打过字的宿主程序**；引擎异常退出后壳按需自动重新拉起，宿主无感知（实测杀进程后继续打字即恢复）；多个宿主
   共享同一个引擎实例，词库只加载一份。
 - **正统 TSF 内核**：不是键盘钩子模拟，是注册进系统的文本服务，兼容性与系统输入法一致。
+- **64 / 32 位双壳，x86 宿主同样可用**：系统里同时注册 `WubiIME.dll`（x64）与 `WubiIME_x86.dll`（x86），
+  前者写在 `HKLM\SOFTWARE\Classes\CLSID`，后者写在 `HKLM\SOFTWARE\Classes\WOW6432Node\CLSID`。
+  32 位程序只能看见 WOW6432Node 那一份 —— 缺了它，企业微信这类 x86 宿主按 `Win+Space` 时列表里
+  **根本不会出现**本输入法。两份壳共用同一套源码与同一个引擎进程（IPC 协议全 `uint32` + UTF-16 长度前缀，
+  位数无关），安装与卸载同时维护两份视图；32 位注册由 `SysWOW64\regsvr32` 完成（64 位进程加载不了 32 位 DLL）。
 - **内嵌编码预编辑**：输入中的五笔编码以蓝色下划线显示在文本光标处（标准 TSF 组合，
   `ITfDisplayAttributeProvider` + `ITfComposition`）；应用不支持组合时自动回退为候选窗顶栏显示编码。
 - **五笔86 编码**：极点 86 码表作编码骨架 + Rime/jieba 词表合成扩容 + 古诗词整句（**20.75 万条**，
@@ -33,12 +38,14 @@
 - **健壮性**：选词后 `user.dict` 与 `settings.ini` 均原子写入（`.tmp` + `MoveFileEx` 替换）；
   标点自动先提交候选；满 4 码续输自动分段；无候选编码原样上屏；修饰键不打断编码；
   失焦 / Esc / 退格正确清理组合；组合被外部终止后可恢复输入；全部程序静态链接、无第三方运行库依赖。
-- **标准向导式安装程序**（单文件 exe）：`dist\王的五笔安装程序.exe`（同 `WubiSetup.exe`，约 12.6MB）
+- **标准向导式安装程序**（单文件 exe）：`dist\王的五笔安装程序.exe`（同 `WubiSetup.exe`，约 15.4MB，内含 64 位与 32 位两份壳）
   1. 欢迎与许可协议（滚动文本 + 同意 / 不同意，同意后「下一步」才可点；700×616 不透明窗口 ClearType 亚像素渲染，字号 13~23px）
   2. 选择安装目录（默认 `%LOCALAPPDATA%\WubiIME`，可浏览 / 恢复默认）
   3. 正在安装（六步进度：释放内核/词库/设置中心 → **系统级注册输入法（弹出一次 UAC 管理员确认）** → 加入当前用户输入法列表 → 卸载信息与快捷方式）
   4. 安装完成（已加入系统输入法列表，Win+Space 直接可切；可勾选「立即运行 王的五笔设置」）
   文件装在当前用户目录，仅「注册系统输入法」一步需要管理员权限（Windows 10/11 只承认系统级 HKLM 的 TSF 注册）；
+  该步会同时注册 64 位与 32 位两份视图（32 位那份走 `SysWOW64\regsvr32`），
+  所以企业微信、旧版 Office 等 x86 程序也能直接切到；
   安装后自动把「王的五笔」加入当前用户输入法列表（`input.dll!InstallLayoutOrTip`），卸载时同步移除；
   写入系统「已安装的应用」与开始菜单快捷方式；支持 `--install [--dir=…]` / `--uninstall`。
 - **「王的五笔设置」设置中心**：`dist\王的五笔设置.exe`（开始菜单「王的五笔设置」）——
@@ -84,19 +91,30 @@ wubi-ime/
 │   ├── register.*               COM/TSF 注册
 │   └── common.h                 版本号、CLSID/Profile GUID、常量与数据结构
 ├── installer/
-│   ├── setup.cpp                安装向导源码（四步向导 + 静默模式 + 卸载）
-│   ├── setup.rc / app.manifest  内嵌资源声明（icon、logo、DLL、词库、设置中心、manifest）
+│   ├── setup.cpp                安装向导源码（四步向导 + 静默模式 + 卸载；64/32 双视图注册）
+│   ├── setup.rc / app.manifest  内嵌资源声明（icon、logo、64 位/32 位 DLL、词库、设置中心、manifest）
 │   └── payload/                 windres 打包前的载荷副本（构建中间产物，不入库）
 ├── manager/
 │   ├── manager.cpp              设置中心源码（六页面 + WinHTTP 在线更新）
 │   ├── manager.rc              图标/Logo/头像资源声明
 │   ├── app.manifest
 │   └── res/about_w.jpg          个人说明页作者头像
+├── platform/macos/              macOS 移植（与 src/ 共用同一套内核）
+│   ├── build.sh                 编译 dist/WangWubi86.app（InputMethodKit 输入法）
+│   ├── package.sh               打 pkg / dmg（装到 /Library/Input Methods，可无证书降级）
+│   ├── WangWubiIM.mm            IMK 输入控制器（收键 / 预编辑 / 上屏）
+│   ├── CandidatePanel.mm        Cocoa 自绘候选窗
+│   ├── compat/windows.h         Win32 兼容垫片（UTF-16 语义模拟，因 macOS 上 wchar_t 为 4 字节）
+│   ├── settings_mac.cpp         用户目录与 settings.ini 的 macOS 实现
+│   ├── pkg/                     postinstall / uninstall.sh
+│   ├── tools/wubi-register.c    TIS 注册工具（写入 AppleEnabledThirdPartyInputSources 白名单）
+│   └── README.md                安装、已知限制与真机验证记录
 ├── data/
 │   ├── wubi86.txt               最终码表（文本<TAB>编码<TAB>权重，207537 条）
 │   └── rime-wubi86-jidian/      上游极点86 码表（KyleBing 开源仓库，不入库，见下方说明）
 ├── tools/
-│   ├── build_mingw.bat          编译薄壳 DLL（便携 MinGW，全静态链接）
+│   ├── build_mingw.bat          编译 64 位薄壳 DLL（便携 MinGW，全静态链接）
+│   ├── build_mingw_x86.ps1      编译 32 位薄壳 WubiIME_x86.dll（i686 工具链，14 单元并行约 10 秒）
 │   ├── build_engine.bat         编译引擎 WubiEngine.exe
 │   ├── build_manager.bat        编译设置中心 dist\WubiCenter.exe / 王的五笔设置.exe
 │   ├── build_setup.bat          打包单文件安装向导 dist\WubiSetup.exe / 王的五笔安装程序.exe
@@ -116,6 +134,22 @@ wubi-ime/
 │   └── verify.py                综合验证（DLL/注册表/COM/接口/导出/安装器/词库）
 └── build/                       编译产物（不入库）
 ```
+
+## macOS 版本
+
+同一套 `src/` 内核，经 `platform/macos/` 的 Win32 兼容垫片编译成 InputMethodKit 输入法
+（bundle id `com.whatisnull.inputmethod.WangWubi86`），功能与 Windows 版一致。
+
+```
+# 需要 Xcode Command Line Tools
+platform/macos/build.sh       # → dist/WangWubi86.app
+platform/macos/package.sh     # → dist/macos-release/WangWubi86-<版本>.pkg / .dmg
+```
+
+安装方式与搜狗、百度输入法一致：双击 `.pkg` 走系统向导装到 `/Library/Input Methods`，
+再到「系统设置 → 键盘 → 输入法」添加。卸载运行 `pkg/uninstall.sh`。
+macOS 26 起系统只扫描 `.app` 后缀，且需写入 `AppleEnabledThirdPartyInputSources` 白名单才会被接受，
+这两点由 `tools/wubi-register.c` 处理。细节、证书与已知限制见 [platform/macos/README.md](platform/macos/README.md)。
 
 ## 安装（推荐：双击安装程序）
 
@@ -155,6 +189,10 @@ python tools\build_dict.py
 
 # 2. 编译 DLL（便携 MinGW-w64，全静态链接，无运行库依赖）
 tools\build_mingw.bat
+
+# 2b. 编译 32 位壳 build\WubiIME_x86.dll（打包安装程序必需，缺失会直接中断）
+#     i686 工具链放 tools\mingw\mingw32\bin，或用环境变量 WUBI_MINGW_X86 指定其 bin 目录
+pwsh -NoProfile -File tools\build_mingw_x86.ps1
 
 # 3. 编译设置中心 dist\WubiCenter.exe → dist\王的五笔设置.exe
 tools\build_manager.bat
@@ -251,7 +289,9 @@ python tools\verify.py
 - 大厂词频：[maqibg/sougouscel](https://github.com/maqibg/sougouscel)、腾讯词向量词频、THUOCL
 - 调频算法：借鉴 [librime](https://github.com/rime/librime) 的贝叶斯 + 时间衰减模型
 
-> 当前状态（v1.7.27）：`verify.py` 全绿；`input_probe` 32/32、`cand_probe` 24/24、`learning_test` 49/49；
+> 当前状态（v1.7.33）：`verify.py` 全绿；`input_probe` 32/32、`cand_probe` 24/24、`learning_test` 49/49；
 > 设置中心六页截图核对通过；「检查并更新词库」端到端实测通过（上游已是新版，mock 码表源合并成功、`.bak` 备份正常）；
 > 安装程序覆盖安装后 `HKLM\SOFTWARE\Microsoft\CTF\TIP\{5BA8DF07-08DC-4C6B-B4C9-10F301590C57}` 与 Win+Space 输入法列表均已生效；
+> 64 / 32 双视图均已注册，企业微信等 x86 宿主真机可用（32 位壳 `LoadLibrary` → `DllGetClassObject` → `CreateInstance` 全 `S_OK`，
+> 依赖全部命中 `SysWOW64`）；Windows 与 macOS 双平台流水线由同一 tag 触发、版本自动对齐；
 > 词库 207537 行，`duiq` 首条为「雄关漫道真如铁」。
