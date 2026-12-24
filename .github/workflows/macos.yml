@@ -61,7 +61,6 @@ jobs:
           set -e
           APP='dist/WangWubi86.app'
           test -x "$APP/Contents/MacOS/WangWubi86"
-          test -x "$APP/Contents/MacOS/wubi-register"
           test -f "$APP/Contents/Resources/data/wubi86.txt"
           test -f "$APP/Contents/Resources/menubar.png"
           test -f "$APP/Contents/Resources/uninstall.sh"
@@ -81,7 +80,11 @@ jobs:
       - name: 整理发布文件
         shell: bash
         run: |
+          set -e
           V='${{ steps.ver.outputs.version }}'
+          test -f "dist/macos-release/WangWubi86-${V}.pkg"
+          test -f "dist/macos-release/WangWubi86-${V}.dmg"
+          test -x "dist/WangWubi86.app/Contents/MacOS/wubi-register"
           mkdir -p out
           cp "dist/macos-release/WangWubi86-${V}.dmg" "out/WangWubi86-${V}-macos.dmg"
           cp "dist/macos-release/WangWubi86-${V}.pkg" "out/WangWubi86-${V}-macos.pkg"
