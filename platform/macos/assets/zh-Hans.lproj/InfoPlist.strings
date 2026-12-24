@@ -2,5 +2,5 @@
  * macOS 用「InputModeID 作为 key」来给每个输入模式起显示名，
  * 父 bundle 名字走 CFBundleName。缺了这个文件，系统设置里会直接显示 bundle id。 */
 "CFBundleName" = "王的五笔";
-"CFBundleDisplayName" = "王的五笔";
+"CFBundleDisplayName" = "五笔 86 输入法";
 "com.whatisnull.inputmethod.WangWubi86.Wubi86" = "王的五笔";
