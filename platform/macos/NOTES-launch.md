@@ -36,11 +36,12 @@ for i in $(seq 1 16); do ps axo pid,command | grep "[L]ibrary/Input Methods/Wang
 - Info.plist 结构：与百度逐字段比对，`CFBundlePackageType` 我们是 `IMK`（百度 `APPL`）、模式字典里多两个 key（`TISInputSourceID`、`TISIntendedLanguage`），暂未验证是否影响启动；
 - `FSFindFolder failed with error=-43`：每次启动尝试伴随出现 3 次，具体目标目录未查明。
 
-## 四、尚待验证
+## 四、已验证与已证伪
 
-1. 有焦点时切换后能否正常出候选、上屏（需真人操作，自检窗口只能证明进程被拉起）；
-2. `InputMethodConnectionName` 写成完整包名（`com.whatisnull.inputmethod.WangWubi86_Connection`）能否消掉那条 Refusing；
-3. `launchViaCSUA ... launch 0 items` 之后进程仍能起来，具体由哪条路径拉起未完全确认。
+- **已证伪**：把 `InputMethodConnectionName` 从短名改成完整包名（`com.whatisnull.inputmethod.WangWubi86_Connection`），**不能**消掉那条 `Refusing connection name`。在有真实输入焦点、切换输入源的情况下，改名后日志里这条报错依旧反复出现。结论：它和连接名取值无关，不要再沿着这条线改。
+- **已定位并修复**（1.7.51）：候选窗位置原先取的是「文档第 0 个字符」的矩形（`attributesForCharacterIndex:0`），长文档或多屏时这个坐标常常落在另一块屏幕上，候选窗就贴到那块屏幕底部——这正是「用两块显示器，候选窗跑到另一块屏最下面」的原因。改为按 `selectedRange` 取真实插入点，并校验拿到矩形的中心是否落在某块屏幕内，不可信就退回鼠标位置。
+- **未确认**：`launchViaCSUA ... launch 0 items` 之后进程仍能起来，具体由哪条路径拉起。
+- **未解决**：切换过去打不出字。`imklaunchagent` 对 IMK 启动返回 `-50` 的根因仍未定；已排除连接名、签名、输入源登记三项。
 
 ## 五、卸载清场四步（重装验证前必做）
 

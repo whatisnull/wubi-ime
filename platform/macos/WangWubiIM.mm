@@ -446,29 +446,52 @@ static BOOL isShiftVk(uint32_t vk) {
     // 同一编码：保留壳自己的页码与展开状态，不再被引擎的 selIndex 拉回第 1 页
 }
 
+// 判断一个光标矩形是否可信：必须有高度，且中心落在某块屏幕内。
+// 不可信的矩形（典型是 {0,0,w,h} 这种屏幕原点、或滚出屏幕的历史位置）
+// 会让候选窗跑到另一块显示器的最下面。
+static BOOL WubiCaretRectUsable(NSRect r) {
+    if (r.size.height < 0.5) return NO;
+    const NSPoint c = NSMakePoint(NSMidX(r), NSMidY(r));
+    for (NSScreen *s in [NSScreen screens]) {
+        if (NSPointInRect(c, s.frame)) return YES;
+    }
+    return NO;
+}
+
 // 光标矩形（屏幕坐标，左下原点）—— 候选窗据此贴到光标下方
 - (NSRect)caretRectForClient:(id)client {
     if (!client) {
         const NSPoint m = [NSEvent mouseLocation];
         return NSMakeRect(m.x, m.y - 20, 2, 20);
     }
-    // 首选 IMK 的光标查询：直接给「当前插入点那一行」的屏幕矩形。
-    // 以前用 firstRectForCharacterRange:NSMakeRange(0,0) 是错的——那是文档第 0 个字符
-    // 的位置，很多应用返回空矩形或屏幕左下角，候选窗就贴到屏幕底边去了。
-    if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
-        NSRect lineRect = NSZeroRect;
-        [client attributesForCharacterIndex:0 lineHeightRectangle:&lineRect];
-        if (lineRect.size.height > 0.5) return lineRect;
+    // 一、优先按「当前插入点」取，而不是文档第 0 个字符。
+    // 索引 0 是文档开头，长文档里它常常在屏幕外，取到的矩形会把候选窗
+    // 拉到别的显示器底部，这就是双屏下候选窗跑错屏的根因。
+    NSRange sel = NSMakeRange(NSNotFound, 0);
+    if ([client respondsToSelector:@selector(selectedRange)]) {
+        sel = [client selectedRange];
     }
-    // 退一步：用标记文本的真实 range 取矩形
-    if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
-        NSRange probe = NSMakeRange(0, 0);
-        if ([client respondsToSelector:@selector(markedRange)]) probe = [client markedRange];
-        if (probe.location == NSNotFound) probe = NSMakeRange(0, 0);
-        const NSRect r = [client firstRectForCharacterRange:probe actualRange:NULL];
-        if (r.size.height > 0.5) return r;
+    if (sel.location != NSNotFound) {
+        if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
+            NSRect lineRect = NSZeroRect;
+            [client attributesForCharacterIndex:(NSInteger)sel.location lineHeightRectangle:&lineRect];
+            if (WubiCaretRectUsable(lineRect)) return lineRect;
+        }
+        if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+            const NSRect r = [client firstRectForCharacterRange:NSMakeRange(sel.location, 0) actualRange:NULL];
+            if (WubiCaretRectUsable(r)) return r;
+        }
     }
-    // 最后退回鼠标位置，保证候选窗至少可见
+    // 二、退一步：用正在标记的文本 range 取矩形
+    if ([client respondsToSelector:@selector(markedRange)] &&
+        [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+        const NSRange probe = [client markedRange];
+        if (probe.location != NSNotFound && probe.length > 0) {
+            const NSRect r = [client firstRectForCharacterRange:probe actualRange:NULL];
+            if (WubiCaretRectUsable(r)) return r;
+        }
+    }
+    // 三、最后退回鼠标位置，保证候选窗至少可见
     const NSPoint m = [NSEvent mouseLocation];
     return NSMakeRect(m.x, m.y - 20, 2, 20);
 }
