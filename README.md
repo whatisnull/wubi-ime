@@ -20,8 +20,8 @@
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/win-cand-dark.png" alt="Windows 候选窗（深色）"></td>
-<td width="50%"><img src="docs/images/win-cand-large.png" alt="Windows 候选窗（大字号）"></td>
+<td><img src="docs/images/win-cand-dark.png" alt="Windows 候选窗（深色）" width="450"></td>
+<td><img src="docs/images/win-cand-large.png" alt="Windows 候选窗（大字号）" width="450"></td>
 </tr>
 <tr>
 <td align="center">深色主题</td>
@@ -33,8 +33,8 @@
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/mac-cand-light.png" alt="macOS 候选窗（浅色）"></td>
-<td width="50%"><img src="docs/images/mac-cand-dark.png" alt="macOS 候选窗（深色）"></td>
+<td><img src="docs/images/mac-cand-light.png" alt="macOS 候选窗（浅色）" width="450"></td>
+<td><img src="docs/images/mac-cand-dark.png" alt="macOS 候选窗（深色）" width="450"></td>
 </tr>
 <tr>
 <td align="center">浅色 · 折叠 2 行</td>
@@ -46,8 +46,8 @@
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/mac-cand-expand.png" alt="macOS 候选窗展开"></td>
-<td width="50%"><img src="docs/images/mac-cand-large.png" alt="macOS 候选窗大字号"></td>
+<td><img src="docs/images/mac-cand-expand.png" alt="macOS 候选窗展开" width="450"></td>
+<td><img src="docs/images/mac-cand-large.png" alt="macOS 候选窗大字号" width="450"></td>
 </tr>
 </table>
 
@@ -57,13 +57,14 @@
 
 ## 为什么再写一个五笔
 
-系统自带的微软五笔有三个绕不过去的问题，而市面上的第三方五笔要么收费、要么塞广告与云同步：
+系统自带的微软五笔能用，但几件事一直让人别扭；市面上的第三方五笔要么收费，要么捆广告和云同步。于是干脆自己写一个，只做五笔86。
 
-| 痛点 | 系统五笔 | 本项目的做法 |
-|---|---|---|
-| 词少 | 十多万条，专业词、古诗词基本没有 | 20.75 万条，含唐诗三百首、千家诗、宋词拆句 5932 条 |
-| 用久了排序不变 | 静态词频，常用的永远排在后面 | 点击调权：选中一次约 +10 分，越用越靠前，久不用会衰减 |
-| 界面简陋 | 一行小字，无主题 | GDI+ / Cocoa 自绘候选窗，圆角卡片、深浅主题、字号三档、悬停高亮 |
+| 常见的别扭 | 本项目的做法 |
+|---|---|
+| 词库偏旧，专业词与古诗词基本没有 | 207,537 条，含唐诗三百首、千家诗、宋词拆句共 5932 条；四种方式随时换词库 |
+| 候选窗小、样式单一，长时间盯着累 | GDI+ / Cocoa 自绘：圆角卡片、深浅主题、字号三档、悬停高亮、页码与展开导航 |
+| 词序固定，打久了也不顺手 | 点击调权：选中一次约 +10 分，越用越靠前，久不用自动衰减 |
+| 云同步、账号、后台常驻 | 全本地：无账号、无联网依赖（只有你主动点「检查更新」时才联网） |
 
 ## 核心特性
 
