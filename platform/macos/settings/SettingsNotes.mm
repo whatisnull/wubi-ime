@@ -144,6 +144,61 @@ static NSTextField *TextBlock(NSAttributedString *attr, CGFloat width) {
 
 @end
 
+#pragma mark - 个人说明：作者卡片
+
+// Windows 版「个人说明」页顶部是一张「头像 + 姓名 + 联系方式」的卡片，macOS 版
+// 之前只有标题加正文，缺了这张卡。这里补上，头像与 Windows 用同一张图
+// （manager/res/about_w.jpg，打包时拷进 Resources）。
+@interface SXAuthorCard : NSView
+@end
+
+@implementation SXAuthorCard
+
+- (BOOL)isFlipped { return YES; }
+
+- (instancetype)initWithWidth:(CGFloat)width {
+    const CGFloat H = 96;
+    const CGFloat A = 64;
+    if ((self = [super initWithFrame:NSMakeRect(0, 0, width, H)])) {
+        self.wantsLayer = YES;
+        self.layer.cornerRadius = 12;
+        self.layer.backgroundColor = [SXTheme cardSoft].CGColor;
+        self.layer.borderWidth = 1;
+        self.layer.borderColor = [SXTheme border].CGColor;
+
+        NSImage *img = nil;
+        NSString *p = [[NSBundle mainBundle] pathForResource:@"about_w" ofType:@"jpg"];
+        if (p) img = [[NSImage alloc] initWithContentsOfFile:p];
+        NSImageView *av = [[NSImageView alloc] initWithFrame:NSMakeRect(20, (H - A) / 2, A, A)];
+        av.image = img;
+        av.imageScaling = NSImageScaleProportionallyUpOrDown;
+        av.wantsLayer = YES;
+        av.layer.cornerRadius = A / 2;
+        av.layer.masksToBounds = YES;
+        av.layer.borderWidth = 1;
+        av.layer.borderColor = [SXTheme border].CGColor;
+        [self addSubview:av];
+
+        const CGFloat tx = 20 + A + 16;
+        NSTextField *name = [[NSTextField alloc] initWithFrame:NSMakeRect(tx, 24, width - tx - 20, 24)];
+        name.stringValue = @"Wang.";
+        name.font = [SXTheme font:17 bold:YES];
+        name.textColor = [SXTheme text];
+        name.bezeled = NO; name.drawsBackground = NO; name.editable = NO; name.selectable = NO;
+        [self addSubview:name];
+
+        NSTextField *line = [[NSTextField alloc] initWithFrame:NSMakeRect(tx, 52, width - tx - 20, 20)];
+        line.stringValue = @"独立开发 · whatisnull@icloud.com";
+        line.font = [SXTheme font:12 bold:NO];
+        line.textColor = [SXTheme textSub];
+        line.bezeled = NO; line.drawsBackground = NO; line.editable = NO; line.selectable = NO;
+        [self addSubview:line];
+    }
+    return self;
+}
+
+@end
+
 #pragma mark - 个人说明
 
 @implementation SXAboutPage
@@ -158,6 +213,7 @@ static NSTextField *TextBlock(NSAttributedString *attr, CGFloat width) {
         [stack add:TextBlock([[NSAttributedString alloc] initWithString:@"个人说明"
             attributes:@{ NSFontAttributeName: [SXTheme font:15 bold:YES],
                           NSForegroundColorAttributeName: [SXTheme text] }], inner - 40) gap:2];
+        [stack add:[[SXAuthorCard alloc] initWithWidth:inner - 40] gap:10];
         [stack add:TextBlock(RenderNotes(W2NS(WUBI_ABOUT_TEXT_MAC), inner - 40, NO), inner - 40) gap:10];
         CGFloat h = [stack finish];
         [self addSubview:stack];

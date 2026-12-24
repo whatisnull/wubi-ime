@@ -237,6 +237,45 @@ static NSString *SizeText(long long bytes) {
     return [NSString stringWithFormat:@"%.1f MB", bytes / (1024.0 * 1024.0)];
 }
 
+// 输入法有没有被登记进「输入法列表」。第三方输入法的登记存在
+// com.apple.inputsources 的 AppleEnabledThirdPartyInputSources 里，
+// 这里只读不写，判断自家那一条在不在。
+BOOL SXIMRegisteredInInputSources(void) {
+    CFArrayRef arr = (CFArrayRef)CFPreferencesCopyAppValue(
+        CFSTR("AppleEnabledThirdPartyInputSources"), CFSTR("com.apple.inputsources"));
+    BOOL found = NO;
+    if (arr) {
+        CFStringRef want = CFSTR("com.whatisnull.inputmethod.WangWubi86");
+        CFIndex n = CFArrayGetCount(arr);
+        for (CFIndex i = 0; i < n; i++) {
+            CFDictionaryRef d = (CFDictionaryRef)CFArrayGetValueAtIndex(arr, i);
+            CFStringRef b = (CFStringRef)CFDictionaryGetValue(d, CFSTR("Bundle ID"));
+            if (b && CFEqual(b, want)) { found = YES; break; }
+        }
+        CFRelease(arr);
+    }
+    return found;
+}
+
+// 圆角小徽标（概览页右上的状态标记，与 Windows 版同位置）
+static NSTextField *BadgeLabel(NSString *text, NSColor *color) {
+    NSTextField *l = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 10, 22)];
+    l.stringValue = text;
+    l.font = [SXTheme font:11 bold:YES];
+    l.textColor = color;
+    l.alignment = NSTextAlignmentCenter;
+    l.bezeled = NO; l.drawsBackground = NO; l.editable = NO; l.selectable = NO;
+    [l sizeToFit];
+    NSRect f = l.frame;
+    f.size.width = ceil(f.size.width) + 18;
+    f.size.height = 22;
+    l.frame = f;
+    l.wantsLayer = YES;
+    l.layer.cornerRadius = 11;
+    l.layer.backgroundColor = [color colorWithAlphaComponent:0.14].CGColor;
+    return l;
+}
+
 #pragma mark - 页面公共小件
 
 static NSTextField *TitleLabel(NSString *t, CGFloat size) {
@@ -283,11 +322,24 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     NSString *ver = SXInstalledIMVersion();
     NSString *imPath = SXInputMethodPath();
 
-    // 一、状态
+    // 一、状态（右上角状态徽标与 Windows 版一致）
+    const BOOL reg = SXIMRegisteredInInputSources();
     SXStack *c1 = [[SXStack alloc] initWithWidth:inner];
     c1.pad = 18;
     c1.card = YES;
-    [c1 add:TitleLabel(SXBrandCN, 19) gap:0];
+    NSString *badgeText = ver ? (reg ? @"已在输入法列表" : @"未加入输入法列表") : @"未安装";
+    NSColor *badgeColor = ver ? (reg ? [SXTheme success] : [SXTheme warn]) : [SXTheme textMuted];
+    // 标题与状态徽标同处一行：徽标贴右边（与 Windows 版同位）
+    NSView *head = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 26)];
+    NSTextField *titleL = TitleLabel(SXBrandCN, 19);
+    titleL.frame = NSMakeRect(0, 0, MIN(cw, 240), 26);
+    [head addSubview:titleL];
+    NSTextField *badge = BadgeLabel(badgeText, badgeColor);
+    NSRect bf = badge.frame;
+    bf.origin = NSMakePoint(MAX(0, cw - bf.size.width), 2);
+    badge.frame = bf;
+    [head addSubview:badge];
+    [c1 add:head gap:0];
     [c1 add:Label([NSString stringWithFormat:@"五笔86 · 原生 macOS 输入法 · 本程序 v%@", SXVersionShort()],
                   11.5, NO, [SXTheme textMuted]) gap:3];
     if (ver) {
@@ -313,7 +365,12 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     b3.title = @"安装位置";
     b3.target = self;
     b3.action = @selector(revealInstall:);
-    [c1 addRow:@[b1, b2, b3] gap:18 spacing:8];
+    SXButton *b4 = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 76, 32)];
+    b4.primary = NO;
+    b4.title = @"卸载";
+    b4.target = self;
+    b4.action = @selector(uninstallIM:);
+    [c1 addRow:@[b1, b2, b3, b4] gap:18 spacing:8];
     [c1 finish];
     [_outer add:c1 gap:0];
 
@@ -339,12 +396,31 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     if (n > 0) {
         [c3 add:Label([NSString stringWithFormat:@"%ld 条 · %@", (long)n, SizeText(bytes)],
                       12, NO, [SXTheme textSub]) gap:8];
+        NSDictionary *at = [[NSFileManager defaultManager] attributesOfItemAtPath:dp error:nil];
+        NSDate *md = at[NSFileModificationDate];
+        if (md) {
+            NSDateFormatter *df = [[NSDateFormatter alloc] init];
+            df.dateFormat = @"yyyy-MM-dd HH:mm";
+            [c3 add:Label([NSString stringWithFormat:@"更新于 %@", [df stringFromDate:md]],
+                          11, NO, [SXTheme textMuted]) gap:4];
+        }
         [c3 add:PathLabel(dp, cw, 10.5) gap:4];
     } else {
         [c3 add:WrapLabel(@"没有找到词库文件。", 12, [SXTheme warn], cw) gap:8];
     }
     [c3 finish];
     [_outer add:c3 gap:16];
+
+    // 四、本地数据（与 Windows 版同位置同内容）
+    SXStack *c4 = [[SXStack alloc] initWithWidth:inner];
+    c4.pad = 18;
+    c4.card = YES;
+    [c4 add:Label(@"本地数据", 13, YES, [SXTheme text]) gap:0];
+    [c4 add:WrapLabel(@"点选调权、自造词自动保存；外观与配色仅保存在本机，不会上传。",
+                      11.5, [SXTheme textSub], cw) gap:8];
+    [c4 add:PathLabel(W2NSs(wubiUserDir()), cw, 10.5) gap:4];
+    [c4 finish];
+    [_outer add:c4 gap:16];
 
     [_outer relayout];
     NSRect f = self.frame;
@@ -372,6 +448,46 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
         return;
     }
     [[NSWorkspace sharedWorkspace] selectFile:p inFileViewerRootedAtPath:[p stringByDeletingLastPathComponent]];
+}
+
+// 卸载：与 Windows 版同名按钮对齐。只删程序本体，用户词库与外观设置保留；
+// 输入源登记在本体消失后由系统清掉，这里不去动别人的条目。
+- (void)uninstallIM:(id)sender {
+    NSAlert *a = [[NSAlert alloc] init];
+    a.messageText = @"卸载「王的五笔」？";
+    a.informativeText = @"会删除输入法本体和这个设置程序。\n用户词库、自造词与外观设置保留在 ~/Library/Application Support/WubiIME，不会删除。";
+    [a addButtonWithTitle:@"卸载"];
+    [a addButtonWithTitle:@"取消"];
+    if ([a runModal] != NSAlertFirstButtonReturn) return;
+
+    NSMutableString *sh = [NSMutableString stringWithString:@"#!/bin/sh\n"];
+    [sh appendString:@"rm -rf '/Library/Input Methods/WangWubi86.app'\n"];
+    [sh appendString:@"rm -rf '/Applications/王的五笔设置.app'\n"];
+    [sh appendString:@"/usr/bin/killall imklaunchagent 2>/dev/null\n"];
+    [sh appendString:@"/usr/bin/killall TextInputMenuAgent 2>/dev/null\n"];
+    [sh appendString:@"exit 0\n"];
+    NSString *tmp = @"/tmp/wubi-uninstall.sh";
+    [sh writeToFile:tmp atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [[NSFileManager defaultManager] setAttributes:@{ NSFilePosixPermissions: @0755 }
+                                     ofItemAtPath:tmp error:nil];
+
+    NSAppleScript *as = [[NSAppleScript alloc] initWithSource:
+        [NSString stringWithFormat:@"do shell script \"/bin/sh %@\" with administrator privileges", tmp]];
+    NSDictionary *err = nil;
+    [as executeAndReturnError:&err];
+    if (err) {
+        NSAlert *e = [[NSAlert alloc] init];
+        e.messageText = @"卸载没有完成";
+        e.informativeText = err[NSAppleScriptErrorMessage] ?: @"可能取消了管理员授权。";
+        [e runModal];
+        return;
+    }
+    [self rebuild];
+
+    NSAlert *ok = [[NSAlert alloc] init];
+    ok.messageText = @"已卸载";
+    ok.informativeText = @"输入法本体与设置程序已删除，这个窗口可以关掉了。";
+    [ok runModal];
 }
 
 @end

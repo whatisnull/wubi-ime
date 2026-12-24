@@ -179,6 +179,19 @@ static BOOL isShiftVk(uint32_t vk) {
     [_panel setFontScale:s.fontScale theme:s.theme];
 }
 
+// 只在 settings.ini 的修改时间变化时才重读，平常用键盘不会反复读文件。
+- (void)refreshUiStyleIfChanged {
+    static bool loaded = false;
+    static NSTimeInterval stamp = 0;
+    NSDictionary *a = [[NSFileManager defaultManager]
+                        attributesOfItemAtPath:W2NS(userSettingsPath()) error:nil];
+    NSTimeInterval now = a ? [[a fileModificationDate] timeIntervalSince1970] : 0;
+    if (loaded && now == stamp) return;
+    loaded = true;
+    stamp = now;
+    [self refreshUiStyle];
+}
+
 - (void)activateServer:(id)sender {
     _currentClient = sender;
     [self refreshUiStyle];
@@ -209,6 +222,10 @@ static BOOL isShiftVk(uint32_t vk) {
 
 - (BOOL)handleEvent:(NSEvent *)event client:(id)sender {
     if (!g_coreReady) return NO;
+
+    // 外观设置热加载：Windows 版每次按键都检查 settings.ini 有没有变，改完下一次按键就生效；
+    // macOS 版原来只在切换到本输入法时读一次，用户在设置里改了配色或字号看不到变化。
+    [self refreshUiStyleIfChanged];
 
     switch (event.type) {
         case NSEventTypeFlagsChanged:

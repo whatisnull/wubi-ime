@@ -17,7 +17,7 @@ CONSOLE_USER="$(/usr/bin/stat -f "%Su" /dev/console 2>/dev/null)"
 # 用户之后在「系统设置 → 键盘 → 文字输入」里手动添加即可，不影响安装。
 TOOL="$APP/Contents/MacOS/wubi-register"
 if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
-    /usr/bin/perl -e 'alarm 5; exec @ARGV' \
+    /usr/bin/perl -e 'alarm 20; exec @ARGV' \
         /usr/bin/sudo -u "$CONSOLE_USER" "$TOOL" "$APP" >/tmp/wubi-register.log 2>&1 || true
 fi
 
