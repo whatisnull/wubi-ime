@@ -1,4 +1,4 @@
-# 王的五笔 WANG'S WUBI 86 — 自研五笔86 输入法（Windows / macOS）v1.7.33
+# 王的五笔 WANG'S WUBI 86 — 自研五笔86 输入法（Windows / macOS）v1.7.34
 
 **王的五笔**（WANG'S WUBI 86）是一个从零实现的 Windows 五笔86 输入法内核，基于 TSF（Text Services Framework），
 自带点击调权、新词发现、词库热更新、在线更新与原生预编辑，解决系统自带五笔“词少、用多了排序不变、界面简陋”的问题。
@@ -140,16 +140,26 @@ wubi-ime/
 同一套 `src/` 内核，经 `platform/macos/` 的 Win32 兼容垫片编译成 InputMethodKit 输入法
 （bundle id `com.whatisnull.inputmethod.WangWubi86`），功能与 Windows 版一致。
 
+**Intel 与 Apple Silicon 通用**：产物是 fat 二进制，同一份包装到两种机器上都是原生运行，
+不依赖 Rosetta。`build.sh` 默认同时编 `-arch x86_64 -arch arm64`；注册工具 `wubi-register`
+的架构从 app 二进制自动推导，保证与之对齐；任一架构缺失，构建与 CI 都直接失败。
+
 ```
 # 需要 Xcode Command Line Tools
-platform/macos/build.sh       # → dist/WangWubi86.app
-platform/macos/package.sh     # → dist/macos-release/WangWubi86-<版本>.pkg / .dmg
+platform/macos/build.sh         # → dist/WangWubi86.app（x86_64 + arm64）
+platform/macos/package.sh       # → dist/macos-release/WangWubi86-<版本>.pkg / .dmg
+platform/macos/test_engine.sh   # 引擎命令行自检：词库加载 / 按键状态机 / 候选排序
 ```
+
+只想出单架构（排查问题用）可覆盖：`WUBI_ARCHS="arm64" ./platform/macos/build.sh`。
 
 安装方式与搜狗、百度输入法一致：双击 `.pkg` 走系统向导装到 `/Library/Input Methods`，
 再到「系统设置 → 键盘 → 输入法」添加。卸载运行 `pkg/uninstall.sh`。
 macOS 26 起系统只扫描 `.app` 后缀，且需写入 `AppleEnabledThirdPartyInputSources` 白名单才会被接受，
 这两点由 `tools/wubi-register.c` 处理。细节、证书与已知限制见 [platform/macos/README.md](platform/macos/README.md)。
+
+CI 在 Intel runner 上编出双架构包，另有一个 Apple Silicon runner 作业真跑
+`test_engine.sh`，避免出现“包里有 arm64 切片、实际一跑就崩”却没被发现。
 
 ## 安装（推荐：双击安装程序）
 
@@ -289,9 +299,10 @@ python tools\verify.py
 - 大厂词频：[maqibg/sougouscel](https://github.com/maqibg/sougouscel)、腾讯词向量词频、THUOCL
 - 调频算法：借鉴 [librime](https://github.com/rime/librime) 的贝叶斯 + 时间衰减模型
 
-> 当前状态（v1.7.33）：`verify.py` 全绿；`input_probe` 32/32、`cand_probe` 24/24、`learning_test` 49/49；
+> 当前状态（v1.7.34）：`verify.py` 全绿；`input_probe` 32/32、`cand_probe` 24/24、`learning_test` 49/49；
 > 设置中心六页截图核对通过；「检查并更新词库」端到端实测通过（上游已是新版，mock 码表源合并成功、`.bak` 备份正常）；
 > 安装程序覆盖安装后 `HKLM\SOFTWARE\Microsoft\CTF\TIP\{5BA8DF07-08DC-4C6B-B4C9-10F301590C57}` 与 Win+Space 输入法列表均已生效；
 > 64 / 32 双视图均已注册，企业微信等 x86 宿主真机可用（32 位壳 `LoadLibrary` → `DllGetClassObject` → `CreateInstance` 全 `S_OK`，
-> 依赖全部命中 `SysWOW64`）；Windows 与 macOS 双平台流水线由同一 tag 触发、版本自动对齐；
+> 依赖全部命中 `SysWOW64`）；macOS 产物为 x86_64 + arm64 通用二进制，两个 slice 部署目标各为 10.15 / 11.0，
+> 依赖全为系统库，CI 另有 Apple Silicon runner 跑引擎自检；Windows 与 macOS 双平台流水线由同一 tag 触发、版本自动对齐；
 > 词库 207537 行，`duiq` 首条为「雄关漫道真如铁」。

@@ -1,3 +1,47 @@
+## v1.7.34 (2026-12-24) macOS 通用二进制：Intel 与 Apple Silicon 都原生跑
+
+### 起因
+用户指出「macOS 还要分是不是 Intel / M 芯片，这个也要都支持」。检查已发布的 v1.7.33 包，
+里面两个二进制都只有 x86_64：
+
+```
+wubi-register  单一架构 x86_64 (Intel)
+WangWubi86     单一架构 x86_64 (Intel)
+```
+
+根因是 `build.sh` 的 `ARCH="$(uname -m)"`——取当前机器架构，而 CI 跑在 `macos-15-intel` 上，
+所以只会编出 Intel 版。M 芯片用户装上去只能靠 Rosetta 2 转译运行，没装 Rosetta 就直接加载失败。
+
+### 修法
+- `build.sh`：`ARCHS="${WUBI_ARCHS:-x86_64 arm64}"`，一次 `clang++` 传多个 `-arch` 生成 fat 二进制。
+  单架构可覆盖（`WUBI_ARCHS="arm64"`）。编译后逐个断言架构存在，缺一个就 `exit 1`。
+- `package.sh`：注册工具 `wubi-register` 的架构**从 app 二进制用 `lipo -archs` 反推**，
+  而不是各自读环境变量，避免两处配置漂移导致 app 是双架构、注册工具却是单架构。
+- `.github/workflows/macos.yml`：「校验产物」与「整理发布文件」两处都加 `lipo -archs` 断言，
+  任一架构缺失直接失败；新增 `macos-arm64-selftest` 作业，在 Apple Silicon runner（`macos-15`）
+  上真跑一遍引擎自检。
+- 新增 `platform/macos/test_engine.sh`：把引擎命令行自检（词库加载 / 按键状态机 / 候选排序）
+  做成脚本，本地与 CI 共用。
+
+### 验证（Intel 主机实测）
+- 编译：`clang++ -arch x86_64 -arch arm64` 在 Intel 主机上可直接出 fat 二进制（1m40s）。
+- 结构：`Mach-O universal binary with 2 architectures`，702KB（单架构 348KB）。
+- 部署目标：x86_64 `minos 10.15`、arm64 `minos 11.0`（clang 自动 clamp，无需分开写）。
+- 依赖：两架构完全一致的 10 个系统库（Cocoa / InputMethodKit / CoreText / Foundation / AppKit /
+  CoreFoundation / CoreGraphics / libobjc / libc++ / libSystem），没有第三方依赖。
+- 签名：`Format=bundle with Mach-O universal (x86_64 arm64)`，ad-hoc，`valid on disk`，
+  `satisfies its Designated Requirement`。
+- 引擎：`test_engine` 六组用例全过（`vbg`→好、`wqiy`→你、逗号转中文、退格回退、Esc 取消、
+  z 键不接管），词库 207536 条，init 221–252 ms。
+- 打包：pkg 1,724,878 字节（单架构 1,607,896，增量 ≈117KB），dmg 2,388,177；
+  `pkgutil --expand-full` 拆开确认载荷里 `WangWubi86` 与 `wubi-register` 均为 `x86_64 arm64`。
+
+### 说明
+CI 打包仍在 Intel runner（能一次编出双架构），arm64 的**运行**验证由另一个 Apple Silicon
+作业兜底；本机为 Intel，arm64 slice 无法在此执行，故不声称本地验过 arm64 运行。
+
+---
+
 ## v1.7.33 (2026-12-24) 补齐 32 位壳：企业微信等 x86 宿主可用
 
 ### 起因

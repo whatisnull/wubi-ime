@@ -52,11 +52,18 @@ echo "== 安装包签名：$INST_ID"
 echo "== 版本：$VERSION"
 
 # ---------- 1. 编译注册工具并塞进 bundle ----------
+# 注册工具必须与 app 的架构集合一致：M 芯片上若只有 x86_64，注册会走 Rosetta，慢且可能失败。
+# 直接读 app 二进制里的架构，避免 build.sh 与 package.sh 各自配置漂移。
 echo "== 编译 TIS 注册工具"
-clang -O2 -framework Carbon \
+APP_ARCHS="$(lipo -archs "$APP/Contents/MacOS/${APP_NAME}" 2>/dev/null || uname -m)"
+REG_ARCH_FLAGS=""
+for _a in $APP_ARCHS; do REG_ARCH_FLAGS="$REG_ARCH_FLAGS -arch $_a"; done
+echo "== 注册工具架构: $APP_ARCHS"
+clang -O2 $REG_ARCH_FLAGS -mmacosx-version-min=10.15 -framework Carbon \
     -o "$APP/Contents/MacOS/wubi-register" \
     platform/macos/tools/wubi-register.c
 chmod 755 "$APP/Contents/MacOS/wubi-register"
+lipo -info "$APP/Contents/MacOS/wubi-register"
 
 # ---------- 2. 用 Developer ID 签 app ----------
 echo "== 签名 app"

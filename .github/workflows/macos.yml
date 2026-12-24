@@ -1,9 +1,13 @@
 # 王的五笔 86 —— macOS 构建流水线
 #
 # 与 Windows 的 build.yml 完全独立：
-#   · 独立文件、独立 runner（macos-13 / Intel）、独立产物名（-macos 后缀）
+#   · 独立文件、独立 runner（macos-15-intel / Intel）、独立产物名（-macos 后缀）
 #   · 不修改 build.yml 的任何一行
 #   · 两者只共享同一个 tag 触发的 Release：各自 append 自己的说明和文件
+#
+# 架构说明：产物是通用二进制（x86_64 + arm64），Intel 与 Apple Silicon 都是原生运行。
+# 打包在 Intel runner 上做（能一次编出双架构），另有一个 arm64 job 在 Apple Silicon
+# 上真跑一遍引擎自检，避免"包里有 arm64 切片但一跑就崩"。
 #
 # 证书说明：CI 里没有 Developer ID 证书，走 ad-hoc 签名 + 未签名 pkg。
 # 用户下载后需右键「打开」绕过 Gatekeeper；本机有证书时用 package.sh 出正式签名版。
@@ -60,7 +64,8 @@ jobs:
         run: |
           set -e
           APP='dist/WangWubi86.app'
-          test -x "$APP/Contents/MacOS/WangWubi86"
+          BIN="$APP/Contents/MacOS/WangWubi86"
+          test -x "$BIN"
           test -f "$APP/Contents/Resources/data/wubi86.txt"
           test -f "$APP/Contents/Resources/menubar.png"
           test -f "$APP/Contents/Resources/uninstall.sh"
@@ -68,6 +73,13 @@ jobs:
           echo "版本: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
           echo "词库行数: $(wc -l < "$APP/Contents/Resources/data/wubi86.txt")"
           du -sh "$APP"
+          # 双架构是硬要求：漏掉任何一边，就会有一类机器只能用 Rosetta 或者直接加载失败
+          ARCHS="$(lipo -archs "$BIN")"
+          echo "架构: $ARCHS"
+          for a in x86_64 arm64; do
+            printf '%s' "$ARCHS" | grep -qw "$a" || { echo "错误：缺少 $a 架构"; exit 1; }
+          done
+          echo "双架构校验通过"
 
       - name: 打包 pkg 与 dmg
         shell: bash
@@ -85,6 +97,12 @@ jobs:
           test -f "dist/macos-release/WangWubi86-${V}.pkg"
           test -f "dist/macos-release/WangWubi86-${V}.dmg"
           test -x "dist/WangWubi86.app/Contents/MacOS/wubi-register"
+          # 注册工具也必须双架构，否则 M 芯片上注册这一环会退回 Rosetta
+          REG_ARCHS="$(lipo -archs "dist/WangWubi86.app/Contents/MacOS/wubi-register")"
+          echo "wubi-register 架构: $REG_ARCHS"
+          for a in x86_64 arm64; do
+            printf '%s' "$REG_ARCHS" | grep -qw "$a" || { echo "错误：wubi-register 缺少 $a"; exit 1; }
+          done
           mkdir -p out
           cp "dist/macos-release/WangWubi86-${V}.dmg" "out/WangWubi86-${V}-macos.dmg"
           cp "dist/macos-release/WangWubi86-${V}.pkg" "out/WangWubi86-${V}-macos.pkg"
@@ -124,9 +142,10 @@ jobs:
           fi
           {
             printf '%s\n\n' "$BODY"
-            printf '### macOS v%s（Beta，未签名）\n\n' "$V"
+            printf '### macOS v%s（Beta，通用二进制，未签名）\n\n' "$V"
             printf -- '- `WangWubi86-%s-macos.dmg` — 推荐，双击挂载后运行里面的 pkg\n' "$V"
             printf -- '- `WangWubi86-%s-macos.pkg` — 直接安装（装到 `/Library/Input Methods`）\n\n' "$V"
+            printf 'Intel 与 Apple Silicon（M 系列）共用同一份包，各自原生运行，不依赖 Rosetta。\n\n'
             printf '未做 Developer ID 签名与公证，首次打开会提示「无法验证开发者」：\n'
             printf '**右键点 pkg →「打开」→ 确认打开**，即可正常安装。\n\n'
             printf '安装后在「系统设置 → 键盘 → 文字输入 → 编辑 → +」里选「王的五笔」添加。\n\n'
@@ -134,3 +153,26 @@ jobs:
           } > /tmp/macbody.md
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" -F body=@/tmp/macbody.md
           echo '已补充 macOS 说明'
+
+  # 在 Apple Silicon 上真跑一遍引擎：证明包里的 arm64 切片不是摆设。
+  # 不产出发布文件，纯粹验证；若分配到 Intel runner 会告警但仍跑（当作一次普通回归）。
+  macos-arm64-selftest:
+    name: macOS arm64 引擎自检
+    runs-on: macos-15
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 确认 runner 架构
+        shell: bash
+        run: |
+          echo "runner 架构: $(uname -m)  macOS $(sw_vers -productVersion)"
+          if [ "$(uname -m)" != "arm64" ]; then
+            echo "::warning::这台 runner 不是 arm64，本次自检不能代表 Apple Silicon"
+          fi
+
+      - name: 引擎冒烟测试
+        shell: bash
+        run: |
+          chmod +x platform/macos/test_engine.sh
+          ./platform/macos/test_engine.sh

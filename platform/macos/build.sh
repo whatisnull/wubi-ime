@@ -14,9 +14,13 @@ BUNDLE="dist/${APP_NAME}.app"
 SRC="platform/macos"
 COMPAT="${SRC}/compat"
 
-ARCH="$(uname -m)"
+# 默认出通用二进制：同一份包在 Intel 与 Apple Silicon 上都是原生运行，用户不用挑包。
+# 与搜狗/百度的分发方式一致。只想出单架构时覆盖，例如 WUBI_ARCHS="arm64" ./build.sh
+ARCHS="${WUBI_ARCHS:-x86_64 arm64}"
+ARCH_FLAGS=""
+for _a in $ARCHS; do ARCH_FLAGS="$ARCH_FLAGS -arch $_a"; done
 echo "== 构建目录: $ROOT"
-echo "== 目标架构: $ARCH"
+echo "== 目标架构: $ARCHS"
 
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources/data"
@@ -41,7 +45,7 @@ chmod 755 "$BUNDLE/Contents/Resources/uninstall.sh"
 echo "== 编译（引擎 + 壳 + 候选窗）..."
 clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     -Wno-unused-variable -Wno-unused-parameter \
-    -arch "$ARCH" \
+    $ARCH_FLAGS \
     -mmacosx-version-min=10.15 \
     -I "$COMPAT" -I src \
     -framework Cocoa -framework InputMethodKit -framework CoreText \
@@ -56,6 +60,20 @@ codesign --force --sign - "$BUNDLE" >/dev/null 2>&1 || echo "warn: codesign 失�
 
 echo "== 校验 plist"
 plutil -lint "$BUNDLE/Contents/Info.plist"
+
+echo "== 架构校验（缺任何一个直接失败，避免发出去的包在某一类机器上跑不起来）"
+BIN="$BUNDLE/Contents/MacOS/${APP_NAME}"
+MISSING=0
+for _a in $ARCHS; do
+    if lipo -info "$BIN" | grep -qw "$_a"; then
+        echo "   OK $_a"
+    else
+        echo "   FAIL 缺少 $_a"
+        MISSING=1
+    fi
+done
+[ "$MISSING" = "0" ] || exit 1
+lipo -info "$BIN"
 
 echo "== 构建完成: $BUNDLE"
 echo "== 安装（当前用户，无需 sudo）:"
