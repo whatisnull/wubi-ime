@@ -97,22 +97,40 @@ jobs:
           path: out/*
           retention-days: 14
 
-      - name: 发布 Release
+      # 说明文字交给下一步统一处理：Windows 流水线也会写同一个 Release，
+      # 并发下谁后写谁生效，所以这里只用它上传文件，不碰 body。
+      - name: 上传产物到 Release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           files: out/*
-          append_body: true
-          body: |
-            ### macOS v${{ steps.ver.outputs.version }}（Beta，未签名）
 
-            - `WangWubi86-${{ steps.ver.outputs.version }}-macos.dmg` — 推荐，双击挂载后运行里面的 pkg
-            - `WangWubi86-${{ steps.ver.outputs.version }}-macos.pkg` — 直接安装（装到 `/Library/Input Methods`）
-
-            未做 Developer ID 签名与公证，首次打开会提示「无法验证开发者」：
-            **右键点 pkg →「打开」→ 确认打开**，即可正常安装。
-
-            安装后在「系统设置 → 键盘 → 文字输入 → 编辑 → +」里选「王的五笔」添加。
-
-            卸载：`sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"`
+      - name: 补充 macOS 发布说明
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          V='${{ steps.ver.outputs.version }}'
+          TAG="${GITHUB_REF_NAME}"
+          # 先等 Windows 流水线把 body 写完，再判断是否需要补
+          sleep 180
+          BODY=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .body || echo '')
+          if printf '%s' "$BODY" | grep -q '### macOS'; then
+            echo '发布说明已含 macOS 段，跳过'
+            exit 0
+          fi
+          {
+            printf '%s\n\n' "$BODY"
+            printf '### macOS v%s（Beta，未签名）\n\n' "$V"
+            printf -- '- `WangWubi86-%s-macos.dmg` — 推荐，双击挂载后运行里面的 pkg\n' "$V"
+            printf -- '- `WangWubi86-%s-macos.pkg` — 直接安装（装到 `/Library/Input Methods`）\n\n' "$V"
+            printf '未做 Developer ID 签名与公证，首次打开会提示「无法验证开发者」：\n'
+            printf '**右键点 pkg →「打开」→ 确认打开**，即可正常安装。\n\n'
+            printf '安装后在「系统设置 → 键盘 → 文字输入 → 编辑 → +」里选「王的五笔」添加。\n\n'
+            printf '卸载：`sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"`\n'
+          } > /tmp/macbody.md
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" -F body=@/tmp/macbody.md
+          echo '已补充 macOS 说明'
