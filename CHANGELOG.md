@@ -27,6 +27,28 @@
   均未变（按设计，无事可做时不写盘）
 - 界面「词库源」一行为最长文案，464 px 区域内完整显示，未裁剪
 
+### 修正：概览页版本号被误读（用户反馈）
+状态卡第二行原为 `王的五笔 v1.7.31`，紧贴「已安装」，任何用户都会读成
+"已安装的版本是 1.7.31"，而机器上实际装的是 1.7.33。该数字取自
+`src/brand.h` 的 `WUBI_VERSION_STR`，是**设置程序自身**的版本常量，
+与已装版本无关。
+
+- `manager/manager.cpp`
+  - 新增 `installedVersion()`：读 `HKCU/HKLM\...\Uninstall\WubiIME` 的
+    `DisplayVersion`（安装程序写入的即安装包版本）
+  - `refreshState()` 缓存到 `g_installedVer`
+  - 状态卡副标题改为 `已装 v1.7.33 · 本程序 v1.7.36`；两者相同则只显示一个；
+    旧安装包未写 `DisplayVersion` 时回退为「品牌 + 程序版本」
+- `tools/build_manager.bat`
+  - 支持 `build_manager.bat [版本号]`，省略时取最近 git tag
+  - 编译前复用 `tools/ci_inject_version.ps1` 注入，编译后自动
+    `git checkout` 还原那四个版本文件，工作区保持干净
+  - 本地产物版本号不再固定停留在 1.7.31
+
+验证：本地按 `build_manager.bat 1.7.36` 编出的 `WubiCenter.exe`，
+文件版本 `1.7.36.0`，界面左上角 `五笔86 · v1.7.36`，状态卡显示
+`已安装` / `已装 v1.7.33 · 本程序 v1.7.36`，250 px 区域内完整显示。
+
 ### 说明
 仓库内 `data/wubi86.txt` 是 LF 版（3,214,457 字节），安装包里的词库是 CRLF 版
 （3,421,994 字节），两者行数与条目数一致，合并后仍是 207,533 条，不产生差异。

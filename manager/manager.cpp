@@ -83,6 +83,7 @@ static bool   g_dragging = false;
 static POINT  g_dragCursor{}, g_dragWin{};
 static bool   g_tracking = false;
 static bool   g_installed = false;
+static std::wstring g_installedVer;          // 真正装在机器上的版本（读卸载项 DisplayVersion）
 static bool   g_inList = false;              // 是否已在当前用户“输入法列表”（Win+Space 可见）
 static std::wstring g_installDir;
 static UiSettings   g_settings;
@@ -287,6 +288,14 @@ static bool regKeyExists(HKEY hk, const wchar_t* sub) {
     HKEY k = nullptr;
     if (RegOpenKeyExW(hk, sub, 0, KEY_READ, &k) == ERROR_SUCCESS) { RegCloseKey(k); return true; }
     return false;
+}
+// 已安装版本：读卸载项里的 DisplayVersion（安装程序写入的就是安装包自身版本）。
+// 早于 1.7.36 的安装包没写这个值时返回空串，调用方退回只显示程序版本。
+static std::wstring installedVersion() {
+    static const wchar_t* kUninst = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WubiIME";
+    std::wstring v = regGetStr(HKEY_CURRENT_USER, kUninst, L"DisplayVersion");
+    if (v.empty()) v = regGetStr(HKEY_LOCAL_MACHINE, kUninst, L"DisplayVersion");
+    return v;
 }
 static std::wstring installerExePath() {
     // 安装程序本体：依次在 当前版本目录 → 安装根目录（%LOCALAPPDATA%\WubiIME）→ 设置程序所在目录 找。
@@ -872,6 +881,7 @@ static void refreshState() {
     g_installed = (regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str()) || regKeyExists(HKEY_CURRENT_USER, tip.c_str())) &&
                   !dll.empty() &&
                   GetFileAttributesW(dll.c_str()) != INVALID_FILE_ATTRIBUTES;
+    g_installedVer = g_installed ? installedVersion() : std::wstring();
     g_inList = inUserLanguageList();
     g_settings = loadUiSettings(userSettingsPath());
     g_updateCfg = loadUpdateConfig(userSettingsPath());
@@ -1219,8 +1229,20 @@ static void drawOverview(Graphics& g, FontCache& fc) {
         SolidBrush dot(g_installed ? (g_pal.success) : g_pal.warn);
         g.FillEllipse(&dot, cx - 5.0f * S(1), cy - 5.0f * S(1), 10.0f * S(1), 10.0f * S(1));
         txt(g, fc, g_installed ? L"已安装" : L"未安装", 15, true, g_pal.text, 262, 102, 160, 24);
-        txt(g, fc, std::wstring(WUBI_BRAND) + L" v" + WUBI_VERSION_STR, 11.5, false, g_pal.textMuted,
-            262, 126, 240, 18);
+        // 副标题讲清“哪个版本”：已装版本读卸载项，程序版本另标，避免把本程序版本误读成已装版本
+        std::wstring verLine;
+        if (g_installed) {
+            if (!g_installedVer.empty() && g_installedVer != WUBI_VERSION_STR)
+                verLine = L"已装 v" + g_installedVer + L" · 本程序 v" + WUBI_VERSION_STR;
+            else if (!g_installedVer.empty())
+                verLine = L"已装 v" + g_installedVer;
+            else
+                verLine = std::wstring(WUBI_BRAND) + L" v" + WUBI_VERSION_STR;
+        } else {
+            verLine = std::wstring(L"本程序 v") + WUBI_VERSION_STR;
+        }
+        txt(g, fc, verLine, 11.5, false, g_pal.textMuted,
+            262, 126, 250, 18);
         txt(g, fc, L"安装位置", 10.5, false, g_pal.textFaint, 248, 154, 70, 18);
         txt(g, fc, g_installDir, 11.2, false, g_pal.textSub, 320, 154, 436, 18);
         // 右侧状态胶囊：安装状态 + 是否已在输入法列表
