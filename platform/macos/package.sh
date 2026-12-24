@@ -4,7 +4,7 @@
 #
 # 分发策略（2026-12-24 起）：不做 Developer ID 签名，不做公证。
 #   app 用 ad-hoc 签名（codesign --sign -），pkg 以未签名形式分发。
-#   用户首次双击会被 Gatekeeper 拦，右键「打开」即可安装。
+#   用户首次双击会被 Gatekeeper 拦一次，需到「系统设置 → 隐私与安全性 → 仍要打开」放行。
 #   本项目不再要求钥匙串里有 Developer ID 证书。
 #   旧签名/公证路径保留但默认关闭；确实需要时用 WUBI_SKIP_SIGN=0 并备好证书。
 set -euo pipefail
@@ -106,13 +106,13 @@ if [ -n "$INST_ID" ]; then
     rm -f "$UNSIGNED_PKG"
     pkgutil --check-signature "$SIGNED_PKG" | head -6
 else
-    echo "== 未签名 pkg（跳过 productsign，安装时需右键打开）"
+    echo "== 未签名 pkg（跳过 productsign，安装时需到隐私与安全性里「仍要打开」）"
     mv "$UNSIGNED_PKG" "$SIGNED_PKG"
 fi
 
 # ---------- 4. 公证（默认关闭） ----------
 if [ "$SKIP_SIGN" = "1" ]; then
-    echo "== 未签名模式：跳过公证（首次打开需右键「打开」）"
+    echo "== 未签名模式：跳过公证（首次打开需到隐私与安全性里「仍要打开」）"
 elif [ -n "$INST_ID" ] && [ -f "$ASC_KEY" ]; then
     echo "== 提交公证（可能需要几分钟）"
     if xcrun notarytool submit "$SIGNED_PKG" \
@@ -140,11 +140,15 @@ cp "$SIGNED_PKG" "$DMGROOT/"
 {
     printf '王的五笔 86（macOS %s）\n\n' "$VERSION"
     cat <<'EOF'
-1. 右键点 pkg →「打开」→ 再点「打开」，按向导安装（需要输入管理员密码）
-   （本安装包未做 Apple 签名，双击会被 Gatekeeper 拦，用右键打开即可）
-2. 安装完成后打开「系统设置 → 键盘 → 文字输入『输入法』→ 编辑 → +」
-3. 左侧选「中文，简体」，右侧选「王的五笔」，点「添加」
-4. 菜单栏输入法菜单里选「王的五笔」即可打字
+1. 双击 pkg 安装包，会弹出「Apple 无法验证…」的提示，点「完成」关掉它
+   （本安装包没有 Apple 签名和公证，系统一定会拦一次，这是正常的）
+2. 打开「系统设置 → 隐私与安全性」，向下滚到「安全性」一栏
+3. 会看到“已阻止 WangWubi86…”，点右边的「仍要打开」，输入开机密码
+4. 警告框再出现时点「打开」，然后按安装向导走完（装到系统目录需管理员密码）
+   放行一次后系统会记住这个例外，以后升级不用再操作
+5. 安装完成后打开「系统设置 → 键盘 → 文字输入『输入法』→ 编辑 → +」
+6. 左侧选「中文，简体」，右侧选「王的五笔」，点「添加」
+7. 菜单栏输入法菜单里选「王的五笔」即可打字
 
 卸载：运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh
 EOF

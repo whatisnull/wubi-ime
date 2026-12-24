@@ -159,7 +159,7 @@ macOS 26 起系统只扫描 `.app` 后缀，且需写入 `AppleEnabledThirdParty
 这两点由 `tools/wubi-register.c` 处理。
 
 **分发不做 Apple 签名、不做公证**：app 用 ad-hoc 签名，pkg 未签名，所以首次安装会被 Gatekeeper 拦，
-需要**右键点 pkg →「打开」→ 再点「打开」**。本仓库不需要 Developer ID 证书。
+首次打开会被拦一次，需要到**「系统设置 → 隐私与安全性 → 仍要打开」**放行（macOS 15 起已取消右键打开这条路）。本仓库不需要 Developer ID 证书。
 细节与已知限制见 [platform/macos/README.md](platform/macos/README.md)。
 
 CI 在 Intel runner 上编出双架构包，另有一个 Apple Silicon runner 作业真跑

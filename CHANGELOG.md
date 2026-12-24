@@ -21,6 +21,18 @@ Developer ID 签名 + notarytool 公证这条路线，改为：
 - `platform/macos/README.md`：新增「分发策略与已知限制」，明确不签名不公证、`rejected` 属预期、首次安装需右键打开
 - `README.md`：macOS 段补同样的分发口径，目录说明里 `package.sh` 改为「默认不签名」
 
+### 修正：首次放行的操作路径（重要）
+原先在天 `README`、`platform/macos/README.md` 和 dmg 内 `安装说明.txt` 里把放行方式写成
+「右键点 pkg →「打开」→ 再点「打开」」——这是 macOS 14 及更早的路径。
+macOS 15 Sequoia 起 Apple 已取消右键绕过，官方文档（macOS 26 使用手册）只保留一条路径：
+
+1. 双击 pkg，弹出「Apple 无法验证…」，点「完成」
+2. 系统设置 → 隐私与安全性 → 向下滚到「安全性」
+3. 点「仍要打开」，输入开机密码
+4. 警告框再出现时点「打开」
+
+放行一次后系统会把该 App 记为例外，后续升级不再拦。三处文案已统一改正。
+
 ### 验证
 不带任何环境变量直接 `./platform/macos/package.sh`，输出：
 
