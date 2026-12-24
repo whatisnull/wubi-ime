@@ -2293,6 +2293,11 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (g_scroll[idx] != old) render();
         }
         break;
+    case WM_SYSCOMMAND:
+        // 窗口补了 WS_SYSMENU 之后，Alt 会发 SC_KEYMENU 想弹系统菜单；
+        // 这是自绘无边框窗口，没有系统菜单，直接吃掉，避免弹出一个多余的方框。
+        if ((wp & 0xFFF0) == SC_KEYMENU) return 0;
+        break;
     case WM_ACTIVATE:
         if (LOWORD(wp) == WA_ACTIVE && g_hwnd) {
             // 每次重新激活都重下一遍 DWM 外观属性。
@@ -2401,8 +2406,12 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
     if (g_posX < work.left) g_posX = work.left;
     if (g_posY < work.top) g_posY = work.top;
 
+    // WS_MINIMIZEBOX 不是给标题栏用的（标题栏被 NCCALCSIZE 吃掉了），而是给任务栏用的：
+    // 没有这个样式位，任务栏按钮点一下只会激活窗口，不会在「显示 / 最小化」之间切换，
+    // 用户看到的就是「别的软件点得动，点我们没反应」。
     g_hwnd = CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, APP_TITLE,
-                             WS_POPUP | WS_THICKFRAME, g_posX, g_posY, g_winW, g_winH,
+                             WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_SYSMENU,
+                             g_posX, g_posY, g_winW, g_winH,
                              nullptr, nullptr, hInst, nullptr);
     if (!g_hwnd) {
         if (g_logo) delete g_logo;

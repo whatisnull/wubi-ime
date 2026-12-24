@@ -1,4 +1,29 @@
-## v1.7.38 (2026-12-24) 软件更新页真正接上在线更新；更新源随每次发版自动生成
+## v1.7.39 (2026-12-24) 任务栏点图标可以在显示与最小化之间切换
+
+### 起因
+用户反馈「别的软件点任务栏图标能正常显示/隐藏，我们的怎么点也没有用」。
+
+### 定位
+- `manager.cpp` 创建主窗口的样式只有 `WS_POPUP | WS_THICKFRAME`，读出来是 `0x94040000`，
+  `WS_MINIMIZEBOX` 与 `WS_SYSMENU` 都没置位。窗口是自绘无边框的弹出窗口，
+  系统据此判定它「不支持最小化」，任务栏按钮点下去只做激活，不做收起/还原。
+- 对照实验（对当时在跑的 1.7.38 实例）：手工 `PostMessage(WM_SYSCOMMAND, SC_MINIMIZE)`
+  其实能把窗口最小化（`IsIconic` 变 true），`SC_RESTORE` 也能还原 —— 说明窗口自身状态没问题，
+  缺的是让任务栏按这个语义去调度的样式位。
+
+### 改动
+- `manager/manager.cpp`
+  - 创建窗口时补 `WS_MINIMIZEBOX | WS_SYSMENU`（样式实测变为 `0x940E0000`）
+  - `wndProc` 增加 `WM_SYSCOMMAND` 分支，吃掉 `SC_KEYMENU`：加了 `WS_SYSMENU` 后单按 Alt
+    会让系统给自绘窗口弹一个系统菜单方框，这里直接拦掉
+- `src/brand.h`：新增 1.7.39 版本说明条目
+
+### 验证
+- 本地编出 1.7.39，读窗口样式确认 `WS_MINIMIZEBOX`/`WS_SYSMENU` 均已置位
+- `PostMessage` 发 `SC_MINIMIZE` → `IsIconic = True`；发 `SC_RESTORE` → `IsIconic = False`
+- 截图对比：客户区仍为 800×580，标题栏自绘、圆角与描边无变化，未出现系统边框
+- 任务栏真实点击属人工动作，留给用户在装好的机器上验收
+
 
 ### 起因
 「软件更新 → 检查更新」永远只回一句「在线更新服务尚未接入」。查证：检查、版本比较、
