@@ -54,6 +54,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' platform/macos/Info.plist
 
       - name: 校验版本说明
+        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: pwsh -NoProfile -File tools/ci_check_notes.ps1 -Version '${{ steps.ver.outputs.version }}'
 
