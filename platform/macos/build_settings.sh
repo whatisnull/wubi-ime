@@ -26,6 +26,7 @@ chmod 644 "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 # 菜单栏图标复用输入法那套
 cp "$SRC/assets/menubar.png" "$APP/Contents/Resources/menubar.png" 2>/dev/null || true
+cp "$SRC/assets/menubar@2x.png" "$APP/Contents/Resources/menubar@2x.png" 2>/dev/null || true
 cp "$SRC/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || true
 cp "$ROOT/manager/res/about_w.jpg" "$APP/Contents/Resources/about_w.jpg" 2>/dev/null || true
 

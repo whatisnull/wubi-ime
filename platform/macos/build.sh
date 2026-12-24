@@ -32,9 +32,13 @@ printf 'IMK????' > "$BUNDLE/Contents/PkgInfo"
 
 # 词库随包分发；首次加载会生成 .cache 到用户目录，之后启动只要百来毫秒
 cp "data/wubi86.txt" "$BUNDLE/Contents/Resources/data/wubi86.txt"
+# 词库索引缓存是运行时生成的（本地跑过一次就会落在词库同目录），绝不能打进安装包：
+# 一是白胖一倍，二是用户那边会拿旧缓存顶着新词库。
+rm -f "$BUNDLE/Contents/Resources/data/"*.cache 2>/dev/null || true
 
 # 菜单栏 / 输入法列表图标（Info.plist 的 tsInputMethodIconFileKey 指向它）
 cp "$SRC/assets/menubar.png" "$BUNDLE/Contents/Resources/menubar.png"
+cp "$SRC/assets/menubar@2x.png" "$BUNDLE/Contents/Resources/menubar@2x.png"
 
 # 应用图标：Dock / 访达 / 系统设置里显示的就是它（Info.plist 的 CFBundleIconFile）
 cp "$SRC/assets/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
