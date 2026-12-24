@@ -5,6 +5,7 @@
 #include <Carbon/Carbon.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #define WUBI_BUNDLE_ID "com.whatisnull.inputmethod.WangWubi86"
 
@@ -24,11 +25,21 @@ int main(int argc, char **argv) {
     printf("TISRegisterInputSource -> %d\n", (int)st);
 
     // 只取我们自己的输入源（过滤条件限定 bundle id），逐个启用。
+    // 第二个参数必须是 true：false 表示「只要当前已启用的」，那正好是我们想要的
+    // 结果的补集，永远查不到自己（1.7.43 的日志里就是「自家输入源 0 个」）。
     const void *keys[] = { kTISPropertyBundleID };
     const void *vals[] = { CFSTR(WUBI_BUNDLE_ID) };
     CFDictionaryRef filter = CFDictionaryCreate(NULL, keys, vals, 1,
         &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-    CFArrayRef mine = TISCreateInputSourceList(filter, false);
+
+    // 刚注册完系统不一定立刻枚举得到，最多等 5 秒。
+    CFArrayRef mine = NULL;
+    for (int t = 0; t < 25; t++) {
+        mine = TISCreateInputSourceList(filter, true);
+        if (mine && CFArrayGetCount(mine) > 0) break;
+        if (mine) { CFRelease(mine); mine = NULL; }
+        usleep(200000);
+    }
     CFIndex n = mine ? CFArrayGetCount(mine) : 0;
     int enabled = 0;
     for (CFIndex i = 0; i < n; i++) {

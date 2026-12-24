@@ -21,9 +21,12 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp "$SET_SRC/Info.plist" "$APP/Contents/Info.plist"
+# Info.plist 必须可读：权限变成 600 时系统读不到，图标会退回占位图、输入法也可能加载不上
+chmod 644 "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 # 菜单栏图标复用输入法那套
 cp "$SRC/assets/menubar.png" "$APP/Contents/Resources/menubar.png" 2>/dev/null || true
+cp "$SRC/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || true
 
 clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     -Wno-unused-variable -Wno-unused-parameter -Wno-unused-function \

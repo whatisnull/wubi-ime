@@ -6,6 +6,8 @@
 	<string>zh-Hans</string>
 	<key>CFBundleExecutable</key>
 	<string>WangWubi86</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.whatisnull.inputmethod.WangWubi86</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -16,6 +18,9 @@
 	<string>王的五笔</string>
 	<key>CFBundlePackageType</key>
 	<string>IMK</string>
+	<!-- 输入法只在后台跑，不该出现在 Dock；没有这个键会被当普通程序启动，点了什么也没有 -->
+	<key>LSUIElement</key>
+	<true/>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleSupportedPlatforms</key>
@@ -23,7 +28,7 @@
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleShortVersionString</key>
-	<string>1.7.43</string>
+	<string>1.7.44</string>
 	<key>CFBundleVersion</key>
 	<string>1.7.42</string>
 	<key>LSMinimumSystemVersion</key>

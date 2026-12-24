@@ -186,3 +186,7 @@ fi
 echo ""
 echo "== 完成"
 ls -lh "$OUT"/*.pkg "$OUT"/*.dmg 2>/dev/null
+
+# 暂存目录必须打完就删：留在磁盘上会被 Spotlight 索引，安装器会把 App
+# 「重定位」到这个副本，而不是装到 /Applications（1.7.44 之前就踩过这个坑）
+rm -rf "$BUILD"

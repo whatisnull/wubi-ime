@@ -6,6 +6,8 @@
 	<string>zh-Hans</string>
 	<key>CFBundleExecutable</key>
 	<string>WangWubi86Settings</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.whatisnull.inputmethod.WangWubi86.settings</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -19,7 +21,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.7.43</string>
+	<string>1.7.44</string>
 	<key>CFBundleVersion</key>
 	<string>1.7.42</string>
 	<key>LSMinimumSystemVersion</key>

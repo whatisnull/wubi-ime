@@ -26,6 +26,8 @@ rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources/data"
 
 cp "$SRC/Info.plist" "$BUNDLE/Contents/Info.plist"
+# Info.plist 必须可读：权限变成 600 时系统读不到，图标会退回占位图、输入法也可能加载不上
+chmod 644 "$BUNDLE/Contents/Info.plist"
 printf 'IMK????' > "$BUNDLE/Contents/PkgInfo"
 
 # 词库随包分发；首次加载会生成 .cache 到用户目录，之后启动只要百来毫秒
@@ -33,6 +35,9 @@ cp "data/wubi86.txt" "$BUNDLE/Contents/Resources/data/wubi86.txt"
 
 # 菜单栏 / 输入法列表图标（Info.plist 的 tsInputMethodIconFileKey 指向它）
 cp "$SRC/assets/menubar.png" "$BUNDLE/Contents/Resources/menubar.png"
+
+# 应用图标：Dock / 访达 / 系统设置里显示的就是它（Info.plist 的 CFBundleIconFile）
+cp "$SRC/assets/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
 
 # 本地化：系统设置里显示的输入法名 / 模式名来自这里（缺了就显示 bundle id）
 mkdir -p "$BUNDLE/Contents/Resources/zh-Hans.lproj"

@@ -431,11 +431,27 @@ static BOOL isShiftVk(uint32_t vk) {
 
 // 光标矩形（屏幕坐标，左下原点）—— 候选窗据此贴到光标下方
 - (NSRect)caretRectForClient:(id)client {
-    if (client && [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
-        const NSRect r = [client firstRectForCharacterRange:NSMakeRange(0, 0) actualRange:NULL];
-        if (r.size.height > 0) return r;
+    if (!client) {
+        const NSPoint m = [NSEvent mouseLocation];
+        return NSMakeRect(m.x, m.y - 20, 2, 20);
     }
-    // 拿不到光标位置（部分应用不支持）：退回鼠标位置，保证候选窗可见
+    // 首选 IMK 的光标查询：直接给「当前插入点那一行」的屏幕矩形。
+    // 以前用 firstRectForCharacterRange:NSMakeRange(0,0) 是错的——那是文档第 0 个字符
+    // 的位置，很多应用返回空矩形或屏幕左下角，候选窗就贴到屏幕底边去了。
+    if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
+        NSRect lineRect = NSZeroRect;
+        [client attributesForCharacterIndex:0 lineHeightRectangle:&lineRect];
+        if (lineRect.size.height > 0.5) return lineRect;
+    }
+    // 退一步：用标记文本的真实 range 取矩形
+    if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+        NSRange probe = NSMakeRange(0, 0);
+        if ([client respondsToSelector:@selector(markedRange)]) probe = [client markedRange];
+        if (probe.location == NSNotFound) probe = NSMakeRange(0, 0);
+        const NSRect r = [client firstRectForCharacterRange:probe actualRange:NULL];
+        if (r.size.height > 0.5) return r;
+    }
+    // 最后退回鼠标位置，保证候选窗至少可见
     const NSPoint m = [NSEvent mouseLocation];
     return NSMakeRect(m.x, m.y - 20, 2, 20);
 }
