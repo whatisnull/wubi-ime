@@ -163,12 +163,13 @@ WangWubi86-<版本>-setup.exe --uninstall
 设置中心「软件更新 → 检查更新」，读取本仓库最新 Release 里固定名 `latest.txt` 的资产：
 
 ```
-1.7.38
-https://github.com/whatisnull/wubi-ime/releases/download/v1.7.38/WangWubi86-1.7.38-setup.exe
+1.7.41
+https://github.com/whatisnull/wubi-ime/releases/download/v1.7.41/WangWubi86-1.7.41-setup.exe
 ```
 
 - 第一行版本号，第二行安装包地址；地址用 `releases/latest/download/latest.txt` 这个永久链接，每版内容由流水线自动重写，客户端不用改。
-- 有新版本时会多出「下载并安装」按钮：下载到临时目录、校验文件头后直接拉起安装程序，走覆盖安装，**词库、自造词与外观设置都保留**。
+- 有新版本时会多出「下载并安装」按钮：下载在后台进行，界面不卡；下载完成后校验文件再拉起安装程序，走覆盖安装，**词库、自造词与外观设置都保留**。
+- 安装要替换正在使用的程序文件，所以启动安装程序后设置中心会自动关闭，装完从开始菜单重开即可。
 - 想用自建镜像或内网分发，改 `%APPDATA%\WubiIME\settings.ini`：
 
 ```ini
