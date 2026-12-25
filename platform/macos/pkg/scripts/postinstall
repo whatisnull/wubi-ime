@@ -30,6 +30,14 @@ fi
 UID_NUM="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null)"
 if [ -n "$UID_NUM" ]; then
     /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+    # 菜单栏那个「输入法」图标并不总随代理重启自动重建，表现是：输入法已装好、
+    # 系统设置里也有，但菜单栏光秃秃没有图标，用户没地方点。对 visible 做一次
+    # false -> true 的翻转可以强制重建，代价只有一次菜单栏瞬时消失。
+    /bin/launchctl asuser "$UID_NUM" /usr/bin/defaults write com.apple.TextInputMenu visible -bool false 2>/dev/null || true
+    /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+    /bin/sleep 1
+    /bin/launchctl asuser "$UID_NUM" /usr/bin/defaults write com.apple.TextInputMenu visible -bool true 2>/dev/null || true
+    /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
 fi
 
 # 让 LaunchServices 以真实安装位为准。若系统里还留着指向旧位置（打包暂存目录、
