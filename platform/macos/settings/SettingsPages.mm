@@ -602,6 +602,7 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     if ([a runModal] != NSAlertFirstButtonReturn) return;
 
     NSMutableString *sh = [NSMutableString stringWithString:@"#!/bin/sh\n"];
+    [sh appendString:@"/usr/bin/pkill -9 -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' 2>/dev/null\n"];
     [sh appendString:@"rm -rf '/Library/Input Methods/WangWubi86.app'\n"];
     [sh appendString:@"rm -rf '/Applications/王的五笔设置.app'\n"];
     [sh appendString:@"/usr/bin/killall imklaunchagent 2>/dev/null\n"];
