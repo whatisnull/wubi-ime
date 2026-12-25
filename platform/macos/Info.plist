@@ -17,9 +17,9 @@
 	<key>CFBundleName</key>
 	<string>王的五笔</string>
 	<key>CFBundlePackageType</key>
-	<string>APPL</string>
+	<string>IMK</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.7.53</string>
+	<string>1.7.54</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleSupportedPlatforms</key>
@@ -27,7 +27,7 @@
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1.7.53</string>
+	<string>1.7.54</string>
 	<key>ComponentInputModeDict</key>
 	<dict>
 		<key>tsInputModeListKey</key>
