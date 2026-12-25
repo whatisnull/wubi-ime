@@ -720,10 +720,10 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf)))
                 DeleteFileW((std::wstring(buf) + L"\\墨码五笔设置.lnk").c_str());
         }
-        // 最后一步：登记开机自启并立刻起引擎预热，让"装完第一次打字卡几秒"消失。
-        // 升级时旧版本的引擎还挂在内存里，先收掉再起新的，避免两个引擎同时读写词库。
-        killEngineProcesses();
-        purgeSupersededInstall(dir);
+        // 最后一步：登记开机自启并起引擎预热，让"装完第一次打字卡几秒"消失。
+        // 这里刻意不杀旧引擎、也不删旧目录的任何文件：旧壳还映射在已经打开的进程里，
+        // 它随时可能按旧路径把旧引擎拉起来；引擎按同名管道单实例，新引擎抢不到就自己退出、
+        // 由旧引擎继续服务（协议一致），等这些程序重开或重启后自然切到新版本。
         writeRunEntry(dir);
         startEngineForWarmUp(dir);
         return true;
