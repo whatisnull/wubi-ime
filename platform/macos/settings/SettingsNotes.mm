@@ -162,28 +162,35 @@ static NSView *NotePageHeader(NSString *title, NSString *sub, CGFloat width) {
 @implementation SXNotesPage
 
 - (instancetype)initWithWidth:(CGFloat)width {
-    if ((self = [super initWithWidth:width])) {
-        const CGFloat inner = width - 48;
-        NSView *h = NotePageHeader(@"版本说明", @"王的五笔更新记录", inner);
-        h.frame = NSMakeRect(24, 16, inner, 54);
-        [self addSubview:h];
-
-        SXStack *stack = [[SXStack alloc] initWithWidth:inner];
-        stack.pad = 20;
-        stack.card = YES;
-        stack.frame = NSMakeRect(24, 78, inner, 10);
-
-        NSArray<NSAttributedString *> *blocks = RenderNoteBlocks(W2NS(WUBI_VERSION_TEXT), inner - 40);
-        for (NSUInteger i = 0; i < blocks.count; i++)
-            [stack add:TextBlock(blocks[i], inner - 40) gap:(i == 0 ? 0 : 16)];
-        CGFloat h2 = [stack finish];
-        [self addSubview:stack];
-
-        NSRect f = self.frame;
-        f.size.height = h2 + 98;
-        self.frame = f;
-    }
+    if ((self = [super initWithWidth:width])) [self rebuild];
     return self;
+}
+
+- (void)refresh { [self rebuild]; }
+
+- (void)rebuild {
+    const CGFloat width = self.contentWidth;
+    const CGFloat inner = width - 48;
+    for (NSView *v in [self.subviews copy]) [v removeFromSuperview];
+
+    NSView *h = NotePageHeader(@"版本说明", @"王的五笔更新记录", inner);
+    h.frame = NSMakeRect(24, 16, inner, 54);
+    [self addSubview:h];
+
+    SXStack *stack = [[SXStack alloc] initWithWidth:inner];
+    stack.pad = 20;
+    stack.card = YES;
+    stack.frame = NSMakeRect(24, 78, inner, 10);
+
+    NSArray<NSAttributedString *> *blocks = RenderNoteBlocks(W2NS(WUBI_VERSION_TEXT), inner - 40);
+    for (NSUInteger i = 0; i < blocks.count; i++)
+        [stack add:TextBlock(blocks[i], inner - 40) gap:(i == 0 ? 0 : 16)];
+    CGFloat hh = [stack finish];
+    [self addSubview:stack];
+
+    NSRect f = self.frame;
+    f.size.height = hh + 98;
+    self.frame = f;
 }
 
 @end
@@ -248,26 +255,33 @@ static NSView *NotePageHeader(NSString *title, NSString *sub, CGFloat width) {
 @implementation SXAboutPage
 
 - (instancetype)initWithWidth:(CGFloat)width {
-    if ((self = [super initWithWidth:width])) {
-        const CGFloat inner = width - 48;
-        NSView *hv = NotePageHeader(@"个人说明", @"关于王的五笔", inner);
-        hv.frame = NSMakeRect(24, 16, inner, 54);
-        [self addSubview:hv];
-
-        SXStack *stack = [[SXStack alloc] initWithWidth:inner];
-        stack.pad = 20;
-        stack.card = YES;
-        stack.frame = NSMakeRect(24, 78, inner, 10);
-        [stack add:[[SXAuthorCard alloc] initWithWidth:inner - 40] gap:0];
-        [stack add:TextBlock(RenderNotes(W2NS(WUBI_ABOUT_TEXT_MAC), inner - 40, NO), inner - 40) gap:14];
-        CGFloat h = [stack finish];
-        [self addSubview:stack];
-
-        NSRect f = self.frame;
-        f.size.height = h + 98;
-        self.frame = f;
-    }
+    if ((self = [super initWithWidth:width])) [self rebuild];
     return self;
+}
+
+- (void)refresh { [self rebuild]; }
+
+- (void)rebuild {
+    const CGFloat width = self.contentWidth;
+    const CGFloat inner = width - 48;
+    for (NSView *v in [self.subviews copy]) [v removeFromSuperview];
+
+    NSView *hv = NotePageHeader(@"个人说明", @"关于王的五笔", inner);
+    hv.frame = NSMakeRect(24, 16, inner, 54);
+    [self addSubview:hv];
+
+    SXStack *stack = [[SXStack alloc] initWithWidth:inner];
+    stack.pad = 20;
+    stack.card = YES;
+    stack.frame = NSMakeRect(24, 78, inner, 10);
+    [stack add:[[SXAuthorCard alloc] initWithWidth:inner - 40] gap:0];
+    [stack add:TextBlock(RenderNotes(W2NS(WUBI_ABOUT_TEXT_MAC), inner - 40, NO), inner - 40) gap:14];
+    CGFloat h = [stack finish];
+    [self addSubview:stack];
+
+    NSRect f = self.frame;
+    f.size.height = h + 98;
+    self.frame = f;
 }
 
 @end

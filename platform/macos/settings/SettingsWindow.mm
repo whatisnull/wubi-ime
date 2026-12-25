@@ -36,8 +36,31 @@ static const CGFloat kSideW = 200;
     if ((self = [super init])) {
         _pages = [NSMutableArray array];
         [self buildWindow];
+        // 系统深浅色切换时要整体重画：主题色是固定 RGB（不是动态系统色），
+        // 不重画的话窗口、侧栏、候选窗预览都会停在旧配色上。
+        [[NSDistributedNotificationCenter defaultCenter]
+            addObserver:self
+               selector:@selector(systemAppearanceChanged:)
+                   name:@"AppleInterfaceThemeChangedNotification"
+                 object:nil];
     }
     return self;
+}
+
+- (void)systemAppearanceChanged:(NSNotification *)note {
+    // 该通知可能从非主线程发出，先回主线程再动界面
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSPoint keep = self.scroll.contentView.bounds.origin;
+        self.win.backgroundColor = [SXTheme bg];
+        self.win.contentView.wantsLayer = YES;
+        self.win.contentView.layer.backgroundColor = [SXTheme bg].CGColor;
+        [self.sidebar setNeedsDisplay:YES];
+        for (SXPage *p in self.pages) [p refresh];
+        [self selectPage:self.current];
+        // 重建会回到页顶，这里把用户原来盯的位置还回去
+        [self.scroll.contentView scrollToPoint:keep];
+        [self.scroll reflectScrolledClipView:self.scroll.contentView];
+    });
 }
 
 - (void)buildWindow {
