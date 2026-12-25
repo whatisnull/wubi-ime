@@ -149,6 +149,71 @@ static bool isInstalled() {
     if (dir.empty()) return false;
     return GetFileAttributesW((dir + L"\\WubiIME.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
 }
+
+// ---------- 版本化安装目录 ----------
+// Windows 不允许覆盖已被进程加载的 DLL。输入法壳（WubiIME.dll）几乎被每个用过输入法的
+// 程序映射着（explorer、浏览器、聊天工具……），所以"原地覆盖升级"只有刚开机、还没人
+// 打过字时才可能成功——这就是双击安装包在 0% 报"文件被占用"的根因，也是成熟输入法
+// 从不这么升级的原因。
+// 做法与搜狗、微软五笔一致：每个版本装进独立子目录，注册表改指向新目录，旧目录原地不动，
+// 被映射的旧文件随宿主进程退出自然释放。用户感受：双击安装包直接装好，不关程序、不重启；
+// 当前已开的窗口继续用旧版，重开程序即新版。
+static bool fileIsWritable(const std::wstring& path) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(h);
+    return true;
+}
+// ...\WubiIME\1.7.56 → ...\WubiIME（用于从旧版本目录回溯安装根目录）
+static std::wstring baseRootOf(const std::wstring& dir) {
+    size_t pos = dir.find_last_of(L"\\/");
+    if (pos == std::wstring::npos || pos <= 2 || pos + 1 >= dir.size()) return dir;
+    std::wstring leaf = dir.substr(pos + 1);
+    bool verLike = leaf[0] >= L'0' && leaf[0] <= L'9' && leaf.find(L'.') != std::wstring::npos;
+    return verLike ? dir.substr(0, pos) : dir;
+}
+static std::wstring versionedInstallDir(const std::wstring& root) {
+    std::wstring base = baseRootOf(root);   // 用户选到已版本化的目录时，回到它的安装根目录
+    while (base.size() > 3 && (base.back() == L'\\' || base.back() == L'/')) base.pop_back();
+    std::wstring stem = base + L"\\" + WUBI_VERSION;
+    for (int i = 1; i <= 64; ++i) {
+        std::wstring d = (i == 1) ? stem : stem + L"_" + std::to_wstring(i);
+        std::wstring dll = d + L"\\WubiIME.dll";
+        if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return d;  // 全新目录，不会被占用
+        if (fileIsWritable(dll)) return d;                                        // 同版本重装且旧文件没被占用
+    }
+    return stem;
+}
+static void copyFileIfMissing(const std::wstring& src, const std::wstring& dst) {
+    if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES) return;
+    if (GetFileAttributesW(src.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    CopyFileW(src.c_str(), dst.c_str(), TRUE);
+}
+// 换目录升级时把用户词库数据带过去：在线更新过的词库、字频调权、自造词都在 data 下，
+// 不迁移等于每次升级都把用户攒的东西清空。
+static bool migrateUserData(const std::wstring& oldDir, const std::wstring& newDir) {
+    if (oldDir.empty() || newDir.empty() || _wcsicmp(oldDir.c_str(), newDir.c_str()) == 0) return false;
+    if (GetFileAttributesW((oldDir + L"\\data").c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    CreateDirectoryW(newDir.c_str(), nullptr);
+    CreateDirectoryW((newDir + L"\\data").c_str(), nullptr);
+    WIN32_FIND_DATAW fd = {};
+    HANDLE h = FindFirstFileW((oldDir + L"\\data\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    bool dictReady = false;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        std::wstring src = oldDir + L"\\data\\" + fd.cFileName;
+        std::wstring dst = newDir + L"\\data\\" + fd.cFileName;
+        copyFileIfMissing(src, dst);
+        if (_wcsicmp(fd.cFileName, L"wubi86.txt") == 0 &&
+            GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES)
+            dictReady = true;   // 旧词库确实落到新目录了，旧目录那份才可以删
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return dictReady;
+}
+
 static std::wstring selfPath() {
     wchar_t buf[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, buf, MAX_PATH);
@@ -522,6 +587,13 @@ static void removeRunEntry() {
     }
 }
 
+// 旧词库没搬过来时不许删旧 data：宁可留个文件夹，也不能把用户攒的词库清空
+static bool g_keepOldData = false;
+
+static void removeDirRecursive(const std::wstring& dir, std::vector<std::wstring>& failed);
+static int killEngineProcesses();
+static void purgeSupersededInstall(const std::wstring& currentDir);
+
 static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err) {
     switch (step) {
     case 0: {
@@ -648,7 +720,10 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf)))
                 DeleteFileW((std::wstring(buf) + L"\\墨码五笔设置.lnk").c_str());
         }
-        // 最后一步：登记开机自启并立刻起引擎预热，让"装完第一次打字卡几秒"消失
+        // 最后一步：登记开机自启并立刻起引擎预热，让"装完第一次打字卡几秒"消失。
+        // 升级时旧版本的引擎还挂在内存里，先收掉再起新的，避免两个引擎同时读写词库。
+        killEngineProcesses();
+        purgeSupersededInstall(dir);
         writeRunEntry(dir);
         startEngineForWarmUp(dir);
         return true;
@@ -747,6 +822,55 @@ static void removeDirRecursive(const std::wstring& dir, std::vector<std::wstring
         failed.push_back(full);
     }
     RemoveDirectoryW(dir.c_str());
+}
+
+// 升级装到新目录后收拾旧东西：更早的版本目录、以及 1.7.55 及以前平铺在根目录的散落文件。
+// 被宿主进程映射着的旧 DLL 这一段删不掉，不报错留着，等下次宿主重开后的升级再收。
+// 只动安装根目录下已知的文件名与子目录，不碰用户自己的任何东西。
+static void purgeSupersededInstall(const std::wstring& currentDir) {
+    std::wstring root = baseRootOf(currentDir);
+    if (_wcsicmp(root.c_str(), currentDir.c_str()) == 0) return;
+    static const wchar_t* kLoose[] = {
+        L"WubiIME.dll", L"WubiIME_x86.dll", L"WubiEngine.exe",
+        L"王的五笔设置.exe", L"王的五笔安装程序.exe", L"logo.ico", L"engine.log",
+        L"WubiIME.dll.old", L"WubiIME_x86.dll.old", L"WubiEngine.exe.old",
+        L"王的五笔设置.exe.old", L"王的五笔安装程序.exe.old",
+    };
+    for (size_t i = 0; i < sizeof(kLoose) / sizeof(kLoose[0]); ++i) {
+        std::wstring p = root + L"\\" + kLoose[i];
+        if (GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+        SetFileAttributesW(p.c_str(), FILE_ATTRIBUTE_NORMAL);
+        if (!DeleteFileW(p.c_str())) relocateToTemp(p);
+    }
+    std::vector<std::wstring> subs;
+    WIN32_FIND_DATAW fd = {};
+    HANDLE h = FindFirstFileW((root + L"\\*").c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+            if (fd.cFileName[0] == L'.') continue;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+            std::wstring full = root + L"\\" + fd.cFileName;
+            if (_wcsicmp(full.c_str(), currentDir.c_str()) == 0) continue;
+            if (_wcsicmp(fd.cFileName, L"data") == 0) continue;   // 旧布局词库：迁移完再删
+            subs.push_back(full);
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    for (size_t i = 0; i < subs.size(); ++i) {
+        std::vector<std::wstring> failed;
+        removeDirRecursive(subs[i], failed);
+    }
+    // 旧布局的词库目录：确认新目录已经把词库接过去了才删，否则宁可留着（用户攒的词库不能丢）
+    std::wstring oldData = root + L"\\data";
+    std::wstring migrated = currentDir + L"\\data\\wubi86.txt";
+    WIN32_FILE_ATTRIBUTE_DATA fad = {};
+    bool dictReady = GetFileAttributesExW(migrated.c_str(), GetFileExInfoStandard, &fad) &&
+                     fad.nFileSizeHigh == 0 && fad.nFileSizeLow >= 200u * 1024u;
+    if (dictReady && !g_keepOldData && GetFileAttributesW(oldData.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        std::vector<std::wstring> failed;
+        removeDirRecursive(oldData, failed);
+    }
 }
 
 // 正在运行的安装程序删不掉自己，所以复制一份到 TEMP，由副本在本进程退出后收尾。
@@ -881,6 +1005,22 @@ static bool doUninstall(const std::wstring& dirOverride = L"") {
         // 第三方程序还占着的文件由副本排队到重启删除。
         scheduleSelfPurge(dir);
     }
+    // 版本化安装后，安装根目录下还留着别的版本子目录和旧布局散落的文件，一起收干净，
+    // 否则卸载完 %LOCALAPPDATA%\WubiIME 里会剩一堆旧版本文件夹。
+    {
+        std::wstring root = baseRootOf(dir);
+        if (_wcsicmp(root.c_str(), dir.c_str()) != 0) {
+            purgeSupersededInstall(dir);
+            killEngineProcesses();
+            std::vector<std::wstring> rootFailed;
+            removeDirRecursive(root, rootFailed);
+            if (!rootFailed.empty()) {
+                std::vector<std::wstring> retry2;
+                removeDirRecursive(root, retry2);
+                for (size_t i = 0; i < retry2.size(); ++i) failed.push_back(retry2[i]);
+            }
+        }
+    }
     if (!machineClean) {
         // 让调用方把失败明确报出来，不再"看着卸载成功、实际系统里还注册着"
         OutputDebugStringW((L"[uninstall] " + machineErr + L"\n").c_str());
@@ -924,6 +1064,7 @@ static POINT  g_dragCursor{}, g_dragWin{};
 static bool   g_tracking = false;
 static int    g_agree = 0;            // 0 未选 1 同意 -1 不同意
 static std::wstring g_dir;
+static std::wstring g_target;         // 本次实际写入的版本目录（g_dir 只是用户看到的根目录）
 static bool   g_wasInstalled = false;
 static int    g_step = 0;             // 已完成的安装步骤数（0..5）
 static bool   g_installing = false;
@@ -1497,6 +1638,12 @@ static void render() {
 
 // ---------- 交互 ----------
 static void startInstall() {
+    // 每个版本落到独立子目录：不去覆盖正被各程序加载的旧 DLL，所以整个升级过程
+    // 不需要关闭任何程序、也不需要重启电脑（搜狗、微软五笔都是这么升级的）。
+    std::wstring prev = detectInstallDir();
+    if (prev.empty()) prev = g_dir;
+    g_target = versionedInstallDir(g_dir);
+    g_keepOldData = !migrateUserData(prev, g_target);   // 在线更新的词库、调权、自造词跟着搬过去
     g_page = 2;
     g_step = 0;
     g_failed = false;
@@ -1508,9 +1655,9 @@ static void startInstall() {
 static void finishAndClose() {
     HWND h = g_hwnd;
     if (g_page == 3 && g_runAfter) {
-        std::wstring mgr = g_dir + L"\\王的五笔设置.exe";
+        std::wstring mgr = g_target + L"\\王的五笔设置.exe";
         if (GetFileAttributesW(mgr.c_str()) != INVALID_FILE_ATTRIBUTES) {
-            ShellExecuteW(h, L"open", mgr.c_str(), nullptr, g_dir.c_str(), SW_SHOWNORMAL);
+            ShellExecuteW(h, L"open", mgr.c_str(), nullptr, g_target.c_str(), SW_SHOWNORMAL);
         }
     }
     DestroyWindow(h);
@@ -1723,7 +1870,7 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == 1 && g_page == 2 && !g_failed) {
             if (g_step < 6) {
                 std::wstring err;
-                if (!runInstallStep(g_dir, g_step, err)) {
+                if (!runInstallStep(g_target, g_step, err)) {
                     g_failed = true;
                     g_err = err;
                     g_installing = false;
@@ -1823,7 +1970,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
         return (regMachine ? doMachineRegister(dir) : doMachineUnregister(dir)) ? 0 : 1;
     }
     if (silentInstall) {
-        std::wstring dir = cmdDir.empty() ? defaultInstallDir() : cmdDir;
+        std::wstring root = cmdDir.empty() ? defaultInstallDir() : cmdDir;
+        std::wstring prev = detectInstallDir();
+        if (prev.empty()) prev = root;
+        std::wstring dir = versionedInstallDir(root);
+        g_keepOldData = !migrateUserData(prev, dir);
         return doSilentInstall(dir) ? 0 : 1;
     }
     if (silentUninstall) return doUninstall(cmdDir) ? 0 : 1;
@@ -1855,9 +2006,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nShow) {
 
     std::wstring existing = detectInstallDir();
     g_wasInstalled = isInstalled();
-    // 提权重开时带 --dir= 指定目标，否则沿用已装位置，最后才落到默认目录
+    // 提权重开时带 --dir= 指定目标，否则沿用已装位置所在的根目录，最后才落到默认目录。
+    // 这里只是界面显示的根目录，实际写入的是它下面的版本子目录（g_target，startInstall 里定），
+    // 所以升级永远不会去覆盖正在被程序加载的旧文件。
     g_dir = !cmdDir.empty() ? cmdDir
-                            : ((!existing.empty() && g_wasInstalled) ? existing : defaultInstallDir());
+                            : ((!existing.empty() && g_wasInstalled) ? baseRootOf(existing) : defaultInstallDir());
     if (skipWelcome) {
         // 由「需要管理员权限」提示跳转过来：协议已由用户在原窗口确认，直接进目录页
         g_agree = 1;

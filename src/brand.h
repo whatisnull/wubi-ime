@@ -5,7 +5,7 @@
 static const wchar_t* const WUBI_BRAND          = L"王的五笔";
 static const wchar_t* const WUBI_BRAND_TAGLINE  = L"五笔86 · 原生 TSF 输入法";
 static const wchar_t* const WUBI_BRAND_EN       = L"WANG'S WUBI 86";
-static const wchar_t* const WUBI_VERSION_STR = L"1.7.55";
+static const wchar_t* const WUBI_VERSION_STR = L"1.7.56";
 
 // 在线更新信息地址（纯文本两行：第 1 行版本号，第 2 行安装包下载地址）。
 // 指向本仓库最新 Release 里固定名为 latest.txt 的资产，地址本身永久不变；
@@ -42,6 +42,7 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.56|2026-12-25|升级不再需要重启\n## 修复\n- 修复升级安装时提示「文件被占用」导致安装失败的问题\n\n"
     L"# 1.7.55|2026-12-25|更新记录改为简洁写法\n## 变更\n- 版本说明与更新日志改为一条一句话\n\n"
     L"# 1.7.54|2026-12-25|修复切换后无法打字\n## 修复\n- 修复切换输入法后无法打字的问题\n\n"
     L"# 1.7.53|2026-12-25|跟随系统深浅色\n## 修复\n- 修复系统切换深浅色后界面不跟随的问题\n\n"
