@@ -141,31 +141,46 @@ static NSTextField *TextBlock(NSAttributedString *attr, CGFloat width) {
 
 #pragma mark - 版本说明
 
+// 页面标题（与 Windows 版 drawHeader 同版式：19pt 粗体 + 11.2pt 灰副标题）
+static NSView *NotePageHeader(NSString *title, NSString *sub, CGFloat width) {
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, 54)];
+    NSTextField *t = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 26, width, 26)];
+    t.stringValue = title ?: @"";
+    t.font = [SXTheme font:19 bold:YES];
+    t.textColor = [SXTheme text];
+    t.bezeled = NO; t.drawsBackground = NO; t.editable = NO; t.selectable = NO;
+    [v addSubview:t];
+    NSTextField *s = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 2, width, 18)];
+    s.stringValue = sub ?: @"";
+    s.font = [SXTheme font:11.2 bold:NO];
+    s.textColor = [SXTheme textMuted];
+    s.bezeled = NO; s.drawsBackground = NO; s.editable = NO; s.selectable = NO;
+    [v addSubview:s];
+    return v;
+}
+
 @implementation SXNotesPage
 
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
+        NSView *h = NotePageHeader(@"版本说明", @"王的五笔更新记录", inner);
+        h.frame = NSMakeRect(24, 16, inner, 54);
+        [self addSubview:h];
+
         SXStack *stack = [[SXStack alloc] initWithWidth:inner];
         stack.pad = 20;
         stack.card = YES;
-        stack.frame = NSMakeRect(24, 24, inner, 10);
+        stack.frame = NSMakeRect(24, 78, inner, 10);
 
-        [stack add:TextBlock([[NSAttributedString alloc] initWithString:@"版本说明"
-            attributes:@{ NSFontAttributeName: [SXTheme font:15 bold:YES],
-                          NSForegroundColorAttributeName: [SXTheme text] }], inner - 40) gap:2];
-        [stack add:TextBlock([[NSAttributedString alloc] initWithString:
-            [NSString stringWithFormat:@"王的五笔 · 五笔86 输入法　当前版本 v%@", SXVersionShort()]
-            attributes:@{ NSFontAttributeName: [SXTheme font:11.5 bold:NO],
-                          NSForegroundColorAttributeName: [SXTheme textMuted] }], inner - 40) gap:4];
         NSArray<NSAttributedString *> *blocks = RenderNoteBlocks(W2NS(WUBI_VERSION_TEXT), inner - 40);
         for (NSUInteger i = 0; i < blocks.count; i++)
-            [stack add:TextBlock(blocks[i], inner - 40) gap:(i == 0 ? 10 : 16)];
-        CGFloat h = [stack finish];
+            [stack add:TextBlock(blocks[i], inner - 40) gap:(i == 0 ? 0 : 16)];
+        CGFloat h2 = [stack finish];
         [self addSubview:stack];
 
         NSRect f = self.frame;
-        f.size.height = h + 40;
+        f.size.height = h2 + 98;
         self.frame = f;
     }
     return self;
@@ -235,20 +250,21 @@ static NSTextField *TextBlock(NSAttributedString *attr, CGFloat width) {
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
+        NSView *hv = NotePageHeader(@"个人说明", @"关于王的五笔", inner);
+        hv.frame = NSMakeRect(24, 16, inner, 54);
+        [self addSubview:hv];
+
         SXStack *stack = [[SXStack alloc] initWithWidth:inner];
         stack.pad = 20;
         stack.card = YES;
-        stack.frame = NSMakeRect(24, 24, inner, 10);
-        [stack add:TextBlock([[NSAttributedString alloc] initWithString:@"个人说明"
-            attributes:@{ NSFontAttributeName: [SXTheme font:15 bold:YES],
-                          NSForegroundColorAttributeName: [SXTheme text] }], inner - 40) gap:2];
-        [stack add:[[SXAuthorCard alloc] initWithWidth:inner - 40] gap:10];
-        [stack add:TextBlock(RenderNotes(W2NS(WUBI_ABOUT_TEXT_MAC), inner - 40, NO), inner - 40) gap:10];
+        stack.frame = NSMakeRect(24, 78, inner, 10);
+        [stack add:[[SXAuthorCard alloc] initWithWidth:inner - 40] gap:0];
+        [stack add:TextBlock(RenderNotes(W2NS(WUBI_ABOUT_TEXT_MAC), inner - 40, NO), inner - 40) gap:14];
         CGFloat h = [stack finish];
         [self addSubview:stack];
 
         NSRect f = self.frame;
-        f.size.height = h + 40;
+        f.size.height = h + 98;
         self.frame = f;
     }
     return self;

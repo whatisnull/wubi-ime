@@ -154,7 +154,8 @@ static NSTextField *WrapLabel(NSString *text, CGFloat size, NSColor *color, CGFl
     if (!self.card) return;
     NSBezierPath *p = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds, 0.5, 0.5)
                                                     xRadius:self.radius yRadius:self.radius];
-    [[SXTheme card] setFill];
+    NSColor *fillC = self.soft ? [SXTheme cardSoft] : [SXTheme card];
+    [fillC setFill];
     [p fill];
     [[SXTheme border] setStroke];
     p.lineWidth = 1;
@@ -282,6 +283,56 @@ static NSTextField *TitleLabel(NSString *t, CGFloat size) {
     return Label(t, size, YES, [SXTheme text]);
 }
 
+// 页面标题：与 Windows 版 drawHeader 同版式（19pt 粗体标题 + 11.2pt 灰副标题）
+static NSView *PageHeader(NSString *title, NSString *sub, CGFloat width) {
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, 54)];
+    NSTextField *t = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 26, width, 26)];
+    t.stringValue = title ?: @"";
+    t.font = [SXTheme font:19 bold:YES];
+    t.textColor = [SXTheme text];
+    t.bezeled = NO; t.drawsBackground = NO; t.editable = NO; t.selectable = NO;
+    [v addSubview:t];
+    NSTextField *s = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 2, width, 18)];
+    s.stringValue = sub ?: @"";
+    s.font = [SXTheme font:11.2 bold:NO];
+    s.textColor = [SXTheme textMuted];
+    s.bezeled = NO; s.drawsBackground = NO; s.editable = NO; s.selectable = NO;
+    [v addSubview:s];
+    return v;
+}
+
+// 数字圆点行：与 Windows 版三步/如何升级同款（浅蓝圆 + 序号 + 正文）
+static NSView *StepRow(NSString *text, int index, CGFloat width) {
+    NSTextField *body = WrapLabel(text, 11.5, [SXTheme textSub], width - 32);
+    const CGFloat h = MAX(24, body.frame.size.height);
+    NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, h)];
+    NSTextField *badge = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 22, 22)];
+    badge.stringValue = [NSString stringWithFormat:@"%d", index + 1];
+    badge.font = [SXTheme font:11 bold:YES];
+    badge.textColor = [SXTheme accent];
+    badge.alignment = NSTextAlignmentCenter;
+    badge.bezeled = NO; badge.drawsBackground = NO; badge.editable = NO; badge.selectable = NO;
+    badge.wantsLayer = YES;
+    badge.layer.cornerRadius = 11;
+    badge.layer.backgroundColor = [SXTheme accentSoft].CGColor;
+    [row addSubview:badge];
+    NSRect bf = body.frame;
+    bf.origin = NSMakePoint(30, 0);
+    body.frame = bf;
+    [row addSubview:body];
+    return row;
+}
+
+// 数字加千分位（与 Windows 版 formatInt 同款：207,537）
+static NSString *SXGroupInt(long long v) {
+    NSNumberFormatter *f = [[NSNumberFormatter alloc] init];
+    f.numberStyle = NSNumberFormatterDecimalStyle;
+    f.usesGroupingSeparator = YES;
+    f.groupingSeparator = @",";
+    f.groupingSize = 3;
+    return [f stringFromNumber:@(v)] ?: [NSString stringWithFormat:@"%lld", v];
+}
+
 // 路径这类长串：单行、中间省略，能同时看到开头与结尾
 static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     NSTextField *l = [NSTextField labelWithString:s ?: @""];
@@ -302,10 +353,13 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
+        NSView *h = PageHeader(@"概览", @"王的五笔 · 五笔86 · 原生 macOS 输入法", inner);
+        h.frame = NSMakeRect(24, 16, inner, 54);
+        [self addSubview:h];
         _outer = [[SXStack alloc] initWithWidth:inner];
         _outer.pad = 0;
         _outer.card = NO;
-        _outer.frame = NSMakeRect(24, 20, inner, 10);
+        _outer.frame = NSMakeRect(24, 78, inner, 10);
         [self addSubview:_outer];
         [self rebuild];
     }
@@ -321,111 +375,198 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
 
     NSString *ver = SXInstalledIMVersion();
     NSString *imPath = SXInputMethodPath();
-
-    // 一、状态（右上角状态徽标与 Windows 版一致）
     const BOOL reg = SXIMRegisteredInInputSources();
+    const BOOL installed = (ver != nil);
+
+    // 一、状态卡：与 Windows 版同版式（状态点 + 已安装 + 版本行 + 安装位置，右上状态胶囊）
     SXStack *c1 = [[SXStack alloc] initWithWidth:inner];
     c1.pad = 18;
+    c1.soft = YES;
     c1.card = YES;
-    NSString *badgeText = ver ? (reg ? @"已在输入法列表" : @"未加入输入法列表") : @"未安装";
-    NSColor *badgeColor = ver ? (reg ? [SXTheme success] : [SXTheme warn]) : [SXTheme textMuted];
-    // 标题与状态徽标同处一行：徽标贴右边（与 Windows 版同位）
-    NSView *head = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 26)];
-    NSTextField *titleL = TitleLabel(SXBrandCN, 19);
-    titleL.frame = NSMakeRect(0, 0, MIN(cw, 240), 26);
-    [head addSubview:titleL];
-    NSTextField *badge = BadgeLabel(badgeText, badgeColor);
-    NSRect bf = badge.frame;
-    bf.origin = NSMakePoint(MAX(0, cw - bf.size.width), 2);
-    badge.frame = bf;
-    [head addSubview:badge];
-    [c1 add:head gap:0];
-    [c1 add:Label([NSString stringWithFormat:@"五笔86 · 原生 macOS 输入法 · 本程序 v%@", SXVersionShort()],
-                  11.5, NO, [SXTheme textMuted]) gap:3];
-    if (ver) {
-        [c1 add:WrapLabel([NSString stringWithFormat:@"输入法已安装 · v%@", ver],
-                          12.5, [SXTheme textSub], cw) gap:16];
-        if (imPath) [c1 add:PathLabel(imPath, cw, 10.5) gap:4];
-    } else {
-        [c1 add:WrapLabel(@"还没有安装输入法本体。运行 pkg/dmg 安装包后回到这里即可看到状态。",
-                          12.5, [SXTheme warn], cw) gap:16];
+    {
+        NSView *head = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 26)];
+        NSView *dot = [[NSView alloc] initWithFrame:NSMakeRect(0, 8, 10, 10)];
+        dot.wantsLayer = YES;
+        dot.layer.cornerRadius = 5;
+        dot.layer.backgroundColor = (installed ? [SXTheme success] : [SXTheme warn]).CGColor;
+        [head addSubview:dot];
+        NSTextField *t = Label(installed ? @"已安装" : @"未安装", 15, YES, [SXTheme text]);
+        t.frame = NSMakeRect(18, 0, 200, 26);
+        [head addSubview:t];
+        NSString *badgeText = !installed ? @"待安装" : (reg ? @"已在输入法列表" : @"未在输入法列表");
+        NSColor *badgeColor = (installed && reg) ? [SXTheme success]
+                              : (installed ? [SXTheme warn] : [SXTheme textMuted]);
+        NSTextField *badge = BadgeLabel(badgeText, badgeColor);
+        NSRect bf = badge.frame;
+        bf.origin = NSMakePoint(MAX(0, cw - bf.size.width), 2);
+        badge.frame = bf;
+        [head addSubview:badge];
+        [c1 add:head gap:0];
     }
-
-    SXButton *b1 = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 104, 32)];
-    b1.title = @"输入法设置";
-    b1.target = self;
-    b1.action = @selector(openKeyboardSettings:);
-    SXButton *b2 = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 100, 32)];
-    b2.primary = NO;
-    b2.title = @"词库文件夹";
-    b2.target = self;
-    b2.action = @selector(openDictFolder:);
-    SXButton *b3 = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 88, 32)];
-    b3.primary = NO;
-    b3.title = @"安装位置";
-    b3.target = self;
-    b3.action = @selector(revealInstall:);
-    SXButton *b4 = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 76, 32)];
-    b4.primary = NO;
-    b4.title = @"卸载";
-    b4.target = self;
-    b4.action = @selector(uninstallIM:);
-    [c1 addRow:@[b1, b2, b3, b4] gap:18 spacing:8];
+    NSString *verLine;
+    if (installed) {
+        if (ver && ![ver isEqualToString:SXVersionShort()])
+            verLine = [NSString stringWithFormat:@"已装 v%@ · 本程序 v%@", ver, SXVersionShort()];
+        else
+            verLine = [NSString stringWithFormat:@"已装 v%@", ver ?: SXVersionShort()];
+    } else {
+        verLine = [NSString stringWithFormat:@"本程序 v%@", SXVersionShort()];
+    }
+    [c1 add:Label(verLine, 11.5, NO, [SXTheme textMuted]) gap:4];
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 18)];
+        NSTextField *k = Label(@"安装位置", 10.5, NO, [SXTheme textMuted]);
+        k.frame = NSMakeRect(0, 0, 58, 18);
+        [row addSubview:k];
+        NSTextField *v = PathLabel(installed ? (imPath ?: @"/Library/Input Methods") : @"未安装",
+                                   cw - 62, 10.6);
+        v.frame = NSMakeRect(62, 0, cw - 62, 18);
+        [row addSubview:v];
+        [c1 add:row gap:6];
+    }
     [c1 finish];
     [_outer add:c1 gap:0];
 
-    // 二、三步开始使用
+    // 操作按钮：与 Windows 版同五个，排在状态卡下方一行（次要按钮走描边样式）
+    {
+        SXButton *bEnable = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 120, 30)];
+        bEnable.compact = YES;
+        bEnable.primary = (installed && !reg);
+        bEnable.title = reg ? @"已在输入法列表" : @"添加到输入法列表";
+        bEnable.target = self;
+        bEnable.action = @selector(enableInInputList:);
+        SXButton *bSys = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 90, 30)];
+        bSys.compact = YES;
+        bSys.primary = NO;
+        bSys.title = @"输入法设置";
+        bSys.target = self;
+        bSys.action = @selector(openKeyboardSettings:);
+        SXButton *bRe = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 80, 30)];
+        bRe.compact = YES;
+        bRe.primary = NO;
+        bRe.title = installed ? @"重新安装" : @"安装输入法";
+        bRe.target = self;
+        bRe.action = @selector(reinstallIM:);
+        SXButton *bData = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 80, 30)];
+        bData.compact = YES;
+        bData.primary = NO;
+        bData.title = @"数据目录";
+        bData.target = self;
+        bData.action = @selector(openDataDir:);
+        SXButton *bUn = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 58, 30)];
+        bUn.compact = YES;
+        bUn.primary = NO;
+        bUn.title = @"卸载";
+        bUn.target = self;
+        bUn.action = @selector(uninstallIM:);
+        [_outer addRow:@[bEnable, bSys, bRe, bData, bUn] gap:14 spacing:8];
+    }
+
+    // 二、三步开始使用（数字圆点，与 Windows 版同款）
     SXStack *c2 = [[SXStack alloc] initWithWidth:inner];
     c2.pad = 18;
     c2.card = YES;
-    [c2 add:Label(@"三步开始使用", 13, YES, [SXTheme text]) gap:0];
-    [c2 add:WrapLabel(@"1. 打开「系统设置 → 键盘 → 输入法」，点「+」添加「王的五笔」", 12, [SXTheme textSub], cw) gap:12];
-    [c2 add:WrapLabel(@"2. 用 Control + 空格（或输入法菜单）切换到五笔", 12, [SXTheme textSub], cw) gap:7];
-    [c2 add:WrapLabel(@"3. 直接按五笔86 编码打字，空格上屏，数字键选词", 12, [SXTheme textSub], cw) gap:7];
+    [c2 add:Label(@"三步开始使用", 13.5, YES, [SXTheme text]) gap:0];
+    NSString *s1 = reg
+        ? @"点菜单栏输入法图标（或按 Control + 空格），选择「王的五笔」即可打字"
+        : @"点上方「添加到输入法列表」，再按 Control + 空格选择「王的五笔」";
+    NSArray *steps = @[s1,
+                       @"在任意输入框输入 khlg，候选窗出现「1 中国」；空格 / 数字选词上屏",
+                       @"常用词会自动前移；候选字号与配色可在「外观设置」里即时调整"];
+    for (int i = 0; i < 3; i++) {
+        [c2 add:StepRow(steps[(NSUInteger)i], i, cw) gap:(i == 0 ? 12 : 8)];
+    }
     [c2 finish];
     [_outer add:c2 gap:16];
 
-    // 三、当前词库
-    SXStack *c3 = [[SXStack alloc] initWithWidth:inner];
-    c3.pad = 18;
-    c3.card = YES;
-    [c3 add:Label(@"当前词库", 13, YES, [SXTheme text]) gap:0];
-    NSString *dp = SXDictPathForSettings();
-    long long bytes = 0;
-    NSInteger n = SXDictEntryCount(dp, &bytes);
-    if (n > 0) {
-        [c3 add:Label([NSString stringWithFormat:@"%ld 条 · %@", (long)n, SizeText(bytes)],
-                      12, NO, [SXTheme textSub]) gap:8];
-        NSDictionary *at = [[NSFileManager defaultManager] attributesOfItemAtPath:dp error:nil];
-        NSDate *md = at[NSFileModificationDate];
-        if (md) {
-            NSDateFormatter *df = [[NSDateFormatter alloc] init];
-            df.dateFormat = @"yyyy-MM-dd HH:mm";
-            [c3 add:Label([NSString stringWithFormat:@"更新于 %@", [df stringFromDate:md]],
-                          11, NO, [SXTheme textMuted]) gap:4];
+    // 三、底部两张信息卡并排（当前词库 / 本地数据，与 Windows 版同排布）
+    {
+        const CGFloat halfW = (inner - 16) / 2.0;
+        SXStack *k1 = [[SXStack alloc] initWithWidth:halfW];
+        k1.pad = 16;
+        k1.soft = YES;
+        k1.card = YES;
+        [k1 add:Label(@"当前词库", 11.5, YES, [SXTheme text]) gap:0];
+        NSString *dp = SXDictPathForSettings();
+        long long bytes = 0;
+        NSInteger n = SXDictEntryCount(dp, &bytes);
+        if (n > 0) {
+            [k1 add:Label([NSString stringWithFormat:@"%@ 条 · %@", SXGroupInt(n), SizeText(bytes)],
+                          15, YES, [SXTheme accent]) gap:6];
+            NSDictionary *at = [[NSFileManager defaultManager] attributesOfItemAtPath:dp error:nil];
+            NSDate *md = at[NSFileModificationDate];
+            if (md) {
+                NSDateFormatter *df = [[NSDateFormatter alloc] init];
+                df.dateFormat = @"yyyy-MM-dd HH:mm";
+                [k1 add:Label([NSString stringWithFormat:@"更新于 %@", [df stringFromDate:md]],
+                              10.2, NO, [SXTheme textMuted]) gap:4];
+            }
+        } else {
+            [k1 add:WrapLabel(@"尚未安装或词库缺失", 12, [SXTheme warn], halfW - 32) gap:6];
         }
-        [c3 add:PathLabel(dp, cw, 10.5) gap:4];
-    } else {
-        [c3 add:WrapLabel(@"没有找到词库文件。", 12, [SXTheme warn], cw) gap:8];
-    }
-    [c3 finish];
-    [_outer add:c3 gap:16];
+        [k1 finish];
 
-    // 四、本地数据（与 Windows 版同位置同内容）
-    SXStack *c4 = [[SXStack alloc] initWithWidth:inner];
-    c4.pad = 18;
-    c4.card = YES;
-    [c4 add:Label(@"本地数据", 13, YES, [SXTheme text]) gap:0];
-    [c4 add:WrapLabel(@"点选调权、自造词自动保存；外观与配色仅保存在本机，不会上传。",
-                      11.5, [SXTheme textSub], cw) gap:8];
-    [c4 add:PathLabel(W2NSs(wubiUserDir()), cw, 10.5) gap:4];
-    [c4 finish];
-    [_outer add:c4 gap:16];
+        SXStack *k2 = [[SXStack alloc] initWithWidth:halfW];
+        k2.pad = 16;
+        k2.soft = YES;
+        k2.card = YES;
+        [k2 add:Label(@"本地数据", 11.5, YES, [SXTheme text]) gap:0];
+        [k2 add:WrapLabel(@"点选调权、自造新词自动保存", 11, [SXTheme textMuted], halfW - 32) gap:5];
+        [k2 add:WrapLabel(@"外观与配色仅保存在本机", 11, [SXTheme textMuted], halfW - 32) gap:3];
+        [k2 add:PathLabel(W2NSs(wubiUserDir()), halfW - 32, 9.8) gap:5];
+        [k2 finish];
+
+        const CGFloat hh = MAX(k1.frame.size.height, k2.frame.size.height);
+        NSRect f1 = k1.frame; f1.size.height = hh; k1.frame = f1;
+        NSRect f2 = k2.frame; f2.size.height = hh; k2.frame = f2;
+        [_outer addRow:@[k1, k2] gap:16 spacing:16];
+    }
 
     [_outer relayout];
     NSRect f = self.frame;
     f.size.height = NSMaxY(_outer.frame) + 20;
     self.frame = f;
+}
+
+// 添加到输入法列表：跑包内的登记工具（只写自家条目），跑完刷新
+- (void)enableInInputList:(id)sender {
+    if (SXIMRegisteredInInputSources()) {
+        [self openKeyboardSettings:sender];
+        return;
+    }
+    NSString *tool = [[NSBundle mainBundle] pathForResource:@"wubi-register" ofType:nil];
+    if (tool == nil) {
+        tool = [SXInputMethodPath() stringByAppendingPathComponent:@"Contents/MacOS/wubi-register"];
+    }
+    if (tool && [[NSFileManager defaultManager] isExecutableFileAtPath:tool]) {
+        NSTask *t = [[NSTask alloc] init];
+        t.launchPath = tool;
+        @try { [t launch]; [t waitUntilExit]; } @catch (NSException *e) {}
+    }
+    [self rebuild];
+}
+
+// 重新安装：把桌面上的安装包交给系统安装器
+- (void)reinstallIM:(id)sender {
+    NSString *desk = [NSHomeDirectory() stringByAppendingPathComponent:@"Desktop"];
+    NSArray *names = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:desk error:nil];
+    NSString *pkg = nil;
+    for (NSString *n in [names sortedArrayUsingSelector:@selector(compare:)]) {
+        if ([n hasPrefix:@"WangWubi86-"] && [n hasSuffix:@".pkg"]) pkg = n;   // 取最后一个（版本最高）
+    }
+    if (pkg) {
+        [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:
+            [desk stringByAppendingPathComponent:pkg]]];
+        return;
+    }
+    NSAlert *a = [[NSAlert alloc] init];
+    a.messageText = @"没有找到安装包";
+    a.informativeText = @"请把 WangWubi86-版本号.pkg 放到桌面，再点这个按钮；或直接双击 pkg 安装。";
+    [a runModal];
+}
+
+- (void)openDataDir:(id)sender {
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:W2NSs(wubiUserDir())]];
 }
 
 - (void)openKeyboardSettings:(id)sender {
@@ -494,6 +635,98 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
 
 #pragma mark - 外观设置
 
+#pragma mark - 外观页：候选窗实时预览（与 Windows 版 drawMiniCandidate 同款视觉）
+
+static NSColor *SXC(NSInteger r, NSInteger g, NSInteger b) {
+    return [NSColor colorWithCalibratedRed:r / 255.0 green:g / 255.0 blue:b / 255.0 alpha:1.0];
+}
+
+@interface SXPreviewCandidate : NSView
+@property (nonatomic) double scale;   // 1.0 / 1.15 / 1.30
+@property (nonatomic) int theme;      // 0 跟随系统 1 浅色 2 深色
+@end
+
+@implementation SXPreviewCandidate
+
+- (BOOL)isFlipped { return YES; }
+
+- (void)drawRect:(NSRect)dirty {
+    const BOOL dark = (self.theme == 2) || (self.theme == 0 && [SXTheme dark]);
+    const double s = (self.scale > 0.5 ? self.scale : 1.0);
+
+    // 预览底：与 Windows 版同色（深 30,41,59 / 浅 241,245,249）
+    NSRect b = NSInsetRect(self.bounds, 0.5, 0.5);
+    NSBezierPath *area = [NSBezierPath bezierPathWithRoundedRect:b xRadius:14 yRadius:14];
+    [(dark ? SXC(30, 41, 59) : SXC(241, 245, 249)) setFill];
+    [area fill];
+    [(dark ? SXC(51, 65, 85) : SXC(226, 232, 240)) setStroke];
+    area.lineWidth = 1.0;
+    [area stroke];
+
+    // 候选窗本体（居中，随字号变化）
+    const CGFloat cw = MIN(NSWidth(b) - 56, 420);
+    const CGFloat ch = 62 * s + 34;
+    NSRect cr = NSMakeRect(NSMidX(b) - cw / 2, NSMidY(b) - ch / 2, cw, ch);
+    NSBezierPath *card = [NSBezierPath bezierPathWithRoundedRect:cr xRadius:10 yRadius:10];
+    [(dark ? SXC(23, 32, 46) : SXC(255, 255, 255)) setFill];
+    [card fill];
+    [(dark ? SXC(71, 85, 105) : SXC(226, 232, 240)) setStroke];
+    card.lineWidth = 1.0;
+    [card stroke];
+
+    // 编码
+    NSFont *codeF = [NSFont fontWithName:@"Menlo" size:12.0 * s];
+    if (codeF == nil) codeF = [NSFont systemFontOfSize:12.0 * s];
+    [@"khIg" drawAtPoint:NSMakePoint(NSMinX(cr) + 14, NSMinY(cr) + 9)
+          withAttributes:@{NSFontAttributeName: codeF,
+                           NSForegroundColorAttributeName: dark ? SXC(96, 165, 250) : SXC(37, 99, 235)}];
+
+    // 翻页
+    NSDictionary *pgA = @{NSFontAttributeName: [SXTheme font:10 bold:NO],
+                          NSForegroundColorAttributeName: dark ? SXC(148, 163, 184) : SXC(148, 163, 184)};
+    NSString *pg = @"‹  1 / 2  ›";
+    NSSize pgs = [pg sizeWithAttributes:pgA];
+    [pg drawAtPoint:NSMakePoint(NSMaxX(cr) - pgs.width - 12, NSMinY(cr) + 11) withAttributes:pgA];
+
+    // 候选词：第一个选中态
+    const CGFloat wordY = NSMinY(cr) + NSHeight(cr) - 46 * s;
+    CGFloat x = NSMinX(cr) + 14;
+    {
+        NSDictionary *wa = @{NSFontAttributeName: [SXTheme font:12.5 * s bold:NO],
+                             NSForegroundColorAttributeName: [NSColor whiteColor]};
+        NSString *t = @"1 中国";
+        NSSize ts = [t sizeWithAttributes:wa];
+        NSRect chip = NSMakeRect(x, wordY - 4, ts.width + 18, ts.height + 8);
+        [(dark ? SXC(37, 99, 235) : SXC(37, 99, 235)) setFill];
+        [[NSBezierPath bezierPathWithRoundedRect:chip xRadius:6 yRadius:6] fill];
+        [t drawAtPoint:NSMakePoint(chip.origin.x + 9, chip.origin.y + 4) withAttributes:wa];
+        x = NSMaxX(chip) + 16;
+    }
+    NSArray *rest = @[@"跨国", @"跑车", @"中", @"国"];
+    for (NSUInteger i = 0; i < rest.count; i++) {
+        NSDictionary *wa = @{NSFontAttributeName: [SXTheme font:12.5 * s bold:NO],
+                             NSForegroundColorAttributeName: dark ? SXC(203, 213, 225) : SXC(51, 65, 85)};
+        NSString *t = [NSString stringWithFormat:@"%lu %@", (unsigned long)i + 2, rest[i]];
+        [t drawAtPoint:NSMakePoint(x, wordY) withAttributes:wa];
+        x += [t sizeWithAttributes:wa].width + 16;
+        if (x > NSMaxX(cr) - 30) break;
+    }
+
+    // 新词提示（绿标签）
+    {
+        NSDictionary *ga = @{NSFontAttributeName: [SXTheme font:10 * s bold:NO],
+                             NSForegroundColorAttributeName: SXC(22, 163, 74)};
+        NSString *g = @"新词「碳氢」会自动记住";
+        NSSize gs = [g sizeWithAttributes:ga];
+        NSRect gr = NSMakeRect(NSMinX(cr) + 14, NSMinY(cr) + NSHeight(cr) - 22, gs.width + 14, gs.height + 6);
+        [(dark ? SXC(20, 44, 34) : SXC(220, 252, 231)) setFill];
+        [[NSBezierPath bezierPathWithRoundedRect:gr xRadius:5 yRadius:5] fill];
+        [g drawAtPoint:NSMakePoint(gr.origin.x + 7, gr.origin.y + 3) withAttributes:ga];
+    }
+}
+
+@end
+
 @implementation SXLookPage {
     SXStack *_outer;
     SXStack *_card;
@@ -501,6 +734,8 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     BOOL _ready;
     double _pendingScale;   // 0 = 还没手动改
     int _pendingTheme;      // -1 = 还没手动改
+    NSString *_msg;         // 上一次保存结果（重排后仍要显示）
+    NSColor *_msgColor;
 }
 
 static const int kScales[3] = {100, 115, 130};
@@ -508,10 +743,20 @@ static const int kScales[3] = {100, 115, 130};
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
+        NSView *h = PageHeader(@"外观设置", @"候选窗字号与配色，实时预览并立即生效", inner);
+        h.frame = NSMakeRect(24, 16, inner, 54);
+        [self addSubview:h];
+        SXButton *rst = [[SXButton alloc] initWithFrame:NSMakeRect(24 + inner - 92, 18, 92, 26)];
+        rst.compact = YES;
+        rst.primary = NO;
+        rst.title = @"恢复默认";
+        rst.target = self;
+        rst.action = @selector(resetDefaults:);
+        [self addSubview:rst];
         _outer = [[SXStack alloc] initWithWidth:inner];
         _outer.pad = 0;
         _outer.card = NO;
-        _outer.frame = NSMakeRect(24, 20, inner, 10);
+        _outer.frame = NSMakeRect(24, 78, inner, 10);
         _pendingTheme = -1;
         [self addSubview:_outer];
         [self rebuild];
@@ -528,65 +773,94 @@ static const int kScales[3] = {100, 115, 130};
     UiSettings st = loadUiSettings(userSettingsPath());
     const int scale = (int)(st.fontScale * 100.0 + 0.5);
 
+    // 一、字号 + 配色（同一个卡，与 Windows 版顺序、文案一致）
     _card = [[SXStack alloc] initWithWidth:inner];
     _card.pad = 18;
     _card.card = YES;
-    [_card add:Label(@"候选字号", 13, YES, [SXTheme text]) gap:0];
-    [_card add:WrapLabel(@"候选窗文字大小，按 100% / 115% / 130% 三档。", 11.5, [SXTheme textMuted], cw) gap:7];
-
-    NSMutableArray *row = [NSMutableArray array];
-    NSArray *titles = @[@"100%", @"115%", @"130%"];
-    for (int i = 0; i < 3; i++) {
-        SXButton *b = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 80, 30)];
-        b.primary = (scale == kScales[i]);
-        b.compact = YES;
-        b.title = titles[i];
-        b.tag = i;
-        b.target = self;
-        b.action = @selector(pickScale:);
-        [row addObject:b];
+    [_card add:Label(@"候选字号", 12.5, YES, [SXTheme text]) gap:0];
+    {
+        NSArray *titles = @[@"标准 100%", @"较大 115%", @"特大 130%"];
+        NSMutableArray *row = [NSMutableArray array];
+        for (int i = 0; i < 3; i++) {
+            SXButton *b = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 100, 30)];
+            b.primary = (scale == kScales[i]);
+            b.compact = YES;
+            b.title = titles[(NSUInteger)i];
+            b.tag = i;
+            b.target = self;
+            b.action = @selector(pickScale:);
+            [row addObject:b];
+        }
+        [_card addRow:row gap:10 spacing:8];
     }
-    [_card addRow:row gap:12 spacing:8];
-
-    [_card add:Label(@"配色", 13, YES, [SXTheme text]) gap:20];
-    [_card add:WrapLabel(@"只影响候选窗（设置程序自己跟随系统外观）。", 11.5, [SXTheme textMuted], cw) gap:7];
-    NSMutableArray *row2 = [NSMutableArray array];
-    NSArray *t2 = @[@"跟随系统", @"浅色", @"深色"];
-    for (int i = 0; i < 3; i++) {
-        SXButton *b = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 92, 30)];
-        b.primary = (st.theme == i);
-        b.compact = YES;
-        b.title = t2[(NSUInteger)i];
-        b.tag = i;
-        b.target = self;
-        b.action = @selector(pickTheme:);
-        [row2 addObject:b];
+    [_card add:Label(@"候选窗配色", 12.5, YES, [SXTheme text]) gap:20];
+    {
+        NSArray *t2 = @[@"跟随系统", @"浅色", @"深色"];
+        NSMutableArray *row2 = [NSMutableArray array];
+        for (int i = 0; i < 3; i++) {
+            SXButton *b = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 96, 30)];
+            b.primary = (st.theme == i);
+            b.compact = YES;
+            b.title = t2[(NSUInteger)i];
+            b.tag = i;
+            b.target = self;
+            b.action = @selector(pickTheme:);
+            [row2 addObject:b];
+        }
+        [_card addRow:row2 gap:10 spacing:8];
     }
-    [_card addRow:row2 gap:12 spacing:8];
-
-    _hint = WrapLabel(@"修改会立即写入本机配置，下一次按键自动生效，不需要重启输入法。",
-                      11.5, [SXTheme textMuted], cw);
-    [_card add:_hint gap:18];
     [_card finish];
     [_outer add:_card gap:0];
-    [_outer relayout];
 
+    // 二、效果预览：标题 + 右侧示例说明 + 预览底（真实候选窗同款绘制）
+    SXStack *c2 = [[SXStack alloc] initWithWidth:inner];
+    c2.pad = 18;
+    c2.card = YES;
+    {
+        NSView *head = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 20)];
+        NSTextField *t = Label(@"效果预览", 12.5, YES, [SXTheme text]);
+        t.frame = NSMakeRect(0, 0, 150, 20);
+        [head addSubview:t];
+        NSTextField *s2 = Label(@"示例 · 实际效果随字号与配色变化", 10.5, NO, [SXTheme textMuted]);
+        NSRect sf = s2.frame;
+        s2.frame = NSMakeRect(MAX(0, cw - sf.size.width - 2), 2, sf.size.width + 2, 18);
+        [head addSubview:s2];
+        [c2 add:head gap:0];
+    }
+    SXPreviewCandidate *pv = [[SXPreviewCandidate alloc] initWithFrame:NSMakeRect(0, 0, cw, 148)];
+    pv.scale = st.fontScale;
+    pv.theme = st.theme;
+    [c2 add:pv gap:12];
+    _hint = WrapLabel(_msg ?: @"更改会立即保存并生效，无需重装或重启；候选窗随后按下的按键即为新外观。",
+                      10.8, _msgColor ?: [SXTheme textMuted], cw);
+    [c2 add:_hint gap:12];
+    [c2 finish];
+    [_outer add:c2 gap:16];
+
+    [_outer relayout];
     NSRect f = self.frame;
     f.size.height = NSMaxY(_outer.frame) + 20;
     self.frame = f;
     _ready = YES;
 }
 
+- (void)resetDefaults:(id)sender {
+    _pendingScale = 0;
+    _pendingTheme = 0;
+    UiSettings st = loadUiSettings(userSettingsPath());
+    st.fontScale = 1.0;
+    st.theme = 0;
+    if (saveUiSettings(userSettingsPath(), st)) {
+        [self saveWithMessage:@"已恢复默认：候选 100% · 跟随系统。" color:[SXTheme success]];
+    } else {
+        [self saveWithMessage:@"写入失败：请检查用户配置目录权限。" color:[SXTheme danger]];
+    }
+}
+
 - (void)saveWithMessage:(NSString *)msg color:(NSColor *)c {
-    _hint.stringValue = msg;
-    _hint.textColor = c;
-    [_hint sizeToFit];
-    // 文案换了可能换成两行：按新高度重排，避免压住下面的内容
-    [_card relayout];
-    [_outer relayout];
-    NSRect f = self.frame;
-    f.size.height = NSMaxY(_outer.frame) + 20;
-    self.frame = f;
+    _msg = msg;
+    _msgColor = c;
+    [self rebuild];   // 文案与预览一起刷新（预览要跟着新字号/配色变）
 }
 
 - (BOOL)save {
@@ -694,10 +968,13 @@ NSArray<NSString *> *SXMirrorStrings(void) {
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
+        NSView *h = PageHeader(@"词库更新", @"本地导入或在线拉取，无需重装，无需重启", inner);
+        h.frame = NSMakeRect(24, 16, inner, 54);
+        [self addSubview:h];
         _outer = [[SXStack alloc] initWithWidth:inner];
         _outer.pad = 0;
         _outer.card = NO;
-        _outer.frame = NSMakeRect(24, 20, inner, 10);
+        _outer.frame = NSMakeRect(24, 78, inner, 10);
         [self addSubview:_outer];
         [self rebuild];
     }
@@ -711,60 +988,129 @@ NSArray<NSString *> *SXMirrorStrings(void) {
     const CGFloat inner = _outer.frame.size.width;
     const CGFloat cw = inner - 36;
 
-    _card = [[SXStack alloc] initWithWidth:inner];
-    _card.pad = 18;
-    _card.card = YES;
-    [_card add:TitleLabel(@"词库", 15) gap:0];
-
     NSString *p = SXDictPathForSettings();
     long long bytes = 0;
     NSInteger n = SXDictEntryCount(p, &bytes);
-    if (n > 0) {
-        [_card add:Label([NSString stringWithFormat:@"当前 %ld 条 · %@", (long)n, SizeText(bytes)],
-                         12, NO, [SXTheme textSub]) gap:10];
-        _pathLine = PathLabel(p, cw, 10.5);
-        [_card add:_pathLine gap:4];
-    } else {
-        [_card add:WrapLabel(@"还没有可读的词库文件。", 12, [SXTheme warn], cw) gap:10];
+
+    // 一、当前词库：大数字 + 右侧体积/更新时间 + 位置路径（与 Windows 版同版式）
+    SXStack *c1 = [[SXStack alloc] initWithWidth:inner];
+    c1.pad = 18;
+    c1.soft = YES;
+    c1.card = YES;
+    [c1 add:Label(@"当前词库", 11.5, YES, [SXTheme text]) gap:0];
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 36)];
+        NSTextField *num = Label([NSString stringWithFormat:@"%@ 条", SXGroupInt(n)],
+                                 23, YES, [SXTheme text]);
+        num.frame = NSMakeRect(0, 0, 210, 36);
+        [row addSubview:num];
+
+        NSTextField *bys = Label(n > 0 ? SizeText(bytes) : @"—", 11.5, YES, [SXTheme textSub]);
+        bys.frame = NSMakeRect(cw - 300, 11, 90, 20);
+        bys.alignment = NSTextAlignmentRight;
+        [row addSubview:bys];
+
+        NSString *timeText = @"尚未安装或词库缺失";
+        if (n > 0) {
+            NSDictionary *at = [[NSFileManager defaultManager] attributesOfItemAtPath:p error:nil];
+            NSDate *md = at[NSFileModificationDate];
+            NSDateFormatter *df = [[NSDateFormatter alloc] init];
+            df.dateFormat = @"yyyy-MM-dd HH:mm";
+            timeText = md ? [NSString stringWithFormat:@"更新于 %@", [df stringFromDate:md]] : @"更新于 —";
+        }
+        NSTextField *ts = Label(timeText, 10.5, NO, [SXTheme textMuted]);
+        ts.frame = NSMakeRect(cw - 206, 13, 206, 18);
+        ts.alignment = NSTextAlignmentRight;
+        [row addSubview:ts];
+        [c1 add:row gap:8];
     }
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 18)];
+        NSTextField *k = Label(@"位置", 10.5, NO, [SXTheme textMuted]);
+        k.frame = NSMakeRect(0, 0, 34, 18);
+        [row addSubview:k];
+        NSTextField *v = PathLabel(p, cw - 34, 10.6);
+        v.frame = NSMakeRect(34, 0, cw - 34, 18);
+        [row addSubview:v];
+        [c1 add:row gap:4];
+    }
+    [c1 finish];
+    [_outer add:c1 gap:0];
 
-    _onlineBtn = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 132, 32)];
-    _onlineBtn.title = @"检查并更新词库";
-    _onlineBtn.enabled = !_busy;
-    _onlineBtn.target = self;
-    _onlineBtn.action = @selector(updateOnline:);
-    SXButton *imp = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 118, 32)];
-    imp.primary = NO;
-    imp.title = @"导入本地词库…";
-    imp.target = self;
-    imp.action = @selector(importLocal:);
-    SXButton *open = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 112, 32)];
-    open.primary = NO;
-    open.title = @"打开词库文件夹";
-    open.target = self;
-    open.action = @selector(openFolder:);
-    [_card addRow:@[_onlineBtn, imp, open] gap:16 spacing:8];
+    // 二、在线更新：标题 + 右上绿胶囊 + 说明 + 词库源 + 主按钮
+    SXStack *c2 = [[SXStack alloc] initWithWidth:inner];
+    c2.pad = 18;
+    c2.card = YES;
+    {
+        NSView *head = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 24)];
+        NSTextField *t = Label(@"在线更新", 13.5, YES, [SXTheme text]);
+        t.frame = NSMakeRect(0, 0, 150, 24);
+        [head addSubview:t];
+        NSTextField *badge = BadgeLabel(@"完整词库 · 在线同步", [SXTheme success]);
+        NSRect bf = badge.frame;
+        badge.frame = NSMakeRect(MAX(0, cw - bf.size.width), 1, bf.size.width, bf.size.height);
+        [head addSubview:badge];
+        [c2 add:head gap:0];
+    }
+    [c2 add:WrapLabel(@"自动获取作者维护的完整词库（20.7 万条）并合并到本机；", 11.4, [SXTheme textSub], cw) gap:12];
+    [c2 add:WrapLabel(@"保留已调校的词频、自造新词与扩展词；源不可用时自动切换备用线路。", 11.4, [SXTheme textSub], cw) gap:4];
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 18)];
+        NSTextField *k = Label(@"词库源", 10.5, NO, [SXTheme textMuted]);
+        k.frame = NSMakeRect(0, 0, 46, 18);
+        [row addSubview:k];
+        NSTextField *v = Label(W2NSs(sxDictSourceName()), 10.6, NO, [SXTheme textSub]);
+        v.frame = NSMakeRect(46, 0, cw - 46, 18);
+        [row addSubview:v];
+        [c2 add:row gap:10];
+    }
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 34)];
+        _onlineBtn = [[SXButton alloc] initWithFrame:NSMakeRect(0, 2, 138, 30)];
+        _onlineBtn.title = _busy ? @"正在检查更新…" : @"检查并更新词库";
+        _onlineBtn.enabled = !_busy;
+        _onlineBtn.target = self;
+        _onlineBtn.action = @selector(updateOnline:);
+        [row addSubview:_onlineBtn];
+        NSTextField *hint = Label(_busy ? @"正在连接词库源，请稍候…" : @"多线路自动容错 · 无需重装",
+                                  10.5, NO, [SXTheme textMuted]);
+        hint.frame = NSMakeRect(152, 8, cw - 152, 18);
+        [row addSubview:hint];
+        [c2 add:row gap:16];
+    }
+    [c2 finish];
+    [_outer add:c2 gap:16];
 
+    // 三、本地词库文件：说明左 + 按钮右
+    SXStack *c3 = [[SXStack alloc] initWithWidth:inner];
+    c3.pad = 18;
+    c3.soft = YES;
+    c3.card = YES;
+    [c3 add:Label(@"本地词库文件", 12.0, YES, [SXTheme text]) gap:0];
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 32)];
+        NSTextField *d = Label(@"导入前自动校验格式并备份旧词库", 10.4, NO, [SXTheme textMuted]);
+        d.frame = NSMakeRect(0, 8, MAX(80, cw - 150), 18);
+        [row addSubview:d];
+        SXButton *imp = [[SXButton alloc] initWithFrame:NSMakeRect(MAX(0, cw - 136), 1, 136, 30)];
+        imp.primary = NO;
+        imp.compact = YES;
+        imp.title = @"导入本地词库…";
+        imp.target = self;
+        imp.action = @selector(importLocal:);
+        [row addSubview:imp];
+        [c3 add:row gap:6];
+    }
+    [c3 finish];
+    [_outer add:c3 gap:16];
+
+    // 四、底部状态行（绿字/红字，与 Windows 版 drawMsg 同位）
     if (_statusText.length) {
-        _status = WrapLabel(_statusText, 12, _statusColor ?: [SXTheme textSub], cw);
-        [_card add:_status gap:14];
+        _status = WrapLabel(_statusText, 11.2, _statusColor ?: [SXTheme textSub], inner);
+        [_outer add:_status gap:6];
     } else {
         _status = nil;
     }
-    [_card finish];
-    [_outer add:_card gap:0];
-
-    SXStack *note = [[SXStack alloc] initWithWidth:inner];
-    note.pad = 18;
-    note.card = YES;
-    [note add:Label(@"更新规则", 12.5, YES, [SXTheme text]) gap:0];
-    [note add:WrapLabel(@"在线更新按「只增不删、权重取大」合并：本机调过的词频、自造词、扩展词都保留，只补新词条。\n词库写在你的用户目录（下面这个路径），引擎启动时会优先读它——所以更新词库不需要管理员权限，也不会改动系统目录里的原始词库。",
-                        11.5, [SXTheme textMuted], cw) gap:8];
-    [note add:PathLabel(W2NSs(sxDictWritablePath()), cw, 10.5) gap:6];
-    [note add:WrapLabel([NSString stringWithFormat:@"来源：%@", W2NSs(sxDictSourceName())],
-                        11, [SXTheme textMuted], cw) gap:8];
-    [note finish];
-    [_outer add:note gap:16];
 
     [_outer relayout];
     NSRect f = self.frame;
@@ -773,26 +1119,9 @@ NSArray<NSString *> *SXMirrorStrings(void) {
 }
 
 - (void)setStatus:(NSString *)text color:(NSColor *)c {
-    BOOL had = _statusText.length > 0;
     _statusText = [text copy];
     _statusColor = c;
-    if (had && _statusText.length && _status) {
-        // 已经有状态行：只换文字，避免整页重排闪烁
-        _status.stringValue = text ?: @"";
-        _status.textColor = c;
-        NSTextFieldCell *cell = (NSTextFieldCell *)_status.cell;
-        NSSize need = [cell cellSizeForBounds:NSMakeRect(0, 0, _status.frame.size.width, CGFLOAT_MAX)];
-        NSRect r = _status.frame;
-        r.size.height = ceil(need.height) + 6;
-        _status.frame = r;
-        [_card relayout];
-        [_outer relayout];
-        NSRect f = self.frame;
-        f.size.height = NSMaxY(_outer.frame) + 20;
-        self.frame = f;
-    } else {
-        [self rebuild];
-    }
+    [self rebuild];
 }
 
 - (void)updateOnline:(id)sender {
@@ -897,10 +1226,13 @@ NSArray<NSString *> *SXMirrorStrings(void) {
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
+        NSView *h = PageHeader(@"软件更新", @"检查新版本，或使用新版安装程序覆盖升级", inner);
+        h.frame = NSMakeRect(24, 16, inner, 54);
+        [self addSubview:h];
         _outer = [[SXStack alloc] initWithWidth:inner];
         _outer.pad = 0;
         _outer.card = NO;
-        _outer.frame = NSMakeRect(24, 20, inner, 10);
+        _outer.frame = NSMakeRect(24, 78, inner, 10);
         [self addSubview:_outer];
         [self rebuild];
     }
@@ -925,57 +1257,87 @@ NSArray<NSString *> *SXMirrorStrings(void) {
     const CGFloat cw = inner - 36;
     NSString *im = SXInstalledIMVersion();
 
-    _card = [[SXStack alloc] initWithWidth:inner];
-    _card.pad = 18;
-    _card.card = YES;
-    [_card add:TitleLabel(@"软件更新", 15) gap:0];
-    [_card add:Label([NSString stringWithFormat:@"本程序 v%@　·　输入法本体 %@",
-                      SXVersionShort(), im ? [@"v" stringByAppendingString:im] : @"未安装"],
-                     12, NO, [SXTheme textSub]) gap:8];
+    // 一、版本卡：应用图标 + 名称 + 当前版本 + 状态说明（与 Windows 版同版式）
+    SXStack *c1 = [[SXStack alloc] initWithWidth:inner];
+    c1.pad = 18;
+    c1.soft = YES;
+    c1.card = YES;
+    {
+        NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 60)];
+        NSImage *icon = [[NSWorkspace sharedWorkspace] iconForFile:[[NSBundle mainBundle] bundlePath]];
+        NSImageView *iv = [[NSImageView alloc] initWithFrame:NSMakeRect(0, 4, 52, 52)];
+        iv.image = icon;
+        iv.imageScaling = NSImageScaleProportionallyUpOrDown;
+        [row addSubview:iv];
 
-    _checkBtn = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 104, 32)];
-    _checkBtn.title = @"检查更新";
+        NSTextField *t = Label([NSString stringWithFormat:@"王的五笔 v%@", SXVersionShort()],
+                               16, YES, [SXTheme text]);
+        t.frame = NSMakeRect(66, 36, cw - 66, 22);
+        [row addSubview:t];
+
+        NSTextField *s2 = Label(@"当前版本 · 五笔86 原生 macOS 输入法", 11, NO, [SXTheme textMuted]);
+        s2.frame = NSMakeRect(66, 19, cw - 66, 17);
+        [row addSubview:s2];
+
+        NSTextField *s3 = Label(im ? @"已安装，可使用新版安装程序覆盖升级（保留用户词库与外观设置）。"
+                                   : @"尚未安装。可先运行安装程序，或选择新版安装包进行安装。",
+                                10.8, NO, [SXTheme textMuted]);
+        s3.frame = NSMakeRect(66, 1, cw - 66, 17);
+        [row addSubview:s3];
+        [c1 add:row gap:0];
+    }
+    [c1 finish];
+    [_outer add:c1 gap:0];
+
+    // 二、检查更新
+    _checkBtn = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 110, 30)];
+    _checkBtn.title = _busy ? @"正在检查…" : @"检查更新";
     _checkBtn.enabled = !_busy;
     _checkBtn.target = self;
     _checkBtn.action = @selector(check:);
-    [_card addRow:@[_checkBtn] gap:14 spacing:8];
+    [_outer addRow:@[_checkBtn] gap:14 spacing:8];
 
-    if (_statusText.length) {
-        _status = WrapLabel(_statusText, 12, _statusColor ?: [SXTheme textSub], cw);
-        [_card add:_status gap:12];
-    } else {
-        _status = nil;
-    }
-    [_card finish];
-    [_outer add:_card gap:0];
-
+    // 三、发现新版本
     if (_found) {
         SXUpdater *u = [SXUpdater shared];
         SXStack *found = [[SXStack alloc] initWithWidth:inner];
         found.pad = 18;
         found.card = YES;
-        [found add:Label(@"有新版本可以安装", 12.5, YES, [SXTheme text]) gap:0];
-        [found add:WrapLabel([NSString stringWithFormat:
-            @"点下面的按钮会把这个版本（v%@）的 macOS 安装包下到「下载」文件夹，然后自动打开系统安装器。\n下载在后台进行，窗口可以照常用；安装器起来之前本窗口会自动关闭，因为安装会替换正在运行的设置程序。",
-            u.latestVersion ?: @""], 11.5, [SXTheme textMuted], cw) gap:8];
-        SXButton *go = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 160, 32)];
+        [found add:Label([NSString stringWithFormat:@"发现新版本 v%@", u.latestVersion ?: @""],
+                         13, YES, [SXTheme accentDeep]) gap:0];
+        [found add:WrapLabel(@"一键下载并启动安装程序，保留词库与外观设置。",
+                             11.2, [SXTheme textSub], cw) gap:8];
+        SXButton *go = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 160, 30)];
         go.title = [NSString stringWithFormat:@"下载并安装 v%@", u.latestVersion ?: @""];
         go.enabled = !_busy;
         go.target = self;
         go.action = @selector(install:);
-        [found addRow:@[go] gap:14 spacing:8];
+        [found addRow:@[go] gap:12 spacing:8];
         [found finish];
         [_outer add:found gap:16];
     }
 
+    // 四、如何升级（数字圆点三步，与 Windows 版同款）
     SXStack *how = [[SXStack alloc] initWithWidth:inner];
     how.pad = 18;
     how.card = YES;
     [how add:Label(@"如何升级", 12.5, YES, [SXTheme text]) gap:0];
-    [how add:WrapLabel(@"1. 点「检查更新」，有新版本时会出现安装按钮，点它即可；装的时候需要输入一次管理员密码。\n2. 安装过程会替换「应用程序」里的设置程序和系统目录里的输入法本体，所以本窗口会自动关闭，这是正常的。\n3. 装完重新打开「王的五笔设置」就是新版本；输入法不需要重新添加，词库和设置都保留。",
-                        11.5, [SXTheme textMuted], cw) gap:8];
+    NSArray *tips = @[@"点「检查更新」查是否有新版本，有新版时可一键下载",
+                      @"也可直接双击新版安装包覆盖安装，词库与设置保留",
+                      @"开始安装时本窗口会自动关闭，装完从启动台重新打开"];
+    for (int i = 0; i < 3; i++) {
+        [how add:StepRow(tips[(NSUInteger)i], i, cw) gap:(i == 0 ? 12 : 8)];
+    }
     [how finish];
     [_outer add:how gap:16];
+
+    // 五、底部状态行
+    if (_statusText.length) {
+        _status = WrapLabel(_statusText, 11.2, _statusColor ?: [SXTheme textSub], inner);
+        [_outer add:_status gap:6];
+    } else {
+        _status = nil;
+    }
 
     [_outer relayout];
     NSRect f = self.frame;

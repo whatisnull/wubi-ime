@@ -6,6 +6,7 @@
 @interface SXStack : NSView
 @property (nonatomic) CGFloat pad;
 @property (nonatomic) BOOL card;
+@property (nonatomic) BOOL soft;   // 次级卡片底色（比 card 更淡，与 Windows 版同款）
 @property (nonatomic) CGFloat radius;
 - (instancetype)initWithWidth:(CGFloat)width;
 - (void)add:(NSView *)v gap:(CGFloat)gap;
