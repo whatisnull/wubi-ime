@@ -89,16 +89,6 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: %s <bundle-path> | --deactivate\n", argv[0]);
         return 2;
     }
-    CFURLRef url = CFURLCreateFromFileSystemRepresentation(
-        NULL, (const UInt8 *)argv[1], (CFIndex)strlen(argv[1]), true);
-    if (!url) {
-        fprintf(stderr, "bad path: %s\n", argv[1]);
-        return 3;
-    }
-    OSStatus st = TISRegisterInputSource(url);
-    CFRelease(url);
-    printf("TISRegisterInputSource -> %d\n", (int)st);
-
     // 只取我们自己的输入源（过滤条件限定 bundle id），逐个启用。
     // 第二个参数必须是 true：false 表示「只要当前已启用的」，那正好是我们想要的
     // 结果的补集，永远查不到自己（1.7.43 的日志里就是「自家输入源 0 个」）。
@@ -107,13 +97,32 @@ int main(int argc, char **argv) {
     CFDictionaryRef filter = CFDictionaryCreate(NULL, keys, vals, 1,
         &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
 
-    // 刚注册完系统不一定立刻枚举得到，最多等 5 秒。
-    CFArrayRef mine = NULL;
-    for (int t = 0; t < 25; t++) {
-        mine = TISCreateInputSourceList(filter, true);
-        if (mine && CFArrayGetCount(mine) > 0) break;
+    // 已登记过（覆盖安装/升级）时不再调 TISRegisterInputSource：
+    // 这个系统调用在 macOS 新版本上会顺带把系统设置窗口拉到前台，抢走用户正在用的
+    // 应用的焦点，升级时完全没必要。只有首次安装、系统里还没有我们时才登记。
+    CFArrayRef mine = TISCreateInputSourceList(filter, true);
+    if (mine && CFArrayGetCount(mine) > 0) {
+        printf("输入源已登记，跳过重复登记（%ld 个）\n", (long)CFArrayGetCount(mine));
+    } else {
         if (mine) { CFRelease(mine); mine = NULL; }
-        usleep(200000);
+        CFURLRef url = CFURLCreateFromFileSystemRepresentation(
+            NULL, (const UInt8 *)argv[1], (CFIndex)strlen(argv[1]), true);
+        if (!url) {
+            fprintf(stderr, "bad path: %s\n", argv[1]);
+            CFRelease(filter);
+            return 3;
+        }
+        OSStatus st = TISRegisterInputSource(url);
+        CFRelease(url);
+        printf("TISRegisterInputSource -> %d\n", (int)st);
+
+        // 刚注册完系统不一定立刻枚举得到，最多等 5 秒。
+        for (int t = 0; t < 25; t++) {
+            mine = TISCreateInputSourceList(filter, true);
+            if (mine && CFArrayGetCount(mine) > 0) break;
+            if (mine) { CFRelease(mine); mine = NULL; }
+            usleep(200000);
+        }
     }
     CFIndex n = mine ? CFArrayGetCount(mine) : 0;
     int enabled = 0;
@@ -160,6 +169,13 @@ int main(int argc, char **argv) {
     printf("登记第三方输入源 -> %s，共 %ld 条\n",
            synced ? "ok" : "failed", (long)CFArrayGetCount(arr));
     CFRelease(d1); CFRelease(d2); CFRelease(arr);
+
+    // 主动广播「已启用输入源列表已变化」：菜单栏输入法列表和 Ctrl+Space 切换器
+    // 收到系统通知后自己刷新，不需要杀掉重启任何系统代理（杀代理会破坏当前会话，
+    // 表现为装完切不过去、必须注销重登）。
+    CFNotificationCenterPostNotification(
+        CFNotificationCenterGetDistributedCenter(),
+        kTISNotifyEnabledKeyboardInputSourcesChanged, NULL, NULL, true);
 
     if (mine) CFRelease(mine);
     if (filter) CFRelease(filter);
