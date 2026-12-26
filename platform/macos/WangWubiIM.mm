@@ -23,6 +23,7 @@
 #include <sys/stat.h>
 #include <string>
 #include <vector>
+#include <Carbon/Carbon.h>
 
 #pragma mark - 引擎单例
 
@@ -187,7 +188,62 @@ static BOOL clientHasMarkedText(id client) {
 - (void)validateComposition;
 - (BOOL)clientDroppedMarkedText;
 - (void)resetForDroppedComposition;
+- (void)handlePolledShift:(BOOL)pressed flags:(NSEventModifierFlags)flags;
 @end
+
+#pragma mark - 系统 Shift 状态轮询（Electron/Chromium 兼容）
+
+// 为什么需要它：
+//   咱们原来的 Shift 单击切中英靠 IMK 的 handleEvent(NSEventTypeFlagsChanged)。
+//   Electron/Chromium 客户端（如 WorkBuddy）不会把 flagsChanged 转给输入法，
+//   那个回调压根不触发，所以在这些应用里 Shift 按了没反应。
+//   这里由输入法进程自己定时读系统的修饰键状态，不依赖客户端转发。
+// 只在「当前系统输入源是王的五笔」且「有活动控制器」时生效，避免在别的输入法下误切。
+static BOOL isOurInputSourceCurrent(void) {
+    TISInputSourceRef src = TISCopyCurrentKeyboardInputSource();
+    if (!src) return NO;
+    CFStringRef sid = (CFStringRef)TISGetInputSourceProperty(src, kTISPropertyInputSourceID);
+    NSString *ident = sid ? (__bridge NSString *)sid : nil;
+    const BOOL ours = [ident hasPrefix:@"com.whatisnull.inputmethod.WangWubi86"];
+    CFRelease(src);
+    return ours;
+}
+
+static NSTimer *gShiftPollTimer = nil;
+static BOOL     gShiftMonitorArmed = NO;
+static BOOL     gShiftMonitorDown  = NO;
+
+static void startShiftMonitorIfNeeded(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        // 30ms 一次：普通 Shift 单击也有 60~150ms，足够抓到按下和抬起两个边沿；
+        // 只读修饰键状态，开销极小。
+        gShiftPollTimer = [NSTimer timerWithTimeInterval:0.03 repeats:YES block:^(NSTimer *timer) {
+            (void)timer;
+            @autoreleasepool {
+                WangWubiInputController *ctrl = gActiveController;
+                if (!isOurInputSourceCurrent() || ctrl == nil) {
+                    // 不是我们的输入源或没有焦点：丢弃状态，切回来时重新对基线，
+                    // 不把切换输入源时按着的 Shift 当成一次单击。
+                    gShiftMonitorArmed = NO;
+                    gShiftMonitorDown  = NO;
+                    return;
+                }
+                const CGEventFlags gf = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
+                const BOOL down = (gf & kCGEventFlagMaskShift) != 0;
+                if (!gShiftMonitorArmed) {
+                    gShiftMonitorArmed = YES;
+                    gShiftMonitorDown  = down;
+                    return;
+                }
+                if (down == gShiftMonitorDown) return;
+                gShiftMonitorDown = down;
+                [ctrl handlePolledShift:down flags:(NSEventModifierFlags)gf];
+            }
+        }];
+        [[NSRunLoop mainRunLoop] addTimer:gShiftPollTimer forMode:NSRunLoopCommonModes];
+    });
+}
 
 @implementation WangWubiInputController
 
@@ -210,6 +266,7 @@ static BOOL clientHasMarkedText(id client) {
     };
 
     ensureCoreLoaded();
+    startShiftMonitorIfNeeded();
     [self refreshUiStyle];
     return self;
 }
@@ -416,6 +473,8 @@ static BOOL clientHasMarkedText(id client) {
 
 // 修饰键：只用来维护引擎的 Shift / CapsLock 状态，**不吞事件**
 // （吞掉 flagsChanged 会让应用丢失修饰键状态，破坏选区、快捷键等）
+// Shift 不在这里处理：Electron/Chromium 客户端根本不会转发 flagsChanged，
+// 统一交给进程内的系统修饰键轮询（handlePolledShift）驱动，避免两条路径重复切换。
 - (BOOL)handleFlagsChanged:(NSEvent *)event client:(id)sender {
     const unsigned short kc = event.keyCode;
     uint32_t vk = 0;
@@ -425,6 +484,8 @@ static BOOL clientHasMarkedText(id client) {
     else if (kc == 0x3C) { vk = VK_RSHIFT; mask = NSEventModifierFlagShift; }
     else if (kc == 0x39) { vk = VK_CAPITAL; mask = NSEventModifierFlagCapsLock; }
     else return NO;      // Control / Option / Command 不参与五笔状态机
+
+    if (vk == VK_LSHIFT || vk == VK_RSHIFT) return NO;  // 由轮询统一处理
 
     const BOOL pressed = (event.modifierFlags & mask) != 0;
     const uint32_t mods = modsFromFlags(event.modifierFlags);
@@ -439,9 +500,26 @@ static BOOL clientHasMarkedText(id client) {
         std::lock_guard<std::mutex> lk(g_coreMutex);
         coreInstance().handleKey(req, rep);
     }
-    // Shift 单击切中英会体现在 setConversion 上；这里照常应用（可能清空候选窗）
+    // 照常应用（可能清空候选窗）
     [self applyReply:rep client:sender];
     return NO;
+}
+
+// 轮询到系统 Shift 按下/抬起（含左右键，统一按左 Shift 语义喂给引擎）。
+// 只在当前输入源是王的五笔且有活动控制器时被调用，不会影响别的输入法。
+- (void)handlePolledShift:(BOOL)pressed flags:(NSEventModifierFlags)flags {
+    if (gActiveController != self) return;
+    wubi_ipc::KeyRequest req;
+    req.vk = VK_LSHIFT;
+    req.mods = modsFromFlags(flags);
+    req.phase = pressed ? wubi_ipc::PHASE_DOWN : wubi_ipc::PHASE_UP;
+
+    wubi_ipc::KeyReply rep;
+    {
+        std::lock_guard<std::mutex> lk(g_coreMutex);
+        coreInstance().handleKey(req, rep);
+    }
+    [self applyReply:rep client:_currentClient];
 }
 
 #pragma mark - 候选窗期间的按键（壳侧状态）

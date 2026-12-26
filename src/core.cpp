@@ -246,7 +246,10 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
             fillReply(out, !cmdMod);
             return;
         }
-        if (shiftDown_ && vk != VK_PROCESSKEY) shiftUsed_ = true;
+        // 带 Shift 的普通按键一定是组合使用（Shift+字母/数字），必须记成「已用」，
+        // 不能等抬起时当成单击切中英。macOS 的 Shift 由输入法进程轮询系统修饰键状态补发，
+        // 按下沿可能晚于第一个组合键到达，所以这里用 req.mods 里的 Shift 位兜底。
+        if ((shiftDown_ || shift) && vk != VK_PROCESSKEY) shiftUsed_ = true;
         if (cmdMod)   { fillReply(out, false); return; }
         // 大写锁定（CapsLock 亮）：字母键直通，交给系统输出大写英文，不当作五笔编码。
         // 微软五笔/搜狗在锁定状态下都是这个行为。
@@ -294,7 +297,7 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
         fillReply(out, !cmdMod);
         return;
     }
-    if (shiftDown_) shiftUsed_ = true;
+    if (shiftDown_ || shift) shiftUsed_ = true;
 
     // 组合键（Ctrl/Alt/Win）一律放行，正在编码则取消，避免残留
     if (cmdMod) {
