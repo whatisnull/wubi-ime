@@ -149,7 +149,12 @@ static NSFont *candFont(CGFloat px, BOOL bold) {
 // 「GetTextExtentPoint32 量、GDI 画」原则，避免 GDI+ MeasureString 的尾部空白误差）
 static CTLineRef makeLine(NSString *text, CGFloat px, BOOL bold) {
     NSFont *font = candFont(px, bold);
-    NSDictionary *attrs = @{ NSFontAttributeName: font };
+    // 文字颜色交给上下文的填充色（drawLineTopDown 里按浅色/深色主题和选中态设置）。
+    // 不加这个键时 CTLineDraw 默认用黑色前景，深色模式下就是「黑字黑底」看不清。
+    NSDictionary *attrs = @{
+        NSFontAttributeName: font,
+        (__bridge NSString *)kCTForegroundColorFromContextAttributeName: @YES,
+    };
     NSAttributedString *as = [[NSAttributedString alloc] initWithString:text attributes:attrs];
     return CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)as);
 }
