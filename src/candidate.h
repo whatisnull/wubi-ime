@@ -1,6 +1,9 @@
 #pragma once
 #include "common.h"
 #include <functional>
+#include <map>
+#include <string>
+#include <vector>
 
 // ---------- 候选列表状态模型（与绘制解耦，便于单元测试） ----------
 // 每行 5 个；折叠每页 2 行(10 个)，展开每页 5 行(25 个)；最多保留 50 个候选。
@@ -89,6 +92,39 @@ public:
 private:
     void render();
     void computeLayout();
+    // ---- 渲染资源缓存（按每键热路径优化）----
+    // 候选窗每按一个键都会重画：背景阴影/圆角/描边用 GDI+ 预渲染一次并缓存，
+    // 之后每键只做 memcpy + GDI 画字 + UpdateLayeredWindow，避免每键重建字体/阴影。
+    struct Sprite { int w = 0, h = 0; std::vector<BYTE> px; };
+    HDC    measureDC_ = nullptr;
+    std::map<int, HFONT> gdiFonts_;
+    double fontsScale_ = -1.0;
+    std::wstring fontsFace_;
+    HFONT  getGdiFont(int px, bool bold);
+    void   ensureMeasureFonts(int candPx);
+    void   releaseGdiFonts();
+
+    HDC     layerDC_ = nullptr;
+    HBITMAP layerBmp_ = nullptr;
+    HGDIOBJ layerOldBmp_ = nullptr;
+    void*   layerBits_ = nullptr;
+    int     layerW_ = 0, layerH_ = 0;
+    bool    ensureLayer(HDC screenDC);
+    void    releaseLayer();
+
+    std::vector<BYTE> chrome_;
+    int  chromeW_ = 0, chromeH_ = 0, chromeCardW_ = 0, chromeCardH_ = 0;
+    int  chromeMargin_ = 0, chromeRadius_ = 0;
+    bool chromeDark_ = false;
+    double chromeScale_ = 0.0;
+    void buildChrome();
+    void restoreCardAlpha();
+
+    std::map<std::wstring, Sprite> sprites_;
+    const Sprite& pillSprite(int w, int h, int radius, unsigned argb);
+    const Sprite& arrowSprite(bool left, int box, double scale, unsigned argb);
+    void blendSprite(const Sprite& sp, int x, int y);
+    void drawTextGdi(const std::wstring& t, HFONT hf, unsigned rgb, const RECT& rc, UINT align);
     // 排版核心：从 start 开始最多排 n 个候选，返回实际排入几个。
     // fill=true 时填充 cellIdx_/cellX_/cellW_/cellRow_（渲染用）；
     // fill=false 时只数个数（分页预计算用）。两条路径必须共用同一套规则，

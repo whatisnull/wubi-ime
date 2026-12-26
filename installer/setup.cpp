@@ -21,6 +21,7 @@
 #include <memory>
 #include <cmath>
 #include <cwchar>
+#include <cwctype>
 #include "../src/settings.h"
 #include "../src/brand.h"
 #include "../src/common.h"   // CLSID_WubiIME / GUID_WubiProfile —— GUID 的唯一权威来源
@@ -280,6 +281,145 @@ static bool runWow64Regsvr32(const std::wstring& dllPath, bool unregister) {
     return code == 0;
 }
 
+// ---------- 旧版本（历史 CLSID）残留清理 ----------
+// 每次发版壳代码可能变化，CI 会换一对新的 CLSID + Profile GUID，让已经打开的程序
+// 重新加载新 DLL（否则进程里缓存的旧壳会一直生效，界面/性能修复都看不到）。
+// 换 GUID 后必须把旧 GUID 从系统注册表和用户输入法列表里摘干净，否则 Win+Space 里
+// 会出现多个「王的五笔」。下面统一按「InprocServer32 指向 WubiIME.dll」识别自家旧 CLSID。
+static bool isWubiDllPath(const std::wstring& p) {
+    if (p.empty()) return false;
+    std::wstring lo = p;
+    for (auto& c : lo) c = (wchar_t)towlower(c);
+    size_t pos = lo.find_last_of(L"\\/");
+    std::wstring name = (pos == std::wstring::npos) ? lo : lo.substr(pos + 1);
+    return name == L"wubiime.dll" || name == L"wubiime_x86.dll";
+}
+
+static bool clsidInprocIsWubi(const std::wstring& clsid) {
+    if (clsid.empty()) return false;
+    const wchar_t* bases[] = {
+        L"Software\\Classes\\CLSID\\",
+        L"Software\\Classes\\WOW6432Node\\CLSID\\"
+    };
+    for (auto b : bases) {
+        std::wstring sub = std::wstring(b) + clsid + L"\\InprocServer32";
+        if (isWubiDllPath(regGetStr(HKEY_LOCAL_MACHINE, sub.c_str(), nullptr))) return true;
+    }
+    std::wstring sub = std::wstring(L"Software\\Classes\\CLSID\\") + clsid + L"\\InprocServer32";
+    return isWubiDllPath(regGetStr(HKEY_CURRENT_USER, sub.c_str(), nullptr));
+}
+
+static void collectOtherWubiClsids(std::vector<std::wstring>& out) {
+    out.clear();
+    struct Base { HKEY hk; const wchar_t* path; };
+    Base bases[] = {
+        { HKEY_LOCAL_MACHINE, L"Software\\Classes\\CLSID" },
+        { HKEY_LOCAL_MACHINE, L"Software\\Classes\\WOW6432Node\\CLSID" },
+        { HKEY_CURRENT_USER,  L"Software\\Classes\\CLSID" },
+    };
+    for (const auto& b : bases) {
+        HKEY k = nullptr;
+        if (RegOpenKeyExW(b.hk, b.path, 0, KEY_READ | KEY_ENUMERATE_SUB_KEYS, &k) != ERROR_SUCCESS) continue;
+        for (DWORD idx = 0;; ++idx) {
+            wchar_t name[128] = {};
+            DWORD len = 127;
+            LONG r = RegEnumKeyExW(k, idx, name, &len, nullptr, nullptr, nullptr, nullptr);
+            if (r == ERROR_NO_MORE_ITEMS) break;
+            if (r != ERROR_SUCCESS) continue;
+            if (name[0] != L'{') continue;
+            if (_wcsicmp(name, CLSID_STR) == 0) continue;
+            std::wstring inproc = std::wstring(b.path) + L"\\" + name + L"\\InprocServer32";
+            if (!isWubiDllPath(regGetStr(b.hk, inproc.c_str(), nullptr))) continue;
+            bool dup = false;
+            for (const auto& x : out) if (_wcsicmp(x.c_str(), name) == 0) { dup = true; break; }
+            if (!dup) out.push_back(name);
+        }
+        RegCloseKey(k);
+    }
+}
+
+static void deleteMachineWubiClsid(const std::wstring& clsid) {
+    std::wstring cls64 = std::wstring(L"Software\\Classes\\CLSID\\") + clsid;
+    std::wstring tip64 = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + clsid;
+    std::wstring cls32 = std::wstring(L"Software\\Classes\\WOW6432Node\\CLSID\\") + clsid;
+    std::wstring tip32 = std::wstring(L"Software\\WOW6432Node\\Microsoft\\CTF\\TIP\\") + clsid;
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, cls64.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, tip64.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, cls32.c_str());
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, tip32.c_str());
+}
+
+static void removeTipValueFromKey(HKEY hk, const wchar_t* key, const std::wstring& tip) {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(hk, key, 0, KEY_SET_VALUE, &k) == ERROR_SUCCESS) {
+        RegDeleteValueW(k, tip.c_str());
+        RegCloseKey(k);
+    }
+}
+
+// 从当前用户的输入法列表 / 排序项中移除所有非当前 CLSID 的自家旧条目
+static std::vector<std::wstring> g_oldWubiCls;
+static void removeOldWubiUserEntries() {
+    HMODULE m = LoadLibraryW(L"input.dll");
+    PFN_InstallLayoutOrTip fn = m ? (PFN_InstallLayoutOrTip)GetProcAddress(m, L"InstallLayoutOrTip") : nullptr;
+    std::vector<std::wstring> oldCls = g_oldWubiCls;
+    std::vector<std::wstring> more;
+    collectOtherWubiClsids(more);
+    for (const auto& c : more) {
+        bool dup = false;
+        for (const auto& x : oldCls) if (_wcsicmp(x.c_str(), c.c_str()) == 0) { dup = true; break; }
+        if (!dup) oldCls.push_back(c);
+    }
+    auto isOld = [&](const std::wstring& c) -> bool {
+        for (const auto& x : oldCls) if (_wcsicmp(x.c_str(), c.c_str()) == 0) return true;
+        return clsidInprocIsWubi(c);
+    };
+
+    for (int i = 0; i < 32; ++i) {
+        wchar_t nm[16];
+        swprintf(nm, 16, L"%08X", i);
+        std::wstring sub = std::wstring(SORT_ORDER_KEY) + L"\\" + nm;
+        std::wstring c = regGetStr(HKEY_CURRENT_USER, sub.c_str(), L"CLSID");
+        std::wstring p = regGetStr(HKEY_CURRENT_USER, sub.c_str(), L"Profile");
+        if (c.empty()) continue;
+        if (_wcsicmp(c.c_str(), CLSID_STR) == 0) continue;   // 当前条目由原流程单独处理
+        if (!isOld(c)) continue;
+        std::wstring tip = L"0804:" + c + p;
+        if (fn) fn(tip.c_str(), ILOT_UNINSTALL);
+        removeTipValueFromKey(HKEY_CURRENT_USER, USER_PROFILE_KEY, tip);
+        removeTipValueFromKey(HKEY_CURRENT_USER, L"Control Panel\\International\\User Profile", tip);
+        RegDeleteTreeW(HKEY_CURRENT_USER, sub.c_str());
+    }
+
+    const wchar_t* pkeys[] = {
+        USER_PROFILE_KEY,
+        L"Control Panel\\International\\User Profile"
+    };
+    for (auto pk : pkeys) {
+        HKEY k = nullptr;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, pk, 0, KEY_READ | KEY_SET_VALUE, &k) != ERROR_SUCCESS) continue;
+        std::vector<std::wstring> names;
+        for (DWORD idx = 0;; ++idx) {
+            wchar_t nm[160] = {};
+            DWORD len = 159;
+            LONG r = RegEnumValueW(k, idx, nm, &len, nullptr, nullptr, nullptr, nullptr);
+            if (r == ERROR_NO_MORE_ITEMS) break;
+            if (r != ERROR_SUCCESS) continue;
+            names.push_back(nm);
+        }
+        for (const auto& nm : names) {
+            if (nm.size() < 43 || nm.compare(0, 5, L"0804:") != 0) continue;
+            std::wstring c = nm.substr(5, 38);
+            if (_wcsicmp(c.c_str(), CLSID_STR) == 0) continue;
+            if (!isOld(c)) continue;
+            if (fn) fn(nm.c_str(), ILOT_UNINSTALL);
+            RegDeleteValueW(k, nm.c_str());
+        }
+        RegCloseKey(k);
+    }
+    if (m) FreeLibrary(m);
+}
+
 static bool inUserLanguageList() {
     return regValueExists(HKEY_CURRENT_USER, USER_PROFILE_KEY, IME_PROFILE_ID);
 }
@@ -362,6 +502,8 @@ static void removeFromUserLanguageList() {
         if (_wcsicmp(regGetStr(HKEY_CURRENT_USER, sub.c_str(), L"CLSID").c_str(), CLSID_STR) == 0)
             RegDeleteTreeW(HKEY_CURRENT_USER, sub.c_str());
     }
+    // 换 GUID 升级后，旧 CLSID 的条目也一并从列表里摘掉
+    removeOldWubiUserEntries();
 }
 // 管理员辅助进程：写入系统级注册（HKLM）
 static bool doMachineRegister(const std::wstring& dir) {
@@ -385,11 +527,18 @@ static bool doMachineRegister(const std::wstring& dir) {
         if (!machineRegisteredToX86(dllX86)) runWow64Regsvr32(dllX86, false);
         if (!machineRegisteredToX86(dllX86)) return false;   // 静默成功才是灾难，这里必须报错
     }
+    // 换 CLSID 升级后，把旧 CLSID 的系统级登记一起清掉（只清 InprocServer32 指向
+    // 自家 WubiIME*.dll 的条目，绝不碰其他输入法）
+    std::vector<std::wstring> oldCls;
+    collectOtherWubiClsids(oldCls);
+    for (const auto& c : oldCls) deleteMachineWubiClsid(c);
     return true;
 }
 // 管理员辅助进程：清除系统级注册（HKLM）
 static bool doMachineUnregister(const std::wstring& dir) {
     std::wstring dllPath = dir + L"\\WubiIME.dll";
+    std::vector<std::wstring> oldCls;
+    collectOtherWubiClsids(oldCls);
     HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     HMODULE mod = LoadLibraryW(dllPath.c_str());
     if (mod) {
@@ -414,6 +563,7 @@ static bool doMachineUnregister(const std::wstring& dir) {
     std::wstring tipX86 = std::wstring(L"Software\\WOW6432Node\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, clsX86.c_str());
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, tipX86.c_str());
+    for (const auto& c : oldCls) deleteMachineWubiClsid(c);
 
     return !regKeyExists(HKEY_LOCAL_MACHINE, cls.c_str()) &&
            !regKeyExists(HKEY_LOCAL_MACHINE, tip.c_str()) &&
@@ -670,12 +820,18 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
     case 3: {
         // 系统级注册（HKLM）：Win10/11 只承认系统级 TSF 注册；已注册且指向当前 DLL 时跳过，不重复弹 UAC。
         // 64 / 32 两份视图要分别判断：只修好 64 位就跳过提权，会导致 32 位宿主永远注册不上。
+        // 先记下旧 CLSID 清单（提权清理后 HKLM 里的旧登记会消失，第 4 步清用户列表还要用），
+        // 提权注册新 CLSID 时一并清理旧 CLSID 的系统级登记，已打开的程序切换输入法就会
+        // 重新加载新版 DLL，不需要重启程序或注销。
+        g_oldWubiCls.clear();
+        collectOtherWubiClsids(g_oldWubiCls);
         std::wstring dllPath = dir + L"\\WubiIME.dll";
         std::wstring dllX86 = dir + L"\\WubiIME_x86.dll";
         bool need64 = !machineRegisteredTo(dllPath);
         bool need32 = GetFileAttributesW(dllX86.c_str()) != INVALID_FILE_ATTRIBUTES &&
                       !machineRegisteredToX86(dllX86);
-        if (need64 || need32) {
+        bool needCleanOld = !g_oldWubiCls.empty();
+        if (need64 || need32 || needCleanOld) {
             std::wstring args = L"--register-machine --dir=\"" + dir + L"\"";
             std::wstring e2;
             if (!runElevatedSelf(args, e2)) {
@@ -695,6 +851,11 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
     }
     case 4: {
         // 清理旧版按用户注册的残留，避免与系统级注册重复
+        removeOldWubiUserEntries();
+        for (const auto& c : g_oldWubiCls) {
+            RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Classes\\CLSID\\") + c).c_str());
+            RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + c).c_str());
+        }
         {
             std::wstring cls = std::wstring(L"Software\\Classes\\CLSID\\") + CLSID_STR;
             std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
@@ -720,10 +881,13 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, buf)))
                 DeleteFileW((std::wstring(buf) + L"\\墨码五笔设置.lnk").c_str());
         }
-        // 最后一步：登记开机自启并起引擎预热，让"装完第一次打字卡几秒"消失。
-        // 这里刻意不杀旧引擎、也不删旧目录的任何文件：旧壳还映射在已经打开的进程里，
-        // 它随时可能按旧路径把旧引擎拉起来；引擎按同名管道单实例，新引擎抢不到就自己退出、
-        // 由旧引擎继续服务（协议一致），等这些程序重开或重启后自然切到新版本。
+        // 最后一步：停掉旧引擎、清走旧版本目录、启动新引擎预热。
+        // 以前刻意不杀旧引擎，结果升级后旧引擎一直常驻，新版引擎和壳的修复都上不来；
+        // 旧壳虽然还映射在已打开进程里，但旧 CLSID 的列表条目已在第 3 步摘除，
+        // 用户切一下「王的五笔」就会加载新 CLSID 的新 DLL，旧目录可以直接清走。
+        killEngineProcesses();
+        purgeSupersededInstall(dir);
+        killEngineProcesses();
         writeRunEntry(dir);
         startEngineForWarmUp(dir);
         return true;
@@ -927,6 +1091,9 @@ static bool doUninstall(const std::wstring& dirOverride = L"") {
         if (runElevatedSelf(L"--uninstall --dir=\"" + dir + L"\"", e)) return true;
     }
 
+    std::vector<std::wstring> oldClsForUninstall;
+    collectOtherWubiClsids(oldClsForUninstall);
+
     // 0) 先结束引擎，再把壳 DLL 弄掉，最后再杀一次。
     //    只杀引擎不够：宿主程序内存里的旧壳会立刻把引擎重新拉起来（实测 PID 会变、词库又被占住）。
     //    关键动作是让 WubiIME.dll 的目录项先消失 —— 引擎启动时会检查它，不在了就自己退出。
@@ -973,6 +1140,10 @@ static bool doUninstall(const std::wstring& dirOverride = L"") {
     RegDeleteTreeW(HKEY_CURRENT_USER, cls.c_str());
     std::wstring tip = std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + CLSID_STR;
     RegDeleteTreeW(HKEY_CURRENT_USER, tip.c_str());
+    for (const auto& c : oldClsForUninstall) {
+        RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Classes\\CLSID\\") + c).c_str());
+        RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Microsoft\\CTF\\TIP\\") + c).c_str());
+    }
     RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WubiIME");
     removeRunEntry();   // 开机自启项必须一起清掉，否则卸载后登录时还会去找已删除的引擎
 

@@ -2,6 +2,7 @@
 #include "candidate.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <string>
@@ -314,6 +315,9 @@ CandidateWindow::CandidateWindow() {}
 
 CandidateWindow::~CandidateWindow() {
     destroy();
+    releaseLayer();
+    releaseGdiFonts();
+    if (measureDC_) { DeleteDC(measureDC_); measureDC_ = nullptr; }
 }
 
 bool CandidateWindow::create(HINSTANCE hInst) {
@@ -504,12 +508,13 @@ void CandidateWindow::rebuildPageStarts() {
     const int total = (int)model_.items.size();
     const int cap   = model_.pageSize();
     if (total <= 0) { ps.assign(1, 0); model_.page = 0; return; }
-    // 整次分页预计算共用一套 DC/字体，避免 150~300 个候选各自 CreateFont/DeleteObject
+    // 整次分页预计算复用常驻 DC/字体，不再每次 show 重建 GDI 字体对象
     const Metrics m = makeMetrics(fontScale_);
-    WCHAR face[LF_FACESIZE] = {};
-    wcsncpy(face, candFaceName(), LF_FACESIZE - 1);
+    ensureMeasureFonts(m.candPx);
     MeasureFonts mf;
-    mf.init(face, (int)std::lround((REAL)m.candPx));
+    mf.dc = measureDC_;
+    mf.reg = getGdiFont(m.candPx, false);
+    mf.bold = getGdiFont(m.candPx, true);
 
     int start = 0;
     while (start < total && (int)ps.size() < 200) {
@@ -518,7 +523,6 @@ void CandidateWindow::rebuildPageStarts() {
         if (fit <= 0) fit = 1;                    // 防御：任何情况下都必须前进
         start += fit;
     }
-    mf.done();
     if (ps.empty()) ps.assign(1, 0);
     // 定位到「当前高亮所在的页」：翻页时 sel 就等于目标页起点，
     // 展开/折叠时也能停在用户正在看的那一批候选上，不会突然跳回最前面。
@@ -541,12 +545,12 @@ void CandidateWindow::computeLayout() {
     const int start    = model_.pageStart();
     const int n        = model_.visibleCount();
 
-    WCHAR face[LF_FACESIZE] = {};
-    wcsncpy(face, candFaceName(), LF_FACESIZE - 1);
+    ensureMeasureFonts(m.candPx);
     MeasureFonts mf;
-    mf.init(face, (int)std::lround((REAL)m.candPx));
+    mf.dc = measureDC_;
+    mf.reg = getGdiFont(m.candPx, false);
+    mf.bold = getGdiFont(m.candPx, true);
     layoutCount_ = layoutCells(start, n, true, &mf);
-    mf.done();
     model_.shownCount = layoutCount_;        // 回写：翻页按本页真实排入数推进
 
     // 行数按实际排入的候选决定：只有 3 个候选时不要留一大片空白
@@ -651,19 +655,43 @@ void CandidateWindow::onMouseMove(int x, int y) {
     else setHover(kind, -1);
 }
 
-void CandidateWindow::render() {
-    if (!hwnd_ || !visible_) return;
-    if (dragging_) return;   // 拖动中不重绘：UpdateLayeredWindow 会把窗口拉回旧坐标
-    if (!ensureGdiplus()) return;
-    computeLayout();
-    const Metrics m = makeMetrics(fontScale_);
-    const bool dark = (theme_ == 2) || (theme_ == 0 && systemUsesDarkTheme());
-    const Palette pal = makePalette(dark);
-    const double s = m.s;
+// ================= 渲染缓存与热路径 =================
+HFONT CandidateWindow::getGdiFont(int px, bool bold) {
+    if (px < 8) px = 8;
+    const int key = px * 2 + (bold ? 1 : 0);
+    auto it = gdiFonts_.find(key);
+    if (it != gdiFonts_.end()) return it->second;
+    HFONT hf = CreateFontW(-px, 0, 0, 0, bold ? FW_BOLD : FW_MEDIUM,
+                           FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                           OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                           CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
+                           candFaceName());
+    gdiFonts_[key] = hf;
+    return hf;
+}
 
-    HDC screenDC = GetDC(nullptr);
-    if (!screenDC) return;
+void CandidateWindow::ensureMeasureFonts(int candPx) {
+    const std::wstring face = candFaceName();
+    if (fontsScale_ != fontScale_ || fontsFace_ != face) {
+        releaseGdiFonts();
+        fontsScale_ = fontScale_;
+        fontsFace_ = face;
+    }
+    if (!measureDC_) measureDC_ = CreateCompatibleDC(nullptr);
+    getGdiFont(candPx, false);
+    getGdiFont(candPx, true);
+}
 
+void CandidateWindow::releaseGdiFonts() {
+    for (auto& kv : gdiFonts_) if (kv.second) DeleteObject(kv.second);
+    gdiFonts_.clear();
+    sprites_.clear();
+}
+
+bool CandidateWindow::ensureLayer(HDC screenDC) {
+    if (layerDC_ && layerBits_ && layerW_ == winW_ && layerH_ == winH_) return true;
+    releaseLayer();
+    if (winW_ <= 0 || winH_ <= 0) return false;
     BITMAPINFO bmi = {};
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = winW_;
@@ -675,247 +703,360 @@ void CandidateWindow::render() {
     HBITMAP dib = CreateDIBSection(screenDC, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
     if (!dib || !bits) {
         if (dib) DeleteObject(dib);
-        ReleaseDC(nullptr, screenDC);
-        return;
+        return false;
     }
-    HDC memDC = CreateCompatibleDC(screenDC);
-    HGDIOBJ oldBmp = SelectObject(memDC, dib);
+    HDC dc = CreateCompatibleDC(screenDC);
+    if (!dc) { DeleteObject(dib); return false; }
+    layerOldBmp_ = SelectObject(dc, dib);
+    layerDC_ = dc;
+    layerBmp_ = dib;
+    layerBits_ = bits;
+    layerW_ = winW_;
+    layerH_ = winH_;
+    return true;
+}
 
-    {
-        Bitmap bmp(winW_, winH_, winW_ * 4, PixelFormat32bppPARGB, (BYTE*)bits);
-        Graphics g(&bmp);
-        g.SetSmoothingMode(SmoothingModeAntiAlias);
-        // 不能用 PixelOffsetModeHighQuality：候选格内的 gap / 序号宽度都是缩放倍数的
-        // 乘积（6*s、16*s、4*s），小字时是小数坐标，HighQuality 会对文字做亚像素插值，
-        // 笔画整体发灰发虚（用户反馈「一层朦胧美」）。文字坐标另外强制取整。
-        g.SetPixelOffsetMode(PixelOffsetModeNone);
-        g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
-        // 提高文字对比度（GDI+ 默认 4，范围 0~12）：Gamma 校正后笔画更实，
-        // 小字号中文在灰度抗锯齿下才不至于「灰蒙蒙一层」。
-        g.SetTextContrast(6);
-        g.SetCompositingQuality(CompositingQualityHighQuality);
-        g.Clear(Color(0, 0, 0, 0));
-        g.TranslateTransform((REAL)margin_, (REAL)margin_);
+void CandidateWindow::releaseLayer() {
+    if (layerDC_) {
+        if (layerOldBmp_) SelectObject(layerDC_, layerOldBmp_);
+        DeleteDC(layerDC_);
+    }
+    if (layerBmp_) DeleteObject(layerBmp_);
+    layerDC_ = nullptr;
+    layerBmp_ = nullptr;
+    layerOldBmp_ = nullptr;
+    layerBits_ = nullptr;
+    layerW_ = layerH_ = 0;
+    chrome_.clear();
+    chromeW_ = chromeH_ = chromeCardW_ = chromeCardH_ = 0;
+}
 
-        // ---- 柔和阴影（多层圆角矩形叠加）----
-        for (int k = margin_; k >= 1; --k) {
-            REAL grow = (REAL)k;
-            RectF sr(-grow, -grow + 2.0f * (REAL)s, cardW_ + grow * 2, cardH_ + grow * 2);
-            REAL rr = m.radius + grow * 0.7f;
-            GraphicsPath sp;
-            makeRoundRect(sp, sr, rr);
-            int alpha = (int)(26.0 * (1.0 - (double)(k - 1) / std::max(1, margin_)));
-            if (dark) alpha = (int)(40.0 * (1.0 - (double)(k - 1) / std::max(1, margin_)));
-            SolidBrush sb(Color(std::max(1, alpha), pal.shadow.GetR(), pal.shadow.GetG(), pal.shadow.GetB()));
-            g.FillPath(&sb, &sp);
+// 只画一次静态外观：柔和阴影 + 圆角卡片底 + 描边。之后每个按键直接 memcpy 复用。
+void CandidateWindow::buildChrome() {
+    const Metrics m = makeMetrics(fontScale_);
+    const bool dark = chromeDark_;
+    const Palette pal = makePalette(dark);
+    const double s = m.s;
+    Bitmap bmp(winW_, winH_, winW_ * 4, PixelFormat32bppPARGB, (BYTE*)layerBits_);
+    Graphics g(&bmp);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
+    g.SetPixelOffsetMode(PixelOffsetModeNone);
+    g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    g.SetTextContrast(6);
+    g.SetCompositingQuality(CompositingQualityHighQuality);
+    g.Clear(Color(0, 0, 0, 0));
+    g.TranslateTransform((REAL)margin_, (REAL)margin_);
+
+    for (int k = margin_; k >= 1; --k) {
+        REAL grow = (REAL)k;
+        RectF sr(-grow, -grow + 2.0f * (REAL)s, cardW_ + grow * 2, cardH_ + grow * 2);
+        REAL rr = m.radius + grow * 0.7f;
+        GraphicsPath sp;
+        makeRoundRect(sp, sr, rr);
+        int alpha = (int)(26.0 * (1.0 - (double)(k - 1) / std::max(1, margin_)));
+        if (dark) alpha = (int)(40.0 * (1.0 - (double)(k - 1) / std::max(1, margin_)));
+        SolidBrush sb(Color(std::max(1, alpha), pal.shadow.GetR(), pal.shadow.GetG(), pal.shadow.GetB()));
+        g.FillPath(&sb, &sp);
+    }
+    fillRound(g, RectF(0, 0, (REAL)cardW_, (REAL)cardH_), (REAL)m.radius, pal.card);
+    strokeRound(g, RectF(0.5f, 0.5f, (REAL)cardW_ - 1.0f, (REAL)cardH_ - 1.0f),
+                (REAL)m.radius, pal.border, 1.0f);
+}
+
+void CandidateWindow::restoreCardAlpha() {
+    if (!layerBits_ || chrome_.size() != (size_t)winW_ * (size_t)winH_ * 4) return;
+    BYTE* work = (BYTE*)layerBits_;
+    for (int y = margin_; y < margin_ + cardH_ && y < winH_; ++y) {
+        size_t row = (size_t)y * (size_t)winW_ * 4;
+        for (int x = margin_; x < margin_ + cardW_ && x < winW_; ++x) {
+            size_t i = row + (size_t)x * 4;
+            // 只补卡片内部不透明区域（chrome alpha=255）；圆角外的半透明阴影保持原样
+            if (chrome_[i + 3] == 255) work[i + 3] = 255;
+        }
+    }
+}
+
+const CandidateWindow::Sprite& CandidateWindow::pillSprite(int w, int h, int radius, unsigned argb) {
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    std::wstring key = L"P|" + std::to_wstring(w) + L"|" + std::to_wstring(h) + L"|" +
+                       std::to_wstring(radius) + L"|" + std::to_wstring((unsigned long long)argb);
+    auto it = sprites_.find(key);
+    if (it != sprites_.end()) return it->second;
+
+    Sprite sp;
+    sp.w = w; sp.h = h;
+    sp.px.assign((size_t)w * (size_t)h * 4, 0);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = w;
+    bmi.bmiHeader.biHeight = -h;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (dib && bits) {
+        {
+            Bitmap bmp(w, h, w * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+            Graphics g(&bmp);
+            g.SetSmoothingMode(SmoothingModeAntiAlias);
+            g.SetPixelOffsetMode(PixelOffsetModeNone);
+            g.Clear(Color(0, 0, 0, 0));
+            fillRound(g, RectF(0, 0, (REAL)w, (REAL)h), (REAL)radius, Color(argb));
+        }
+        std::memcpy(sp.px.data(), bits, sp.px.size());
+    }
+    if (dib) DeleteObject(dib);
+    auto res = sprites_.emplace(key, std::move(sp));
+    return res.first->second;
+}
+
+const CandidateWindow::Sprite& CandidateWindow::arrowSprite(bool left, int box, double scale, unsigned argb) {
+    if (box < 1) box = 1;
+    std::wstring key = L"A|" + std::to_wstring(left ? 1 : 0) + L"|" + std::to_wstring(box) + L"|" +
+                       std::to_wstring((int)std::lround(scale * 1000.0)) + L"|" +
+                       std::to_wstring((unsigned long long)argb);
+    auto it = sprites_.find(key);
+    if (it != sprites_.end()) return it->second;
+
+    Sprite sp;
+    sp.w = box; sp.h = box;
+    sp.px.assign((size_t)box * (size_t)box * 4, 0);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = box;
+    bmi.bmiHeader.biHeight = -box;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (dib && bits) {
+        {
+            Bitmap bmp(box, box, box * 4, PixelFormat32bppPARGB, (BYTE*)bits);
+            Graphics g(&bmp);
+            g.SetSmoothingMode(SmoothingModeAntiAlias);
+            g.SetPixelOffsetMode(PixelOffsetModeNone);
+            g.Clear(Color(0, 0, 0, 0));
+            drawChevron(g, RectF(0, 0, (REAL)box, (REAL)box), left, Color(argb), (REAL)scale);
+        }
+        std::memcpy(sp.px.data(), bits, sp.px.size());
+    }
+    if (dib) DeleteObject(dib);
+    auto res = sprites_.emplace(key, std::move(sp));
+    return res.first->second;
+}
+
+void CandidateWindow::blendSprite(const Sprite& sp, int x, int y) {
+    if (!layerBits_ || sp.px.empty()) return;
+    for (int j = 0; j < sp.h; ++j) {
+        int dy = y + j;
+        if (dy < 0 || dy >= winH_) continue;
+        BYTE* dstRow = (BYTE*)layerBits_ + (size_t)dy * (size_t)winW_ * 4;
+        const BYTE* srcRow = sp.px.data() + (size_t)j * (size_t)sp.w * 4;
+        for (int i = 0; i < sp.w; ++i) {
+            int dx = x + i;
+            if (dx < 0 || dx >= winW_) continue;
+            const BYTE* src = srcRow + (size_t)i * 4;
+            BYTE a = src[3];
+            if (a == 0) continue;
+            BYTE* dst = dstRow + (size_t)dx * 4;
+            if (a == 255) {
+                dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = 255;
+            } else {
+                const int inv = 255 - a;
+                dst[0] = (BYTE)std::min(255, (int)src[0] + (int)dst[0] * inv / 255);
+                dst[1] = (BYTE)std::min(255, (int)src[1] + (int)dst[1] * inv / 255);
+                dst[2] = (BYTE)std::min(255, (int)src[2] + (int)dst[2] * inv / 255);
+                dst[3] = 255;
+            }
+        }
+    }
+}
+
+void CandidateWindow::drawTextGdi(const std::wstring& t, HFONT hf, unsigned rgb, const RECT& rc, UINT align) {
+    if (!layerDC_ || t.empty() || !hf) return;
+    HGDIOBJ old = SelectObject(layerDC_, hf);
+    SetBkMode(layerDC_, TRANSPARENT);
+    SetTextColor(layerDC_, (COLORREF)rgb);
+    RECT r = rc;
+    DrawTextW(layerDC_, t.c_str(), (int)t.size(), &r,
+              DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | align);
+    SelectObject(layerDC_, old);
+}
+
+void CandidateWindow::render() {
+    if (!hwnd_ || !visible_) return;
+    if (dragging_) return;   // 拖动中不重绘：UpdateLayeredWindow 会把窗口拉回旧坐标
+    if (!ensureGdiplus()) return;
+    computeLayout();
+    const Metrics m = makeMetrics(fontScale_);
+    const bool dark = (theme_ == 2) || (theme_ == 0 && systemUsesDarkTheme());
+    const Palette pal = makePalette(dark);
+    const double s = m.s;
+
+    ensureMeasureFonts(m.candPx);
+    HFONT hfCode     = getGdiFont(m.codePx, true);
+    HFONT hfCand     = getGdiFont(m.candPx, false);
+    HFONT hfCandBold = getGdiFont(m.candPx, true);
+    HFONT hfNum      = getGdiFont(m.numPx, false);
+    HFONT hfBadge    = getGdiFont(m.badgePx, false);
+    HFONT hfPage     = getGdiFont(m.pagePx, false);
+
+    HDC screenDC = GetDC(nullptr);
+    if (!screenDC) return;
+    if (!ensureLayer(screenDC)) { ReleaseDC(nullptr, screenDC); return; }
+
+    const bool needChrome = chrome_.size() != (size_t)winW_ * (size_t)winH_ * 4 ||
+                            chromeW_ != winW_ || chromeH_ != winH_ ||
+                            chromeCardW_ != cardW_ || chromeCardH_ != cardH_ ||
+                            chromeMargin_ != margin_ || chromeRadius_ != m.radius ||
+                            chromeDark_ != dark || chromeScale_ != fontScale_;
+    if (needChrome) {
+        chromeDark_ = dark;
+        chromeScale_ = fontScale_;
+        buildChrome();
+        chromeW_ = winW_; chromeH_ = winH_;
+        chromeCardW_ = cardW_; chromeCardH_ = cardH_;
+        chromeMargin_ = margin_; chromeRadius_ = m.radius;
+        chrome_.assign((BYTE*)layerBits_, (BYTE*)layerBits_ + (size_t)winW_ * (size_t)winH_ * 4);
+    } else {
+        std::memcpy(layerBits_, chrome_.data(), chrome_.size());
+    }
+
+    auto rgbOf = [](const Color& c) -> unsigned {
+        return (unsigned)(c.GetR() | (c.GetG() << 8) | (c.GetB() << 16));
+    };
+    auto drawText = [&](const std::wstring& t, HFONT hf, const Color& c,
+                        const RectF& rc, UINT align) {
+        RECT r = { (LONG)std::lround(rc.X) + margin_,
+                   (LONG)std::lround(rc.Y) + margin_,
+                   (LONG)std::lround(rc.X + rc.Width) + margin_,
+                   (LONG)std::lround(rc.Y + rc.Height) + margin_ };
+        drawTextGdi(t, hf, rgbOf(c), r, align);
+    };
+
+    // ---- 顶栏：编码 ----
+    if (!code_.empty()) {
+        std::wstring cw(code_.begin(), code_.end());
+        drawText(cw, hfCode, pal.code,
+                 RectF((REAL)m.padX, -1.0f * (REAL)s, 160.0f * (REAL)s, (REAL)m.headerH), DT_LEFT);
+    }
+
+    // ---- 页码导航 ----
+    if (model_.pageCount() > 1) {
+        auto drawArrowBox = [&](const RECT& rc, bool left, bool enabled, bool hovered) {
+            int bx = margin_ + rc.left;
+            int by = margin_ + rc.top;
+            int bw = rc.right - rc.left;
+            int bh = rc.bottom - rc.top;
+            if (bw <= 0 || bh <= 0) return;
+            if (hovered && enabled) {
+                const Sprite& bg = pillSprite(bw, bh, R(m.navBox * 0.5), pal.arrowHoverBg.GetValue());
+                blendSprite(bg, bx, by);
+            }
+            const unsigned argb = enabled ? pal.arrow.GetValue() : pal.arrowDisabled.GetValue();
+            const Sprite& ar = arrowSprite(left, bw, s, argb);
+            blendSprite(ar, bx, by);
+        };
+        drawArrowBox(prevRect_, true, model_.page > 0, hoverKind_ == 2);
+        drawArrowBox(nextRect_, false, model_.page + 1 < model_.pageCount(), hoverKind_ == 3);
+
+        std::wstring pg = std::to_wstring(model_.page + 1) + L" / " +
+                          std::to_wstring(model_.pageCount());
+        drawText(pg, hfPage, pal.pageText,
+                 RectF((REAL)prevRect_.right, (REAL)prevRect_.top,
+                       (REAL)(nextRect_.left - prevRect_.right),
+                       (REAL)(prevRect_.bottom - prevRect_.top)), DT_CENTER);
+    }
+
+    // 顶栏分隔线
+    if (model_.visibleCount() > 0) {
+        RECT dr = { margin_ + m.padX, margin_ + m.headerH - 1,
+                    margin_ + cardW_ - m.padX, margin_ + m.headerH };
+        HBRUSH divBr = CreateSolidBrush((COLORREF)rgbOf(pal.border));
+        if (divBr) {
+            FillRect(layerDC_, &dr, divBr);
+            DeleteObject(divBr);
+        }
+    }
+
+    // ---- 候选词网格 ----
+    const int n = layoutCount_;
+    const int start = model_.pageStart();
+    const REAL numW = 16.0f * (REAL)s;
+    const REAL gapL = 6.0f * (REAL)s;
+    const REAL gapNum = 6.0f * (REAL)s;
+    const REAL padR = 8.0f * (REAL)s;
+
+    for (int i = 0; i < n; ++i) {
+        const int idx = cellIdx_[i];
+        const int gi = start + idx;
+        const int cellX = m.padX + cellX_[i];
+        const int cellW = cellW_[i];
+        const int cellY = m.headerH + cellRow_[i] * m.itemH;
+        const Candidate& c = model_.items[gi];
+
+        bool selected = (gi == model_.sel);
+        bool hovered = (hoverKind_ == 4 && hoverIdx_ == gi);
+        if (selected || hovered) {
+            int sw = cellW - R(2 * s);
+            int sh = m.itemH - R(4 * s);
+            if (sw > 0 && sh > 0) {
+                const Sprite& bg = pillSprite(sw, sh, R(8 * s),
+                                              selected ? pal.selBg.GetValue() : pal.hoverBg.GetValue());
+                blendSprite(bg, margin_ + cellX + R(1 * s), margin_ + cellY + R(2 * s));
+            }
         }
 
-        // ---- 卡片底与描边 ----
-        fillRound(g, RectF(0, 0, (REAL)cardW_, (REAL)cardH_), (REAL)m.radius, pal.card);
-        strokeRound(g, RectF(0.5f, 0.5f, (REAL)cardW_ - 1.0f, (REAL)cardH_ - 1.0f),
-                    (REAL)m.radius, pal.border, 1.0f);
+        std::wstring num;
+        if (idx < 9) num = std::to_wstring(idx + 1);
+        else if (idx == 9) num = L"0";
+        if (!num.empty()) {
+            drawText(num, hfNum, selected ? pal.selIndex : pal.index,
+                     RectF((REAL)cellX + gapL, (REAL)cellY, numW, (REAL)m.itemH), DT_RIGHT);
+        }
 
-        // ---- 字体（思源黑体优先，见 candFaceName）----
-        FontFamily famCand(candFaceName());
-        FontFamily* pf = &famCand;
-        Font fBrand(pf, (REAL)m.brandPx, FontStyleRegular, UnitPixel);
-        Font fCode(pf, (REAL)m.codePx, FontStyleBold, UnitPixel);
-        Font fCand(pf, (REAL)m.candPx, FontStyleRegular, UnitPixel);
-        Font fCandBold(pf, (REAL)m.candPx, FontStyleBold, UnitPixel);
-        Font fNum(pf, (REAL)m.numPx, FontStyleRegular, UnitPixel);
-        Font fChip(pf, (REAL)m.chipPx, FontStyleRegular, UnitPixel);
-        Font fBadge(pf, (REAL)m.badgePx, FontStyleRegular, UnitPixel);
-        Font fPage(pf, (REAL)m.pagePx, FontStyleRegular, UnitPixel);
+        REAL wordX = (REAL)cellX + gapL + numW + gapNum;
+        REAL wordW = (REAL)cellX + cellW - padR - wordX;
+        Color wc = selected ? pal.selText : (c.custom ? pal.customText : pal.text);
+        HFONT wf = selected ? hfCandBold : hfCand;
+        RectF wr(wordX, (REAL)cellY, wordW, (REAL)m.itemH);
 
-        auto measure = [&](const std::wstring& t, const Font& f) -> SizeF {
-            RectF layout(0, 0, 2000, 300), out;
-            g.MeasureString(t.c_str(), (INT)t.size(), &f, layout, &out);
-            return SizeF(out.Width, out.Height);
-        };
-        // ---- 文字统一走 GDI ----
-        // GDI+ 在带 alpha 的位图上会禁用 ClearType，只剩灰度抗锯齿，16px 中文就是
-        // 一层灰雾（用户连续三轮反馈「看不清」）。GDI 的 ClearType 能做次像素渲染，
-        // 代价是它会把 alpha 字节清零，由 restoreAlpha 补回。背景是实色卡片，
-        // 次像素混合才有正确的底色可用。
-        std::map<std::wstring, HFONT> fontCache;
-        auto gdiFont = [&](const Font& f) -> HFONT {
-            FontFamily famTmp;
-            f.GetFamily(&famTmp);
-            WCHAR face[LF_FACESIZE] = {};
-            famTmp.GetFamilyName(face);
-            const int px = (int)std::lround(f.GetSize());
-            const bool bold = (f.GetStyle() & FontStyleBold) != 0;
-            std::wstring key = std::wstring(face) + L"|" + std::to_wstring(px) + (bold ? L"B" : L"M");
-            auto it = fontCache.find(key);
-            if (it != fontCache.end()) return it->second;
-            HFONT hf = CreateFontW(-px, 0, 0, 0, bold ? FW_BOLD : FW_MEDIUM,
-                                   FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                                   OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
-                                   CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face);
-            fontCache[key] = hf;
-            return hf;
-        };
-        // 文字宽度的权威值：与绘制用的是同一个 HFONT，量多少就画多少。
-        // 不能用上面那个 GDI+ 的 measure —— 它会附加尾部空白（每字 +1.8px），
-        // 徽标位置会跟着偏。
-        auto measureGdi = [&](const std::wstring& t, const Font& f) -> int {
-            if (t.empty()) return 0;
-            HFONT hf = gdiFont(f);
-            HGDIOBJ old = SelectObject(memDC, hf);
+        bool showBadge = false;
+        int textW = 0;
+        const REAL badgeW = 15.0f * (REAL)s;
+        const REAL badgeGap = 3.0f * (REAL)s;
+        if (c.custom) {
+            HGDIOBJ oldF = SelectObject(layerDC_, wf);
             SIZE sz = {};
-            GetTextExtentPoint32W(memDC, t.c_str(), (int)t.size(), &sz);
-            SelectObject(memDC, old);
-            return sz.cx;
-        };
-        auto drawText = [&](const std::wstring& t, const Font& f, const Color& c,
-                            const RectF& rc, StringAlignment align, bool) {
-            // rc 是卡片内坐标（Graphics 已做 TranslateTransform），位图坐标要加 margin_
-            RECT r = { (LONG)std::lround(rc.X) + margin_,
-                       (LONG)std::lround(rc.Y) + margin_,
-                       (LONG)std::lround(rc.X + rc.Width) + margin_,
-                       (LONG)std::lround(rc.Y + rc.Height) + margin_ };
-            UINT flags = DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX;
-            if (align == StringAlignmentCenter) flags |= DT_CENTER;
-            else if (align == StringAlignmentFar) flags |= DT_RIGHT;
-            else flags |= DT_LEFT;
-            HFONT hf = gdiFont(f);
-            HGDIOBJ old = SelectObject(memDC, hf);
-            SetBkMode(memDC, TRANSPARENT);
-            SetTextColor(memDC, RGB(c.GetR(), c.GetG(), c.GetB()));
-            g.Flush();   // 先让 GDI+ 的图形落到内存，再叠加 GDI 文字
-            DrawTextW(memDC, t.c_str(), (int)t.size(), &r, flags);
-            // 只补卡片内部的 alpha：卡片外的投影区本身是半透明（alpha 只有十几），
-            // 一旦被强制改成 255 就会在阴影里划出一道硬边。
-            LONG l = r.left, t2 = r.top, rt = r.right, bt = r.bottom;
-            if (l < margin_) l = margin_;
-            if (t2 < margin_) t2 = margin_;
-            if (rt > margin_ + cardW_) rt = margin_ + cardW_;
-            if (bt > margin_ + cardH_) bt = margin_ + cardH_;
-            restoreAlpha((BYTE*)bits, winW_ * 4, l, t2, rt - l, bt - t2);
-            SelectObject(memDC, old);
-        };
-        auto releaseFonts = [&]() {
-            for (auto& kv : fontCache) if (kv.second) DeleteObject(kv.second);
-            fontCache.clear();
-        };
-
-        // ---- 顶栏：只留编码（「王」徽标已按用户要求去掉，顶栏更干净）----
-        if (!code_.empty()) {
-            std::wstring cw(code_.begin(), code_.end());
-            drawText(cw, fCode, pal.code,
-                     RectF((REAL)m.padX, -1.0f * (REAL)s, 160.0f * (REAL)s, (REAL)m.headerH),
-                     StringAlignmentNear, false);
+            GetTextExtentPoint32W(layerDC_, c.text.c_str(), (int)c.text.size(), &sz);
+            SelectObject(layerDC_, oldF);
+            textW = sz.cx;
+            showBadge = (REAL)textW + badgeGap + badgeW <= wordW + 1.0f;
         }
-
-        // ---- 「更多 +」胶囊已移除（改为顶栏只保留页码翻页）----
-
-        // ---- 页码导航 ----
-        if (model_.pageCount() > 1) {
-            auto drawArrowBox = [&](const RECT& rc, bool left, bool enabled, bool hovered) {
-                if (hovered && enabled) {
-                    fillRound(g, RectF((REAL)rc.left, (REAL)rc.top,
-                                       (REAL)(rc.right - rc.left), (REAL)(rc.bottom - rc.top)),
-                              (REAL)m.navBox * 0.5f, pal.arrowHoverBg);
-                }
-                drawChevron(g, RectF((REAL)rc.left, (REAL)rc.top,
-                                     (REAL)(rc.right - rc.left), (REAL)(rc.bottom - rc.top)),
-                            left, enabled ? pal.arrow : pal.arrowDisabled, (REAL)s);
-            };
-            drawArrowBox(prevRect_, true, model_.page > 0, hoverKind_ == 2);
-            drawArrowBox(nextRect_, false, model_.page + 1 < model_.pageCount(), hoverKind_ == 3);
-
-            std::wstring pg = std::to_wstring(model_.page + 1) + L" / " +
-                              std::to_wstring(model_.pageCount());
-            drawText(pg, fPage, pal.pageText,
-                     RectF((REAL)prevRect_.right, (REAL)prevRect_.top,
-                           (REAL)(nextRect_.left - prevRect_.right),
-                           (REAL)(prevRect_.bottom - prevRect_.top)),
-                     StringAlignmentCenter, false);
+        drawText(c.text, wf, wc, wr, DT_LEFT);
+        if (showBadge) {
+            REAL bx = wordX + (REAL)textW + badgeGap;
+            REAL bh = 15.0f * (REAL)s;
+            REAL by = (REAL)cellY + ((REAL)m.itemH - bh) / 2.0f;
+            const Sprite& bg = pillSprite(R(badgeW), R(bh), R(4 * s), pal.badgeBg.GetValue());
+            blendSprite(bg, margin_ + R(bx), margin_ + R(by));
+            drawText(L"新", hfBadge, selected ? pal.selText : pal.badgeText,
+                     RectF(bx, by - 0.5f, badgeW, bh), DT_CENTER);
         }
-
-        // 顶栏分隔线：编码行与候选区之间给一道极淡的分隔线，整块白面才不显得平板
-        if (model_.visibleCount() > 0) {
-            SolidBrush divBr(pal.border);
-            g.FillRectangle(&divBr, RectF((REAL)m.padX, (REAL)(m.headerH - 1),
-                                          (REAL)(cardW_ - m.padX * 2), 1.0f));
-        }
-
-        // ---- 候选词网格 ----
-        const int n = layoutCount_;   // 由 computeLayout 决定：等宽格 + 长词延伸到行尾
-        const int start = model_.pageStart();
-        const REAL numW = 16.0f * (REAL)s;
-        const REAL gapL = 6.0f * (REAL)s;
-        const REAL gapNum = 6.0f * (REAL)s;   // 与 computeLayout 保持一致
-        const REAL padR = 8.0f * (REAL)s;
-
-        for (int i = 0; i < n; ++i) {
-            const int idx = cellIdx_[i];        // 该格对应的候选页内索引
-            int gi = start + idx;
-            const Candidate& c = model_.items[gi];
-            int cellX = m.padX + cellX_[i];
-            int cellW = cellW_[i];
-            int cellY = m.headerH + cellRow_[i] * m.itemH;
-
-            bool selected = (gi == model_.sel);
-            bool hovered = (hoverKind_ == 4 && hoverIdx_ == gi);
-            if (selected || hovered) {
-                RectF sb((REAL)(cellX + R(1 * s)), (REAL)(cellY + R(2 * s)),
-                         (REAL)(cellW - R(2 * s)), (REAL)(m.itemH - R(4 * s)));
-                fillRound(g, sb, 8.0f * (REAL)s, selected ? pal.selBg : pal.hoverBg);
-            }
-
-            // 序号：当前页第 1~9 个显示 1~9，第 10 个显示 0（与键盘 1~9/0 对应），其余不显示。
-            // 被跳过的候选不占格但序号仍按真实位置显示，按对应数字键照样能选到它。
-            std::wstring num;
-            if (idx < 9) num = std::to_wstring(idx + 1);
-            else if (idx == 9) num = L"0";
-            if (!num.empty()) {
-                drawText(num, fNum, selected ? pal.selIndex : pal.index,
-                         RectF((REAL)cellX + gapL, (REAL)cellY, numW, (REAL)m.itemH),
-                         StringAlignmentFar, false);
-            }
-
-            REAL wordX = (REAL)cellX + gapL + numW + gapNum;
-            REAL wordW = (REAL)cellX + cellW - padR - wordX;
-            Color wc = selected ? pal.selText : (c.custom ? pal.customText : pal.text);
-            const Font& wf = selected ? fCandBold : fCand;
-            RectF wr(wordX, (REAL)cellY, wordW, (REAL)m.itemH);
-
-            // 自造新词显示「新」小徽标。格宽只按「词」算（不再为徽标预留），
-            // 所以文字永远占满格、完整显示；徽标只挂在文字右侧的剩余空白里，
-            // 剩余空间不够就干脆不画徽标 —— 文字完整优先于这个标识。
-            bool showBadge = false;
-            int textW = 0;
-            const REAL badgeW = 15.0f * (REAL)s;
-            const REAL badgeGap = 3.0f * (REAL)s;
-            if (c.custom) {
-                textW = measureGdi(c.text, wf);
-                showBadge = (REAL)textW + badgeGap + badgeW <= wordW + 1.0f;
-            }
-            drawText(c.text, wf, wc, wr, StringAlignmentNear, false);
-            if (showBadge) {
-                REAL bx = wordX + (REAL)textW + badgeGap;
-                REAL bh = 15.0f * (REAL)s;
-                REAL by = (REAL)cellY + ((REAL)m.itemH - bh) / 2.0f;
-                fillRound(g, RectF(bx, by, badgeW, bh), 4.0f * (REAL)s, pal.badgeBg);
-                drawText(L"新", fBadge, selected ? pal.selText : pal.badgeText,
-                         RectF(bx, by - 0.5f, badgeW, bh), StringAlignmentCenter, false);
-            }
-        }
-        releaseFonts();
     }
+
+    restoreCardAlpha();
 
     POINT ptDst = { cardX_ - margin_, cardY_ - margin_ };
     SIZE sz = { winW_, winH_ };
     POINT ptSrc = { 0, 0 };
     BLENDFUNCTION bf = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
-    UpdateLayeredWindow(hwnd_, screenDC, &ptDst, &sz, memDC, &ptSrc, 0, &bf, ULW_ALPHA);
+    UpdateLayeredWindow(hwnd_, screenDC, &ptDst, &sz, layerDC_, &ptSrc, 0, &bf, ULW_ALPHA);
 
-    SelectObject(memDC, oldBmp);
-    DeleteObject(dib);
-    DeleteDC(memDC);
     ReleaseDC(nullptr, screenDC);
-
     ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
 }
 
