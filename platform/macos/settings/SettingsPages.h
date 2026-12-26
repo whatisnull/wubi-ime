@@ -33,6 +33,9 @@
 @interface SXNotesPage    : SXPage @end
 @interface SXAboutPage    : SXPage @end
 
+// 外观切换后，页面里创建时按旧配色定色的静态元素（页头标题、副标题、固定按钮）按新配色重设并重画
+void SXRecolorPage(SXPage *p);
+
 // 在线抓取（串行试镜像；回调在后台线程）——设置程序自检也用它
 void SXFetchAny(NSArray<NSString *> *urls, NSUInteger i,
                 void (^done)(NSData *data, NSString *usedURL, NSString *err));

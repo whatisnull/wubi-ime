@@ -1,4 +1,5 @@
 #import "SettingsWindow.h"
+#include "settings.h"
 
 NSString *const SXAppName = @"王的五笔设置";
 NSString *const SXBrandCN = @"王的五笔";
@@ -19,6 +20,7 @@ static const CGFloat kSideW = 200;
 @property (nonatomic, strong) SXWindow *win;
 @property (nonatomic, strong) SXSidebar *sidebar;
 @property (nonatomic, strong) NSScrollView *scroll;
+@property (nonatomic, strong) NSBox *sepLine;
 @property (nonatomic, strong) NSMutableArray<SXPage *> *pages;
 @property (nonatomic) NSInteger current;
 @end
@@ -36,6 +38,8 @@ static const CGFloat kSideW = 200;
     if ((self = [super init])) {
         _pages = [NSMutableArray array];
         [self buildWindow];
+        // 打开时即按用户选过的配色定下界面深浅（上次选了浅色/深色，本次打开也保持一致）
+        [self applyUserTheme];
         // 系统深浅色切换时要整体重画：主题色是固定 RGB（不是动态系统色），
         // 不重画的话窗口、侧栏、候选窗预览都会停在旧配色上。
         [[NSDistributedNotificationCenter defaultCenter]
@@ -47,19 +51,32 @@ static const CGFloat kSideW = 200;
     return self;
 }
 
+- (void)applyUserTheme {
+    UiSettings st = loadUiSettings(userSettingsPath());
+    [SXTheme applyWindowTheme:st.theme];
+    [self refreshForAppearance];
+}
+
+// 外观变化后的整体重画：窗口、侧栏、分隔线、所有已建页面、候选窗预览
+- (void)refreshForAppearance {
+    NSPoint keep = self.scroll.contentView.bounds.origin;
+    self.win.backgroundColor = [SXTheme bg];
+    self.win.contentView.wantsLayer = YES;
+    self.win.contentView.layer.backgroundColor = [SXTheme bg].CGColor;
+    self.sepLine.fillColor = [SXTheme border];
+    [self.sidebar setNeedsDisplay:YES];
+    for (SXPage *p in self.pages) { [p refresh]; SXRecolorPage(p); }
+    [self selectPage:self.current];
+    SXRecolorPage(self.scroll.documentView);
+    // 重建会回到页顶，这里把用户原来盯的位置还回去
+    [self.scroll.contentView scrollToPoint:keep];
+    [self.scroll reflectScrolledClipView:self.scroll.contentView];
+}
+
 - (void)systemAppearanceChanged:(NSNotification *)note {
     // 该通知可能从非主线程发出，先回主线程再动界面
     dispatch_async(dispatch_get_main_queue(), ^{
-        NSPoint keep = self.scroll.contentView.bounds.origin;
-        self.win.backgroundColor = [SXTheme bg];
-        self.win.contentView.wantsLayer = YES;
-        self.win.contentView.layer.backgroundColor = [SXTheme bg].CGColor;
-        [self.sidebar setNeedsDisplay:YES];
-        for (SXPage *p in self.pages) [p refresh];
-        [self selectPage:self.current];
-        // 重建会回到页顶，这里把用户原来盯的位置还回去
-        [self.scroll.contentView scrollToPoint:keep];
-        [self.scroll reflectScrolledClipView:self.scroll.contentView];
+        [self refreshForAppearance];
     });
 }
 
@@ -106,6 +123,7 @@ static const CGFloat kSideW = 200;
     _win = w;
     _sidebar = side;
     _scroll = sv;
+    _sepLine = line;
     [self selectPage:0];
 }
 

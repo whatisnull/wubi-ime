@@ -23,4 +23,7 @@ extern NSString *const SXBrandCN;
 // 供菜单栏与页面调用
 - (void)selectPage:(NSInteger)index;
 
+// 按已保存的「候选窗配色」应用整个设置界面的深浅（选浅色→界面浅色，选深色→界面深色，跟随系统→随系统）
+- (void)applyUserTheme;
+
 @end

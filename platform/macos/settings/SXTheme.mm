@@ -35,6 +35,18 @@ NSString *SXVersionShort(void) {
 + (NSColor *)danger    { return [self dark] ? RGB(255, 105, 97)  : RGB(220, 38, 38); }
 + (NSColor *)warn      { return [self dark] ? RGB(255, 179, 64)  : RGB(217, 119, 6); }
 
++ (void)applyWindowTheme:(int)theme {
+    // 与 Windows 版对齐：设置界面整体的深浅跟随「候选窗配色」的选择，
+    // 不再只变候选窗预览。0=跟随系统（交还给系统外观），1=浅色，2=深色。
+    if (theme == 1) {
+        NSApp.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+    } else if (theme == 2) {
+        NSApp.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    } else {
+        NSApp.appearance = nil;
+    }
+}
+
 + (NSFont *)font:(CGFloat)size bold:(BOOL)bold {
     // 界面是中文的。systemFontOfSize 给的是 SF Pro，字体里没有汉字，于是每个汉字
     // 都要走一次字体回退查找；版本说明那种上万字的长文本会因此慢到十几秒。

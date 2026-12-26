@@ -6,6 +6,7 @@
 #import "SXTheme.h"
 #include <string>
 #include "sxdic.h"
+#include "settings.h"
 
 @interface SXAppDelegate : NSObject <NSApplicationDelegate>
 @property (nonatomic, strong) NSStatusItem *statusItem;
@@ -27,6 +28,15 @@
         return;
     }
 
+    // 主题联动自检：WangWubi86Settings -themecheck <目录>
+    // 真按外观设置页上的「深色 / 浅色 / 跟随系统」按钮，逐次截图，核对整个设置界面是否跟着变
+    NSUInteger tcIdx = [args indexOfObject:@"-themecheck"];
+    if (tcIdx != NSNotFound && tcIdx + 1 < args.count) {
+        [self runThemeCheckInto:args[tcIdx + 1]];
+        [NSApp terminate:nil];
+        return;
+    }
+
     // 命令行自检：-check（联网比对版本）、-dictcheck（在线合并词库）
     // 用来在没有图形交互的情况下验证这两条链路是不是真的通，结果打到 stderr。
     if ([args containsObject:@"-check"]) {
@@ -41,6 +51,55 @@
     // 带 -silent 启动时只驻留菜单栏（登录项用），否则直接亮窗口
     BOOL silent = [args containsObject:@"-silent"];
     if (!silent) [[SXSettingsController shared] showWindow];
+}
+
+- (NSButton *)themeButtonTag:(NSInteger)tag inView:(NSView *)v {
+    if ([v isKindOfClass:[SXButton class]] && v.tag == tag &&
+        [NSStringFromSelector(((NSButton *)v).action) isEqualToString:@"pickTheme:"])
+        return (NSButton *)v;
+    for (NSView *c in v.subviews) {
+        NSButton *b = [self themeButtonTag:tag inView:c];
+        if (b) return b;
+    }
+    return nil;
+}
+
+- (void)snapshotWindow:(NSWindow *)w to:(NSString *)dir name:(NSString *)name {
+    NSView *v = w.contentView;
+    [v layoutSubtreeIfNeeded];
+    [w displayIfNeeded];
+    NSBitmapImageRep *rep = [v bitmapImageRepForCachingDisplayInRect:v.bounds];
+    [v cacheDisplayInRect:v.bounds toBitmapImageRep:rep];
+    NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    [png writeToFile:[dir stringByAppendingPathComponent:name] atomically:YES];
+}
+
+- (void)runThemeCheckInto:(NSString *)dir {
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir
+                              withIntermediateDirectories:YES attributes:nil error:nil];
+    SXSettingsController *c = [SXSettingsController shared];
+    [c showWindow];
+    [c selectPage:1];
+
+    UiSettings orig = loadUiSettings(userSettingsPath());
+    NSArray<NSNumber *> *seq = @[@2, @1, @0];   // 深色、浅色、跟随系统
+    NSArray<NSString *> *names = @[@"0-before.png", @"1-after-dark.png",
+                                   @"2-after-light.png", @"3-after-auto.png"];
+    [self snapshotWindow:c.window to:dir name:names[0]];
+    for (NSUInteger i = 0; i < seq.count; i++) {
+        NSInteger tag = seq[i].integerValue;
+        NSButton *b = [self themeButtonTag:tag inView:c.window.contentView];
+        if (b == nil) {
+            fprintf(stderr, "themecheck: 找不到配色按钮 tag=%ld\n", (long)tag);
+            continue;
+        }
+        [b performClick:nil];
+        UiSettings now = loadUiSettings(userSettingsPath());
+        fprintf(stderr, "themecheck: 点击 tag=%ld 后配置 theme=%d\n", (long)tag, now.theme);
+        [self snapshotWindow:c.window to:dir name:names[i + 1]];
+    }
+    saveUiSettings(userSettingsPath(), orig);
+    fprintf(stderr, "themecheck: 已还原原配置 theme=%d\n", orig.theme);
 }
 
 - (void)runVersionCheck {
@@ -245,7 +304,7 @@ int main(int argc, const char *argv[]) {
         // （-shot 自检模式不参与，否则宿主机上有实例时会直接退出、不出图）
         NSArray<NSString *> *a0 = [[NSProcessInfo processInfo] arguments];
         BOOL shotMode = [a0 containsObject:@"-shot"] || [a0 containsObject:@"-check"] ||
-                        [a0 containsObject:@"-dictcheck"];
+                        [a0 containsObject:@"-dictcheck"] || [a0 containsObject:@"-themecheck"];
         NSString *bid = shotMode ? nil : [[NSBundle mainBundle] bundleIdentifier];
         if (bid.length) {
             BOOL other = NO;

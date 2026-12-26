@@ -284,21 +284,40 @@ static NSTextField *TitleLabel(NSString *t, CGFloat size) {
 }
 
 // 页面标题：与 Windows 版 drawHeader 同版式（19pt 粗体标题 + 11.2pt 灰副标题）
+// 标题栏只在页面创建时搭一次，不随 rebuild 重建；打上标记，切换外观时按新配色重设文字色。
+static const NSInteger kTagPageTitle = 1001;
+static const NSInteger kTagPageSubtitle = 1002;
+
 static NSView *PageHeader(NSString *title, NSString *sub, CGFloat width) {
     NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, 54)];
     NSTextField *t = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 26, width, 26)];
+    t.tag = kTagPageTitle;
     t.stringValue = title ?: @"";
     t.font = [SXTheme font:19 bold:YES];
     t.textColor = [SXTheme text];
     t.bezeled = NO; t.drawsBackground = NO; t.editable = NO; t.selectable = NO;
     [v addSubview:t];
     NSTextField *s = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 2, width, 18)];
+    s.tag = kTagPageSubtitle;
     s.stringValue = sub ?: @"";
     s.font = [SXTheme font:11.2 bold:NO];
     s.textColor = [SXTheme textMuted];
     s.bezeled = NO; s.drawsBackground = NO; s.editable = NO; s.selectable = NO;
     [v addSubview:s];
     return v;
+}
+
+static void SXRecolorTree(NSView *v) {
+    if ([v isKindOfClass:[NSTextField class]]) {
+        if (v.tag == kTagPageTitle) ((NSTextField *)v).textColor = [SXTheme text];
+        else if (v.tag == kTagPageSubtitle) ((NSTextField *)v).textColor = [SXTheme textMuted];
+    }
+    [v setNeedsDisplay:YES];
+    for (NSView *c in v.subviews) SXRecolorTree(c);
+}
+
+void SXRecolorPage(SXPage *p) {
+    SXRecolorTree(p);
 }
 
 // 数字圆点行：与 Windows 版三步/如何升级同款（浅蓝圆 + 序号 + 正文）
@@ -853,6 +872,7 @@ static const int kScales[3] = {100, 115, 130};
     st.theme = 0;
     if (saveUiSettings(userSettingsPath(), st)) {
         [self saveWithMessage:@"已恢复默认：候选 100% · 跟随系统。" color:[SXTheme success]];
+        [[SXSettingsController shared] applyUserTheme];
     } else {
         [self saveWithMessage:@"写入失败：请检查用户配置目录权限。" color:[SXTheme danger]];
     }
@@ -890,6 +910,8 @@ static const int kScales[3] = {100, 115, 130};
     _pendingTheme = (int)sender.tag;
     [self rebuildButtonsOnly];
     [self save];
+    // 选浅色/深色/跟随系统后，设置界面本身也跟着变（与 Windows 版一致）
+    [[SXSettingsController shared] applyUserTheme];
 }
 
 // 只更新按钮的选中态，不重建整页（避免闪烁与跳动）

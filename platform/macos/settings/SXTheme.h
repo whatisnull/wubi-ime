@@ -23,6 +23,8 @@ NSString *SXVersionShort(void);
 @property (class, readonly) NSColor *danger;
 @property (class, readonly) NSColor *warn;
 + (NSFont *)font:(CGFloat)size bold:(BOOL)bold;
+// 设置窗口自身的外观跟随「候选窗配色」：0 跟随系统 / 1 浅色 / 2 深色（与 Windows 版一致）
++ (void)applyWindowTheme:(int)theme;
 @end
 
 // 圆角卡片：自带底色与 1px 描边
