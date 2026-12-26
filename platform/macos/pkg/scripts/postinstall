@@ -4,6 +4,21 @@ set -u
 
 APP="/Library/Input Methods/WangWubi86.app"
 CONSOLE_USER="$(/usr/bin/stat -f "%Su" /dev/console 2>/dev/null)"
+UID_NUM=""
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+    UID_NUM="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null)"
+fi
+LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+# 以登录用户、且在该用户的图形登录会话里执行（launchctl asuser 切 bootstrap 会话）。
+# 直接 sudo -u 只换了 euid，会话仍是安装器的，TIS 的偏好/通知不一定落到用户 GUI 会话。
+run_as_user() {
+    if [ -n "$UID_NUM" ]; then
+        /bin/launchctl asuser "$UID_NUM" /usr/bin/sudo -u "$CONSOLE_USER" "$@"
+    else
+        "$@"
+    fi
+}
 
 /usr/bin/xattr -dr com.apple.quarantine "$APP" 2>/dev/null
 /usr/sbin/chown -R root:wheel "$APP" 2>/dev/null
@@ -11,46 +26,52 @@ CONSOLE_USER="$(/usr/bin/stat -f "%Su" /dev/console 2>/dev/null)"
 /bin/chmod 755 "$APP" 2>/dev/null
 /bin/chmod 755 "$APP/Contents/MacOS/WangWubi86" 2>/dev/null
 
-# 结束可能还在跑的旧输入法进程：如果之前从设置程序卸载（旧版卸载脚本没杀进程），
-# 或升级前已经启动过，这个进程会一直占着输入法连接，新装上的版本选中了也切不过去、
-# 打不出字。只按自家可执行文件路径杀，不碰别的输入法。
+# 结束可能还在跑的旧输入法进程：卸载残留或升级前已启动的旧进程会占着输入法连接，
+# 新装上的版本选中了也切不过去、打不出字。只按自家可执行文件路径杀，不碰别的输入法。
 /usr/bin/pkill -9 -f "$APP/Contents/MacOS/WangWubi86" 2>/dev/null || true
 
-# 以登录用户身份注册，才能落到该用户的 TIS 会话里。
-# 注意：这里必须限时。输入源相关的系统调用在某些情况下会长时间阻塞，
-# 一旦卡住，安装器就一直停在「正在运行软件包脚本…」。限时 5 秒，超时就放弃，
-# 用户之后在「系统设置 → 键盘 → 文字输入」里手动添加即可，不影响安装。
-TOOL="$APP/Contents/MacOS/wubi-register"
-if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
-    /usr/bin/perl -e 'alarm 20; exec @ARGV' \
-        /usr/bin/sudo -u "$CONSOLE_USER" "$TOOL" "$APP" >/tmp/wubi-register.log 2>&1 || true
-fi
-
-# 让输入法守护进程重新扫描目录（这一句很快，且不会重启菜单栏）
-/usr/bin/killall imklaunchagent 2>/dev/null || true
-
-# 登记写进 plist 之后，系统设置的「输入法」列表和菜单栏的下拉都是各自缓存着的，
-# 不重启菜单代理就要等下次登录才看得到新输入法。这一步必须以登录用户身份做：
-# root 杀不到用户的 GUI 进程，所以要过 launchctl asuser。
-UID_NUM="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null)"
-if [ -n "$UID_NUM" ]; then
-    /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
-    # 菜单栏那个「输入法」图标并不总随代理重启自动重建，表现是：输入法已装好、
-    # 系统设置里也有，但菜单栏光秃秃没有图标，用户没地方点。对 visible 做一次
-    # false -> true 的翻转可以强制重建，代价只有一次菜单栏瞬时消失。
-    /bin/launchctl asuser "$UID_NUM" /usr/bin/defaults write com.apple.TextInputMenu visible -bool false 2>/dev/null || true
-    /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
-    /bin/sleep 1
-    /bin/launchctl asuser "$UID_NUM" /usr/bin/defaults write com.apple.TextInputMenu visible -bool true 2>/dev/null || true
-    /bin/launchctl asuser "$UID_NUM" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
-fi
-
-# 让 LaunchServices 以真实安装位为准。若系统里还留着指向旧位置（打包暂存目录、
-# 临时目录）的记录，imklaunchagent 会按那条去启动，报 LaunchInputMethod error -50，
-# 表现就是「输入法选中了但打不出字」。
-LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+# 1) 先把新包以真实安装位登记进登录用户的 LaunchServices，等它落稳。
+#    之前这一步放在最后：postinstall 先把 imklaunchagent / 菜单代理 / 系统设置唤起来时，
+#    新包的 LaunchServices 记录还没落好，imklaunchagent 直接报
+#    LaunchInputMethod() Error, status=-50；旧登录会话里 CoreServicesUIAgent 也还拿着
+#    卸载前旧包的缓存，之后点菜单里的「王的五笔」发不起新进程，只能注销重登才好。
 if [ -x "$LSREG" ]; then
-    "$LSREG" -f "$APP" >/dev/null 2>&1 || true
+    run_as_user "$LSREG" -f "$APP" >/dev/null 2>&1 || "$LSREG" -f "$APP" >/dev/null 2>&1 || true
+fi
+/bin/sleep 1
+
+# 2) 以登录用户身份注册、启用输入源（限时 20 秒，避免输入源系统调用卡住安装器）。
+#    注意：TISRegisterInputSource 在 macOS 新版本上会顺带拉起系统设置的键盘面板，
+#    所以必须在 LaunchServices 登记之后再做，否则面板/预览会先去拉一个还没登记好的包。
+TOOL="$APP/Contents/MacOS/wubi-register"
+if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
+    /usr/bin/perl -e 'alarm 20; exec @ARGV' \
+        /bin/launchctl asuser "$UID_NUM" /usr/bin/sudo -u "$CONSOLE_USER" "$TOOL" "$APP" >/tmp/wubi-register.log 2>&1 || true
+fi
+
+# 3) 注册完成后再让依赖输入源列表的系统代理重新加载：
+#    - imklaunchagent：重新枚举 /Library/Input Methods
+#    - TextInputMenuAgent：菜单栏输入法列表；visible 翻转一次强制重建菜单栏图标
+#    - TextInputSwitcher：Ctrl+Space 切换器的输入源缓存
+#    - CoreServicesUIAgent：真正替切换动作去拉起输入法进程的代理；它若带着卸载前的旧记录，
+#      切换请求不会落到新装上的 app（点了没反应），重启后重新按新记录拉起
+/usr/bin/killall imklaunchagent 2>/dev/null || true
+if [ -n "$UID_NUM" ]; then
+    run_as_user /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+    # 菜单栏那个「输入法」图标并不总随代理重启自动重建，对 visible 做一次
+    # false -> true 的翻转可以强制重建，代价只有一次菜单栏瞬时消失。
+    run_as_user /usr/bin/defaults write com.apple.TextInputMenu visible -bool false 2>/dev/null || true
+    run_as_user /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+    /bin/sleep 1
+    run_as_user /usr/bin/defaults write com.apple.TextInputMenu visible -bool true 2>/dev/null || true
+    run_as_user /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+    run_as_user /usr/bin/killall TextInputSwitcher 2>/dev/null || true
+    run_as_user /usr/bin/killall CoreServicesUIAgent 2>/dev/null || true
+fi
+
+# 4) 最后再补一次 LaunchServices 登记（幂等），确保被重启的代理读到新包记录
+if [ -x "$LSREG" ]; then
+    run_as_user "$LSREG" -f "$APP" >/dev/null 2>&1 || true
 fi
 
 exit 0
