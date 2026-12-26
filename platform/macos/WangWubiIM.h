@@ -8,8 +8,10 @@
 
 @interface WangWubiInputController : IMKInputController {
 @private
-    id _currentClient;          // 最近一次激活的文本客户端
+    id _currentClient;          // 最近一次激活/收到按键的文本客户端
     WubiCandidatePanel *_panel;
     BOOL _hasMarked;            // 当前是否显示着内嵌预编辑（编码串）
+    BOOL _clientSawMarked;      // 本次组合中客户端是否确实报告过 marked text
+    NSTimer *_watchdog;         // 候选窗自愈校验（发现客户端已丢弃预编辑就收起）
 }
 @end

@@ -35,6 +35,27 @@ static InputCore &coreInstance(void) {
 static std::mutex g_coreMutex;
 static BOOL         g_coreReady = NO;
 
+// IMK 会为每个客户端应用各创建一个控制器实例，但进程内只有一份引擎。
+// 这里登记所有存活控制器并记录当前真正持有焦点的那个：全局只允许活动控制器
+// 的候选窗留在屏幕上。否则旧控制器没收到 deactivateServer 时，它的候选窗会
+// 永久卡在桌面上、不响应任何按键，而按键其实已经路由给另一个控制器/客户端。
+static NSHashTable<WangWubiInputController *> *allControllers(void) {
+    static NSHashTable *table = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ table = [NSHashTable weakObjectsHashTable]; });
+    return table;
+}
+
+static __weak WangWubiInputController *gActiveController = nil;
+
+static void resetSharedEngineState(void) {
+    std::lock_guard<std::mutex> lk(g_coreMutex);
+    if (g_coreReady) {
+        wubi_ipc::KeyReply dummy;
+        coreInstance().onFocusLost(dummy);
+    }
+}
+
 static void ensureCoreLoaded(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -149,7 +170,24 @@ static BOOL isShiftVk(uint32_t vk) {
     return vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT;
 }
 
+// IMK 客户端代理（IMKTextInput）没有 hasMarkedText，只有 markedRange。
+static BOOL clientHasMarkedText(id client) {
+    if (!client || ![client respondsToSelector:@selector(markedRange)]) return NO;
+    const NSRange mr = [client markedRange];
+    return mr.location != NSNotFound && mr.length > 0;
+}
+
 #pragma mark - 控制器
+
+@interface WangWubiInputController ()
+- (void)hideOtherControllers;
+- (void)abandonPanelOnly;
+- (void)startWatchdog;
+- (void)stopWatchdog;
+- (void)validateComposition;
+- (BOOL)clientDroppedMarkedText;
+- (void)resetForDroppedComposition;
+@end
 
 @implementation WangWubiInputController
 
@@ -160,6 +198,9 @@ static BOOL isShiftVk(uint32_t vk) {
     _currentClient = inputClient;
     _panel = [[WubiCandidatePanel alloc] init];
     _hasMarked = NO;
+    _clientSawMarked = NO;
+    _watchdog = nil;
+    [allControllers() addObject:self];
 
     __weak WangWubiInputController *weakSelf = self;
     _panel.onPick = ^(NSInteger globalIndex) {
@@ -171,6 +212,13 @@ static BOOL isShiftVk(uint32_t vk) {
     ensureCoreLoaded();
     [self refreshUiStyle];
     return self;
+}
+
+- (void)dealloc {
+    [_watchdog invalidate];
+    _watchdog = nil;
+    [_panel hidePanel];
+    [allControllers() removeObject:self];
 }
 
 // 读取外观设置并应用到候选窗（对应 Windows 的 refreshUiSettings）
@@ -193,29 +241,52 @@ static BOOL isShiftVk(uint32_t vk) {
 }
 
 - (void)activateServer:(id)sender {
-    _currentClient = sender;
+    const BOOL wasActive = (gActiveController == self);
+    const BOOL sameClient = (sender == _currentClient);
+    _currentClient = sender ?: _currentClient;
+
+    // 新焦点（或换了客户端）一定从空组合开始：清掉共享引擎里上一个控制器
+    // 遗留的编码，并收起其它控制器可能还留在屏幕上的候选窗。
+    // 同一控制器、同一客户端重复激活时不动当前组合，避免误清正在输入的编码。
+    if (!wasActive || !sameClient) {
+        [self hideOtherControllers];
+        resetSharedEngineState();
+        _hasMarked = NO;
+        _clientSawMarked = NO;
+        [self stopWatchdog];
+        [_panel hidePanel];
+    }
+    gActiveController = self;
     [self refreshUiStyle];
-    NSLog(@"[WangWubi] activated");
+    NSLog(@"[WangWubi] activated (%p)", self);
 }
 
 - (void)deactivateServer:(id)sender {
     (void)sender;
-    // 与 Windows 的 Deactivate 一致：取消未上屏编码，收起候选窗
-    {
-        std::lock_guard<std::mutex> lk(g_coreMutex);
-        if (g_coreReady) {
-            wubi_ipc::KeyReply dummy;
-            coreInstance().onFocusLost(dummy);
-        }
-    }
+    const BOOL wasActive = (gActiveController == self);
+
+    // 自己的窗和校验计时器无论如何都先收掉
+    [self stopWatchdog];
     [_panel hidePanel];
     _hasMarked = NO;
-    NSLog(@"[WangWubi] deactivated");
+    _clientSawMarked = NO;
+
+    // 只有当前活动控制器失活时才清共享引擎；否则一个迟到的旧控制器失活
+    // 会把新活动控制器刚开始的组合状态清掉。
+    if (wasActive) {
+        gActiveController = nil;
+        resetSharedEngineState();
+    }
+    NSLog(@"[WangWubi] deactivated (%p)%@", self, wasActive ? @"" : @" [stale]");
 }
 
 // 系统要求提交/取消组合（切换输入法、点击别处等）
 - (void)commitComposition:(id)sender {
-    [self cancelComposition:sender];
+    if (gActiveController == self || gActiveController == nil) {
+        [self cancelComposition:sender];
+    } else {
+        [self abandonPanelOnly];
+    }
 }
 
 // IMK 默认只往 handleEvent 转发 keyDown（recognizedEvents 默认返回 NSKeyDownMask）。
@@ -231,6 +302,28 @@ static BOOL isShiftVk(uint32_t vk) {
 
 - (BOOL)handleEvent:(NSEvent *)event client:(id)sender {
     if (!g_coreReady) return NO;
+
+    if (sender) _currentClient = sender;
+
+    // 能收到按键，说明本控制器此刻才是真正活动的那个。若记录对不上，说明焦点
+    // 切换时系统漏发了 activate/deactivate（Chromium 类客户端常见）：收掉其它
+    // 控制器的残留候选窗，复位共享引擎，让当前按键从干净状态开始。
+    if (gActiveController != self) {
+        [self hideOtherControllers];
+        resetSharedEngineState();
+        _hasMarked = NO;
+        _clientSawMarked = NO;
+        [self stopWatchdog];
+        [_panel hidePanel];
+        gActiveController = self;
+        NSLog(@"[WangWubi] 接管活动控制器 (%p)", self);
+    }
+
+    // 客户端（典型如 Chromium/Electron 的输入框被页面重渲染或清空）可能已经
+    // 悄悄丢掉了预编辑却不再通知输入法；每个按键前核对一次，避免拿旧编码继续拼。
+    if ([self clientDroppedMarkedText]) {
+        [self resetForDroppedComposition];
+    }
 
     // 外观设置热加载：Windows 版每次按键都检查 settings.ini 有没有变，改完下一次按键就生效；
     // macOS 版原来只在切换到本输入法时读一次，用户在设置里改了配色或字号看不到变化。
@@ -409,6 +502,8 @@ static BOOL isShiftVk(uint32_t vk) {
             [client insertText:text replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
         }
         _hasMarked = NO;
+        _clientSawMarked = NO;
+        [self stopWatchdog];
     } else if (r.cancelPreedit) {
         if (_hasMarked && client) {
             [client setMarkedText:@""
@@ -416,6 +511,8 @@ static BOOL isShiftVk(uint32_t vk) {
                 replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
         }
         _hasMarked = NO;
+        _clientSawMarked = NO;
+        [self stopWatchdog];
     } else if (!r.preedit.empty()) {
         NSString *pre = W2NS(r.preedit);
         if (client) {
@@ -429,6 +526,8 @@ static BOOL isShiftVk(uint32_t vk) {
                    selectionRange:NSMakeRange(pre.length, 0)
                 replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
             _hasMarked = YES;
+            _clientSawMarked = clientHasMarkedText(client) ? YES : NO;
+            [self startWatchdog];
         }
     }
 
@@ -437,6 +536,7 @@ static BOOL isShiftVk(uint32_t vk) {
         [self showCandidates:r client:client];
     } else {
         [_panel hidePanel];
+        [self stopWatchdog];
     }
 
     // 3) setConversion（中英状态）在 macOS 上不需要写系统隔间：
@@ -444,6 +544,9 @@ static BOOL isShiftVk(uint32_t vk) {
 }
 
 - (void)showCandidates:(const wubi_ipc::KeyReply &)r client:(id)client {
+    // 全局只允许一个候选窗：显示自己之前，先收起其它控制器可能残留的窗口
+    [self hideOtherControllers];
+
     NSMutableArray<NSString *> *list = [NSMutableArray arrayWithCapacity:r.candidates.size()];
     for (const auto &w : r.candidates) [list addObject:W2NS(w)];
 
@@ -457,6 +560,7 @@ static BOOL isShiftVk(uint32_t vk) {
         if (local < 0) local = 0;
         [_panel selectIndex:local];
     }
+    [self startWatchdog];
     // 同一编码：保留壳自己的页码与展开状态，不再被引擎的 selIndex 拉回第 1 页
 }
 
@@ -510,6 +614,86 @@ static BOOL WubiCaretRectUsable(NSRect r) {
     return NSMakeRect(m.x, m.y - 20, 2, 20);
 }
 
+#pragma mark - 候选窗归属与自愈
+
+// 只收窗和本地状态，不碰共享引擎、不回调任何客户端（供其它控制器调用）
+- (void)abandonPanelOnly {
+    [self stopWatchdog];
+    _hasMarked = NO;
+    _clientSawMarked = NO;
+    [_panel hidePanel];
+}
+
+- (void)hideOtherControllers {
+    NSArray<WangWubiInputController *> *list = [allControllers() allObjects];
+    for (WangWubiInputController *c in list) {
+        if (c != self) [c abandonPanelOnly];
+    }
+}
+
+- (void)startWatchdog {
+    if (_watchdog) return;
+    __weak WangWubiInputController *weakSelf = self;
+    _watchdog = [NSTimer timerWithTimeInterval:0.2
+                                       repeats:YES
+                                         block:^(NSTimer *timer) {
+        (void)timer;
+        [weakSelf validateComposition];
+    }];
+    [[NSRunLoop mainRunLoop] addTimer:_watchdog forMode:NSRunLoopCommonModes];
+}
+
+- (void)stopWatchdog {
+    [_watchdog invalidate];
+    _watchdog = nil;
+}
+
+// 候选窗可见期间每 0.2 秒核对一次：
+//  1. 自己不是当前活动控制器了（焦点已转走但没收到 deactivateServer）→ 收窗；
+//  2. 客户端已经丢掉了预编辑（hasMarkedText 从 YES 变成 NO，典型是网页输入框
+//     被页面重渲染/清空）→ 取消残留编码并收窗，避免窗口永久卡住不动。
+- (void)validateComposition {
+    @autoreleasepool {
+        if (!_panel.isPanelVisible) {
+            [self stopWatchdog];
+            return;
+        }
+        if (gActiveController != self) {
+            _hasMarked = NO;
+            _clientSawMarked = NO;
+            [_panel hidePanel];
+            [self stopWatchdog];
+            NSLog(@"[WangWubi] 自愈：候选窗已不属于当前活动控制器，收起残留窗口 (%p)", self);
+            return;
+        }
+        id client = _currentClient;
+        if (!_hasMarked || !client) return;
+        if (![client respondsToSelector:@selector(markedRange)]) return;
+        if (clientHasMarkedText(client)) {
+            _clientSawMarked = YES;
+        } else if (_clientSawMarked) {
+            [self resetForDroppedComposition];
+        }
+    }
+}
+
+// 客户端曾经报告过预编辑、现在却没有了 → 说明它没通知输入法就自己清掉了组合
+- (BOOL)clientDroppedMarkedText {
+    if (!_panel.isPanelVisible || !_hasMarked || !_clientSawMarked) return NO;
+    id client = _currentClient;
+    if (!client || ![client respondsToSelector:@selector(markedRange)]) return NO;
+    return !clientHasMarkedText(client);
+}
+
+- (void)resetForDroppedComposition {
+    resetSharedEngineState();
+    _hasMarked = NO;
+    _clientSawMarked = NO;
+    [self stopWatchdog];
+    [_panel hidePanel];
+    NSLog(@"[WangWubi] 自愈：客户端已丢弃预编辑，取消残留编码并收起候选窗 (%p)", self);
+}
+
 - (void)cancelIfComposing:(id)sender {
     if (!_hasMarked && !_panel.isPanelVisible) return;
     [self cancelComposition:sender];
@@ -517,13 +701,16 @@ static BOOL WubiCaretRectUsable(NSRect r) {
 
 - (void)cancelComposition:(id)sender {
     wubi_ipc::KeyReply rep;
-    {
+    // 只有当前活动控制器（或尚无活动控制器）才清共享引擎，避免旧控制器误清
+    if (gActiveController == self || gActiveController == nil) {
         std::lock_guard<std::mutex> lk(g_coreMutex);
         if (g_coreReady) coreInstance().onFocusLost(rep);
     }
     [self applyReply:rep client:sender];
-    [_panel hidePanel];
+    [self stopWatchdog];
     _hasMarked = NO;
+    _clientSawMarked = NO;
+    [_panel hidePanel];
 }
 
 @end
