@@ -268,9 +268,15 @@
 - (void)buildStatusItem {
     NSStatusBar *sb = [NSStatusBar systemStatusBar];
     NSStatusItem *item = [sb statusItemWithLength:NSVariableStatusItemLength];
+    // 菜单栏用模板单色图：优先用输入法同款矢量 PDF（圆角方块镂空「五」），
+    // 系统会按菜单栏深浅色自动着色；位图 menubar.png 是蓝底白字，套模板会压成一块纯白方块，只作兜底。
     NSImage *img = nil;
-    NSString *path = [[NSBundle mainBundle] pathForResource:@"menubar" ofType:@"png"];
-    if (path) img = [[NSImage alloc] initWithContentsOfFile:path];
+    NSString *pdfPath = [[NSBundle mainBundle] pathForResource:@"wangwubi" ofType:@"pdf"];
+    if (pdfPath) img = [[NSImage alloc] initWithContentsOfFile:pdfPath];
+    if (img == nil) {
+        NSString *path = [[NSBundle mainBundle] pathForResource:@"menubar" ofType:@"png"];
+        if (path) img = [[NSImage alloc] initWithContentsOfFile:path];
+    }
     if (img == nil) img = [NSImage imageNamed:NSImageNameActionTemplate];
     img.size = NSMakeSize(18, 18);
     [img setTemplate:YES];

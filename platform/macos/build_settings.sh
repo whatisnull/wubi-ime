@@ -24,7 +24,8 @@ cp "$SET_SRC/Info.plist" "$APP/Contents/Info.plist"
 # Info.plist 必须可读：权限变成 600 时系统读不到，图标会退回占位图、输入法也可能加载不上
 chmod 644 "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
-# 菜单栏图标复用输入法那套
+# 菜单栏图标复用输入法那套：矢量模板 PDF 优先（圆角方块镂空「五」，菜单栏按深浅色着色），位图仅作兜底
+cp "$SRC/assets/wangwubi.pdf" "$APP/Contents/Resources/wangwubi.pdf" 2>/dev/null || true
 cp "$SRC/assets/menubar.png" "$APP/Contents/Resources/menubar.png" 2>/dev/null || true
 cp "$SRC/assets/menubar@2x.png" "$APP/Contents/Resources/menubar@2x.png" 2>/dev/null || true
 cp "$SRC/assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || true
