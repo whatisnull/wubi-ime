@@ -1,9 +1,11 @@
 #!/bin/bash
 # pkg 安装后脚本：修权限、去 quarantine、注册到 Text Input Sources
-# 设计原则：只动自家的文件与进程，不碰任何系统输入法代理。
-# 以前这里 killall imklaunchagent / TextInputMenuAgent / TextInputSwitcher /
-# CoreServicesUIAgent：这些代理被结束后在旧登录会话里不会立即重建（要等下次登录），
-# 结果装完 Ctrl+Space 切不过去、点了没反应，用户必须注销重登才能用。
+# 设计原则：只动自家的文件与进程；绝不重启 TextInputMenuAgent / TextInputSwitcher /
+# CoreServicesUIAgent（它们被结束后在旧登录会话里不会立即重建，要等下次登录，
+# 会导致装完切不过去、必须注销重登）。
+# 只对 imklaunchagent 做一次定向重启：它是 launchd KeepAlive 常驻代理，结束/重启后
+# 会立刻由 launchd 拉起并重新扫描 /Library/Input Methods，清掉它缓存的旧安装路径；
+# 不碰其它系统代理，不影响当前会话。
 set -u
 
 APP="/Library/Input Methods/WangWubi86.app"
@@ -65,17 +67,22 @@ if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && 
     log "register: $(tr '\n' ';' < /tmp/wubi-register.log 2>/dev/null)"
 fi
 
-# 3) 仅当用户之前已经手动把输入法加进了键盘列表（覆盖安装/升级）时，才在用户图形
-#    会话里后台预热启动新版输入法（不抢焦点、不出 Dock 图标），让升级立刻生效；
-#    首次安装不启动任何进程，等用户自己在键盘设置里添加后再由系统拉起。
-if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
-    if run_as_user "$TOOL" --is-enabled >/dev/null 2>&1; then
-        run_as_user /usr/bin/open -g "$APP" >/dev/null 2>&1 || log "warm launch: open failed"
-        /bin/sleep 1
-        log "already in keyboard list, warm launched: $(/usr/bin/pgrep -fl "$APP/Contents/MacOS/WangWubi86" 2>/dev/null | tr '\n' ';')"
-    else
-        log "not in keyboard list yet, skip warm launch (user will add manually)"
-    fi
+# 3) 定向重启 imklaunchagent（只此一个，KeepAlive 会立即重建），清掉它对旧安装路径/
+#    旧连接名的缓存，避免首次安装后系统按需拉起输入法时找不到新包。
+if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
+    OLD_IMK="$(/usr/bin/pgrep -x imklaunchagent 2>/dev/null | tr '\n' ' ')"
+    run_as_user /bin/launchctl kickstart -k "gui/$UID_NUM/com.apple.imklaunchagent" >/dev/null 2>&1 || true
+    /bin/sleep 1
+    log "imklaunchagent restarted: old=${OLD_IMK:-?} new=$(/usr/bin/pgrep -x imklaunchagent 2>/dev/null | tr '\n' ' ')"
+fi
+
+# 4) 在用户图形会话里后台预热启动新版输入法（不抢焦点、不出 Dock 图标，也不改任何
+#    输入源配置/不把输入法加进键盘列表）。让输入法进程先就位并登记好 IMK 连接，
+#    用户随后在键盘设置里手动添加后切过去即可立即使用，无需注销；升级时也能直接生效。
+if [ -x "$APP/Contents/MacOS/WangWubi86" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
+    run_as_user /usr/bin/open -g "$APP" >/dev/null 2>&1 || log "warm launch: open failed"
+    /bin/sleep 1
+    log "warm launched: $(/usr/bin/pgrep -fl "$APP/Contents/MacOS/WangWubi86" 2>/dev/null | tr '\n' ';')"
 fi
 
 log "postinstall done"
