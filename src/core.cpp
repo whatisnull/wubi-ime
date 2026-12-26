@@ -239,27 +239,34 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
     ensureFresh();
 
     // ---------------- 测试阶段：只决定是否接管 ----------------
+    // TEST 回复只需要 eaten，不需要候选列表。以前这里也顺手把上一次的 150~300 条
+    // 候选整包序列化一遍，Windows 每按一键要跑两趟管道（TEST+DOWN），白搬一倍数据。
     if (req.phase == PHASE_TEST) {
+        auto replyTest = [&](bool eaten) {
+            fillReply(out, eaten);
+            out.candidates.clear();
+            out.showCand = 0;
+        };
         if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
             shiftDown_ = true;
             shiftUsed_ = false;
-            fillReply(out, !cmdMod);
+            replyTest(!cmdMod);
             return;
         }
         // 带 Shift 的普通按键一定是组合使用（Shift+字母/数字），必须记成「已用」，
         // 不能等抬起时当成单击切中英。macOS 的 Shift 由输入法进程轮询系统修饰键状态补发，
         // 按下沿可能晚于第一个组合键到达，所以这里用 req.mods 里的 Shift 位兜底。
         if ((shiftDown_ || shift) && vk != VK_PROCESSKEY) shiftUsed_ = true;
-        if (cmdMod)   { fillReply(out, false); return; }
+        if (cmdMod)   { replyTest(false); return; }
         // 大写锁定（CapsLock 亮）：字母键直通，交给系统输出大写英文，不当作五笔编码。
         // 微软五笔/搜狗在锁定状态下都是这个行为。
-        if (req.mods & kModCaps) { fillReply(out, false); return; }
-        if (!zhMode_) { fillReply(out, false); return; }
+        if (req.mods & kModCaps) { replyTest(false); return; }
+        if (!zhMode_) { replyTest(false); return; }
 
-        if (settings_.punct && !shift && punctFor(vk, false)) { fillReply(out, true); return; }
+        if (settings_.punct && !shift && punctFor(vk, false)) { replyTest(true); return; }
         if (settings_.punct && shift && punctFor(vk, true) &&
-            vk != VK_OEM_PLUS && vk != VK_OEM_MINUS) { fillReply(out, true); return; }
-        if (shift) { fillReply(out, false); return; }
+            vk != VK_OEM_PLUS && vk != VK_OEM_MINUS) { replyTest(true); return; }
+        if (shift) { replyTest(false); return; }
 
         bool eat = false;
         if (!code_.empty()) {
@@ -274,7 +281,7 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
             if (hasPrefix(vkToCode(vk))) eat = true;
         }
         if (!eat) resetDiscovery(discovery_);
-        fillReply(out, eat);
+        replyTest(eat);
         return;
     }
 

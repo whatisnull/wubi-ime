@@ -10,6 +10,47 @@
 
 using namespace Gdiplus;
 
+// 排版测量复用：以前每量一个候选都 GetDC + CreateFont + DeleteObject 一次，
+// 一屏 150~300 个候选就是每按一个键创建 150~300 个字体对象，老机器上一按一卡、
+// 连打时按键消息越积越多，停手后还要再忙几秒才追上。现在整次排版共用一套
+// DC + 常规/加粗字体，只做 GetTextExtentPoint32W；测量参数与 gdiTextWidth 完全一致。
+struct MeasureFonts {
+    HDC   dc  = nullptr;
+    HFONT reg = nullptr;
+    HFONT bold = nullptr;
+
+    void init(const wchar_t* face, int px) {
+        dc = GetDC(nullptr);
+        if (!dc) return;
+        reg = CreateFontW(-px, 0, 0, 0, FW_MEDIUM,
+                          FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                          OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                          CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face);
+        bold = CreateFontW(-px, 0, 0, 0, FW_BOLD,
+                           FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                           OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                           CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face);
+    }
+
+    int width(bool isBold, const std::wstring& t) const {
+        if (!dc || t.empty()) return 0;
+        HFONT hf = isBold ? (bold ? bold : reg) : (reg ? reg : bold);
+        if (!hf) return 0;
+        HGDIOBJ old = SelectObject(dc, hf);
+        SIZE sz = {};
+        GetTextExtentPoint32W(dc, t.c_str(), (int)t.size(), &sz);
+        SelectObject(dc, old);
+        return sz.cx;
+    }
+
+    void done() {
+        if (reg)  DeleteObject(reg);
+        if (bold) DeleteObject(bold);
+        if (dc)   ReleaseDC(nullptr, dc);
+        reg = bold = nullptr;
+        dc = nullptr;
+    }
+};
 
 // ================= 绘制辅助 =================
 namespace {
@@ -82,6 +123,7 @@ int gdiTextWidth(const wchar_t* face, int px, bool bold, const std::wstring& t) 
     ReleaseDC(nullptr, dc);
     return sz.cx;
 }
+
 
 const wchar_t* kWndClass = L"WubiCandidateWindow";
 
@@ -394,7 +436,7 @@ bool CandidateWindow::toggleExpand() {
 // 「中华人民共和国」实测 150px → 占 2 格（208px），占完剩下的格子继续给后面的候选；
 // 本行剩余格数不够才换行，整行都放不下才独占一行。永远是整格跨，列位置逐像素对齐。
 // 渲染（fill=true）与分页预计算（fill=false）共用这一份规则，保证不会分页丢候选。
-int CandidateWindow::layoutCells(int start, int n, bool fill) {
+int CandidateWindow::layoutCells(int start, int n, bool fill, MeasureFonts* mf) {
     const Metrics m = makeMetrics(fontScale_);
     const int slotW    = m.colW;             // 槽位宽（104 * s）
     const int gapL     = R(6 * m.s);
@@ -404,10 +446,11 @@ int CandidateWindow::layoutCells(int start, int n, bool fill) {
     const int maxSlots = model_.cols();      // 一行 5 个槽位
     const int maxRows  = model_.rows();      // 折叠 2 行 / 展开 5 行
 
-    // 测量和绘制用同一套 GDI 字面，量多少就画多少（见 gdiTextWidth 注释）
+    // 测量和绘制用同一套 GDI 字面，量多少就画多少（见 gdiTextWidth 注释）。
+    // dc 由调用方一次排版共用，避免每个候选都新建/销毁字体。
+    int px = (int)std::lround((REAL)m.candPx);
     WCHAR face[LF_FACESIZE] = {};
     wcsncpy(face, candFaceName(), LF_FACESIZE - 1);
-    const int px = (int)std::lround((REAL)m.candPx);
 
     int count = 0;
     int col = 0, row = 0;
@@ -416,7 +459,12 @@ int CandidateWindow::layoutCells(int start, int n, bool fill) {
         if (gi < 0 || gi >= (int)model_.items.size()) break;
         const Candidate& c = model_.items[gi];
         const bool bold = (gi == model_.sel);
-        const int textW = gdiTextWidth(face, px, bold, c.text);
+        int textW = 0;
+        if (mf && mf->dc && mf->reg) {
+            textW = mf->width(bold, c.text);
+        } else {
+            textW = gdiTextWidth(face, px, bold, c.text);
+        }
         const int need = gapL + numW + gapNum + textW + padR + R(2 * m.s);
 
         if (need > slotW) {
@@ -456,13 +504,21 @@ void CandidateWindow::rebuildPageStarts() {
     const int total = (int)model_.items.size();
     const int cap   = model_.pageSize();
     if (total <= 0) { ps.assign(1, 0); model_.page = 0; return; }
+    // 整次分页预计算共用一套 DC/字体，避免 150~300 个候选各自 CreateFont/DeleteObject
+    const Metrics m = makeMetrics(fontScale_);
+    WCHAR face[LF_FACESIZE] = {};
+    wcsncpy(face, candFaceName(), LF_FACESIZE - 1);
+    MeasureFonts mf;
+    mf.init(face, (int)std::lround((REAL)m.candPx));
+
     int start = 0;
     while (start < total && (int)ps.size() < 200) {
         ps.push_back(start);
-        int fit = layoutCells(start, std::min(cap, total - start), false);
+        int fit = layoutCells(start, std::min(cap, total - start), false, &mf);
         if (fit <= 0) fit = 1;                    // 防御：任何情况下都必须前进
         start += fit;
     }
+    mf.done();
     if (ps.empty()) ps.assign(1, 0);
     // 定位到「当前高亮所在的页」：翻页时 sel 就等于目标页起点，
     // 展开/折叠时也能停在用户正在看的那一批候选上，不会突然跳回最前面。
@@ -485,7 +541,12 @@ void CandidateWindow::computeLayout() {
     const int start    = model_.pageStart();
     const int n        = model_.visibleCount();
 
-    layoutCount_ = layoutCells(start, n, true);
+    WCHAR face[LF_FACESIZE] = {};
+    wcsncpy(face, candFaceName(), LF_FACESIZE - 1);
+    MeasureFonts mf;
+    mf.init(face, (int)std::lround((REAL)m.candPx));
+    layoutCount_ = layoutCells(start, n, true, &mf);
+    mf.done();
     model_.shownCount = layoutCount_;        // 回写：翻页按本页真实排入数推进
 
     // 行数按实际排入的候选决定：只有 3 个候选时不要留一大片空白
@@ -823,10 +884,14 @@ void CandidateWindow::render() {
             // 自造新词显示「新」小徽标。格宽只按「词」算（不再为徽标预留），
             // 所以文字永远占满格、完整显示；徽标只挂在文字右侧的剩余空白里，
             // 剩余空间不够就干脆不画徽标 —— 文字完整优先于这个标识。
-            const int textW = measureGdi(c.text, wf);
-            REAL badgeW = 15.0f * (REAL)s;
-            REAL badgeGap = 3.0f * (REAL)s;
-            bool showBadge = c.custom && (REAL)textW + badgeGap + badgeW <= wordW + 1.0f;
+            bool showBadge = false;
+            int textW = 0;
+            const REAL badgeW = 15.0f * (REAL)s;
+            const REAL badgeGap = 3.0f * (REAL)s;
+            if (c.custom) {
+                textW = measureGdi(c.text, wf);
+                showBadge = (REAL)textW + badgeGap + badgeW <= wordW + 1.0f;
+            }
             drawText(c.text, wf, wc, wr, StringAlignmentNear, false);
             if (showBadge) {
                 REAL bx = wordX + (REAL)textW + badgeGap;

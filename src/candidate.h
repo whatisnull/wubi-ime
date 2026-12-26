@@ -41,6 +41,8 @@ struct CandidateModel {
     bool pickSlot(int slot);            // 选择当前页第 slot 个（0 起），成功返回 true
 };
 
+struct MeasureFonts;
+
 // ---------- 现代候选窗口（GDI+ 分层窗口：抗锯齿圆角、阴影、DPI 自适应、深浅主题） ----------
 class CandidateWindow {
 public:
@@ -91,7 +93,7 @@ private:
     // fill=true 时填充 cellIdx_/cellX_/cellW_/cellRow_（渲染用）；
     // fill=false 时只数个数（分页预计算用）。两条路径必须共用同一套规则，
     // 否则会出现「渲染只放 9 个、分页却按 10 个切」而丢候选。
-    int  layoutCells(int start, int n, bool fill);
+    int  layoutCells(int start, int n, bool fill, MeasureFonts* mf);
     void rebuildPageStarts();                        // 按实际排版重算所有页起点
     int  hitTest(int x, int y, int& outIndex) const;  // 2=上一页 3=下一页 4=候选 0=无
     void onMouseMove(int x, int y);

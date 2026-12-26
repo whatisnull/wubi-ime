@@ -42,6 +42,7 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.75|2026-12-26|快速打字不再卡顿\n## 修复\n- 修复 Windows 上快速打字时候选窗延迟、停手后还要等几秒才恢复正常的问题\n\n"
     L"# 1.7.74|2026-12-26|Electron 应用也能用 Shift 切中英\n## 修复\n- 修复在 WorkBuddy 等 Electron 应用中单击 Shift 无法切换中英文的问题\n\n"
     L"# 1.7.73|2026-12-26|设置菜单栏图标修复\n## 修复\n- 修复「王的五笔设置」菜单栏图标显示为空白方块的问题\n\n"
     L"# 1.7.72|2026-12-26|手动添加后即可使用\n## 修复\n- 修复安装后在系统设置中手动添加输入法仍需注销才能使用的问题\n\n"
