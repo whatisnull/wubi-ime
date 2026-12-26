@@ -361,7 +361,7 @@ static void removeTipValueFromKey(HKEY hk, const wchar_t* key, const std::wstrin
 static std::vector<std::wstring> g_oldWubiCls;
 static void removeOldWubiUserEntries() {
     HMODULE m = LoadLibraryW(L"input.dll");
-    PFN_InstallLayoutOrTip fn = m ? (PFN_InstallLayoutOrTip)GetProcAddress(m, L"InstallLayoutOrTip") : nullptr;
+    PFN_InstallLayoutOrTip fn = m ? (PFN_InstallLayoutOrTip)GetProcAddress(m, "InstallLayoutOrTip") : nullptr;
     std::vector<std::wstring> oldCls = g_oldWubiCls;
     std::vector<std::wstring> more;
     collectOtherWubiClsids(more);

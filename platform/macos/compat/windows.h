@@ -254,6 +254,7 @@ typedef void*     HWND;
 typedef void*     HDC;
 typedef void*     HANDLE;
 typedef void*     HBITMAP;
+typedef void*     HFONT;
 typedef void*     HGDIOBJ;
 typedef intptr_t  LRESULT;
 typedef intptr_t  LPARAM;
