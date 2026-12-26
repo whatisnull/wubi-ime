@@ -36,10 +36,14 @@ cp "data/wubi86.txt" "$BUNDLE/Contents/Resources/data/wubi86.txt"
 # 一是白胖一倍，二是用户那边会拿旧缓存顶着新词库。
 rm -f "$BUNDLE/Contents/Resources/data/"*.cache 2>/dev/null || true
 
-# 菜单栏 / 输入法列表图标（Info.plist 的 tsInputMethodIconFileKey 指向它）
+# 输入源图标（菜单栏 / Ctrl+Space 切换器 / 输入法列表共用）：16pt 矢量 PDF，
+# Info.plist 的 tsInputMethodIconFileKey、tsInputModeMenuIconFileKey、
+# tsInputModeAlternateMenuIconFileKey、tsInputModePaletteIconFileKey 都指向它。
+# 与百度五笔一致走矢量 PDF：PNG 的 palette 图标在 macOS 26 切换器里会被忽略。
+cp "$SRC/assets/wangwubi.pdf" "$BUNDLE/Contents/Resources/wangwubi.pdf"
+# 设置程序沿用的位图图标（切换器不再引用，仅保留兼容）
 cp "$SRC/assets/menubar.png" "$BUNDLE/Contents/Resources/menubar.png"
 cp "$SRC/assets/menubar@2x.png" "$BUNDLE/Contents/Resources/menubar@2x.png"
-# 输入法切换器（Ctrl+Space）里显示的图标：128px 单独渲染，不再拿 16px 菜单栏图放大
 cp "$SRC/assets/palette.png" "$BUNDLE/Contents/Resources/palette.png"
 
 # 应用图标：Dock / 访达 / 系统设置里显示的就是它（Info.plist 的 CFBundleIconFile）

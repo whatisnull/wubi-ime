@@ -120,4 +120,39 @@ write(renderIcon(px: 128, margin: 0.03, glyphRatio: 0.60), outDir + "/palette.pn
 write(renderIcon(px: 16, margin: 0.01, glyphRatio: 0.66), outDir + "/menubar.png")
 write(renderIcon(px: 32, margin: 0.01, glyphRatio: 0.64), outDir + "/menubar@2x.png")
 
+// 4) 系统输入源图标（菜单栏 / Ctrl+Space 切换器 / 输入法列表共用）：16pt 矢量 PDF。
+//    纯黑圆角方块 + 镂空「五」，系统按模板着色（像百度五笔那样），任意尺寸都锐利。
+//    注意：PNG 的 palette.png 在 macOS 26 的切换器里不生效，系统仍拿 16px 菜单栏位图去放大，故走 PDF。
+func writeTemplatePDF(_ path: String) {
+    var box = CGRect(x: 0, y: 0, width: 16, height: 16)
+    let consumer = CGDataConsumer(url: URL(fileURLWithPath: path) as CFURL)!
+    let info = [kCGPDFContextTitle as String: "WangWubi86 icon"] as CFDictionary
+    guard let ctx = CGContext(consumer: consumer, mediaBox: &box, info) else { fatalError("PDF context failed") }
+    ctx.beginPDFPage(nil)
+
+    let body = box.insetBy(dx: 0.5, dy: 0.5)
+    let radius = body.width * 0.225
+    let shape = CGMutablePath()
+    shape.addRoundedRect(in: body, cornerWidth: radius, cornerHeight: radius)
+
+    let font = CTFontCreateWithName("PingFangSC-Semibold" as CFString, 12, nil)
+    var chars: [UniChar] = Array("五".utf16)
+    var glyphs = [CGGlyph](repeating: 0, count: chars.count)
+    if CTFontGetGlyphsForCharacters(font, &chars, &glyphs, chars.count),
+       let gp = CTFontCreatePathForGlyph(font, glyphs[0], nil) {
+        let b = gp.boundingBoxOfPath
+        let s = (body.height * 0.62) / b.height
+        var t = CGAffineTransform(a: s, b: 0, c: 0, d: s,
+                                  tx: body.midX - b.midX * s,
+                                  ty: body.midY - b.midY * s)
+        if let scaled = gp.copy(using: &t) { shape.addPath(scaled) }
+    }
+    ctx.addPath(shape)
+    ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+    ctx.fillPath(using: .evenOdd)
+    ctx.endPDFPage()
+    ctx.closePDF()
+}
+writeTemplatePDF(outDir + "/wangwubi.pdf")
+
 print("icons written to \(outDir)")
