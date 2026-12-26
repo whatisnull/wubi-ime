@@ -19,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>IMK</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.7.60</string>
+	<string>1.7.61</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleSupportedPlatforms</key>
@@ -27,7 +27,7 @@
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1.7.60</string>
+	<string>1.7.61</string>
 	<key>ComponentInputModeDict</key>
 	<dict>
 		<key>tsInputModeListKey</key>
@@ -51,7 +51,7 @@
 				<key>tsInputModeMenuIconFileKey</key>
 				<string>menubar.png</string>
 				<key>tsInputModePaletteIconFileKey</key>
-				<string>menubar.png</string>
+				<string>palette.png</string>
 				<key>tsInputModePrimaryInScriptKey</key>
 				<true/>
 				<key>tsInputModeScriptKey</key>

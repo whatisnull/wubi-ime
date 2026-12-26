@@ -128,6 +128,73 @@ int main(int argc, char** argv) {
         press(core, VK_ESCAPE, r2);
     }
 
+    // ---- 用例 7：Shift 单击切中英（macOS 上 Shift 走 flagsChanged，直接折算成 DOWN/UP）----
+    // 这一条对应「切到本输入法后按 Shift 切不回英文」：macOS 壳必须实现 recognizedEvents
+    // 才会收到 flagsChanged；引擎这侧的状态机用 DOWN/UP 两段验证。
+    std::printf("\n[用例7] Shift 单击切英文，再单击切回中文\n");
+    {
+        int fail = 0;
+        wubi_ipc::KeyRequest q;
+        q.vk = VK_LSHIFT;
+        q.mods = 0;
+        q.phase = wubi_ipc::PHASE_DOWN;
+        wubi_ipc::KeyReply r1;
+        core.handleKey(q, r1);
+        q.phase = wubi_ipc::PHASE_UP;
+        wubi_ipc::KeyReply r2;
+        core.handleKey(q, r2);
+        const bool toEn = (r2.setConversion == 1 && r2.zhMode == 0);
+        std::printf("  单击 Shift → setConversion=%u zhMode=%u (%s)\n",
+                    r2.setConversion, r2.zhMode, toEn ? "切到英文 OK" : "!! 没切到英文");
+        if (!toEn) fail++;
+
+        wubi_ipc::KeyReply r3;
+        const bool eatenEn = press(core, 'A', r3);
+        std::printf("  英文态按 A → eaten=%d (%s)\n", eatenEn ? 1 : 0,
+                    eatenEn ? "!! 应放行给应用" : "放行 OK");
+        if (eatenEn) fail++;
+
+        q.phase = wubi_ipc::PHASE_DOWN;
+        wubi_ipc::KeyReply r4;
+        core.handleKey(q, r4);
+        q.phase = wubi_ipc::PHASE_UP;
+        wubi_ipc::KeyReply r5;
+        core.handleKey(q, r5);
+        const bool backZh = (r5.setConversion == 1 && r5.zhMode == 1);
+        std::printf("  再单击 Shift → setConversion=%u zhMode=%u (%s)\n",
+                    r5.setConversion, r5.zhMode, backZh ? "切回中文 OK" : "!! 没切回中文");
+        if (!backZh) fail++;
+
+        wubi_ipc::KeyReply r6;
+        const bool eatenZh = press(core, 'A', r6);
+        std::printf("  中文态按 A → eaten=%d (%s)\n", eatenZh ? 1 : 0,
+                    eatenZh ? "接管 OK" : "!! 应接管");
+        if (!eatenZh) fail++;
+        wubi_ipc::KeyReply r7;
+        press(core, VK_ESCAPE, r7);
+
+        // Shift+字母（大写）不能误切中英
+        q.phase = wubi_ipc::PHASE_DOWN;
+        wubi_ipc::KeyReply s1;
+        core.handleKey(q, s1);
+        wubi_ipc::KeyReply a1;
+        wubi_ipc::KeyRequest lk;
+        lk.vk = 'A'; lk.mods = wubi_ipc::kModShift; lk.phase = wubi_ipc::PHASE_TEST;
+        core.handleKey(lk, a1);
+        q.phase = wubi_ipc::PHASE_UP;
+        wubi_ipc::KeyReply s2;
+        core.handleKey(q, s2);
+        const bool keepZh = (s2.setConversion == 0 && s2.zhMode == 1);
+        std::printf("  Shift+A 后抬起 → setConversion=%u zhMode=%u (%s)\n",
+                    s2.setConversion, s2.zhMode, keepZh ? "未误切 OK" : "!! 误切了中英");
+        if (!keepZh) fail++;
+
+        if (fail) {
+            std::printf("  !! 用例7 失败 %d 项\n", fail);
+            return 1;
+        }
+    }
+
     std::printf("\n===== 冒烟测试结束 =====\n");
     return 0;
 }

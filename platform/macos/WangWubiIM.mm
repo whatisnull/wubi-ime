@@ -218,6 +218,15 @@ static BOOL isShiftVk(uint32_t vk) {
     [self cancelComposition:sender];
 }
 
+// IMK 默认只往 handleEvent 转发 keyDown（recognizedEvents 默认返回 NSKeyDownMask）。
+// 不声明 NSFlagsChangedMask 的话，Shift 按下/抬起根本不会送进来，handleFlagsChanged
+// 永远是死代码——表现就是「Shift 单击切英文」完全没反应。
+// 声明了鼠标事件后，系统不再代管「输入中点击别处」的取消组合，由 handleEvent 自己做。
+- (NSUInteger)recognizedEvents:(id)sender {
+    (void)sender;
+    return NSEventMaskKeyDown | NSEventMaskFlagsChanged | NSEventMaskLeftMouseDown;
+}
+
 #pragma mark - 事件入口
 
 - (BOOL)handleEvent:(NSEvent *)event client:(id)sender {
@@ -231,12 +240,17 @@ static BOOL isShiftVk(uint32_t vk) {
         case NSEventTypeFlagsChanged:
             return [self handleFlagsChanged:event client:sender];
 
+        case NSEventTypeLeftMouseDown:
+            // 点击别处：取消未上屏的编码并收起候选窗，鼠标事件照常放行给应用
+            [self cancelIfComposing:sender];
+            return NO;
+
         case NSEventTypeKeyDown:
         case NSEventTypeKeyUp:
             break;
 
         default:
-            return NO;   // 鼠标等其它事件不拦
+            return NO;   // 其它事件不拦
     }
 
     const uint32_t vk = vkFromKeyCode(event.keyCode);

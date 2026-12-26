@@ -39,6 +39,8 @@ rm -f "$BUNDLE/Contents/Resources/data/"*.cache 2>/dev/null || true
 # 菜单栏 / 输入法列表图标（Info.plist 的 tsInputMethodIconFileKey 指向它）
 cp "$SRC/assets/menubar.png" "$BUNDLE/Contents/Resources/menubar.png"
 cp "$SRC/assets/menubar@2x.png" "$BUNDLE/Contents/Resources/menubar@2x.png"
+# 输入法切换器（Ctrl+Space）里显示的图标：128px 单独渲染，不再拿 16px 菜单栏图放大
+cp "$SRC/assets/palette.png" "$BUNDLE/Contents/Resources/palette.png"
 
 # 应用图标：Dock / 访达 / 系统设置里显示的就是它（Info.plist 的 CFBundleIconFile）
 cp "$SRC/assets/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
