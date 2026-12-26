@@ -55,8 +55,9 @@ if [ -x "$LSREG" ]; then
 fi
 /bin/sleep 1
 
-# 2) 以登录用户身份注册/启用输入源，并广播「已启用输入源列表已变化」通知
-#    （wubi-register 内部完成，不再靠重启系统代理刷新）。
+# 2) 以登录用户身份登记输入法（只登记，方便用户在「系统设置 → 键盘 → 输入源 → +」
+#    里找到它；不调用 TISEnableInputSource、不写 AppleEnabledThirdPartyInputSources，
+#    是否加入键盘输入源列表完全由用户自己手动添加）。
 TOOL="$APP/Contents/MacOS/wubi-register"
 if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
     /usr/bin/perl -e 'alarm 20; exec @ARGV' \
@@ -64,13 +65,17 @@ if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && 
     log "register: $(tr '\n' ';' < /tmp/wubi-register.log 2>/dev/null)"
 fi
 
-# 3) 预先把新版输入法在用户图形会话里拉起来（后台、不抢焦点、不出 Dock 图标）：
-#    它一启动就会向 imklaunchagent 登记端点并通知所有客户端 App，
-#    用户装完立刻切过来就能打字，不用等第一次切换时再由系统去拉进程。
-if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
-    run_as_user /usr/bin/open -g "$APP" >/dev/null 2>&1 || log "warm launch: open failed"
-    /bin/sleep 1
-    log "processes: $(/usr/bin/pgrep -fl "$APP/Contents/MacOS/WangWubi86" 2>/dev/null | tr '\n' ';')"
+# 3) 仅当用户之前已经手动把输入法加进了键盘列表（覆盖安装/升级）时，才在用户图形
+#    会话里后台预热启动新版输入法（不抢焦点、不出 Dock 图标），让升级立刻生效；
+#    首次安装不启动任何进程，等用户自己在键盘设置里添加后再由系统拉起。
+if [ -x "$TOOL" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ -n "$UID_NUM" ]; then
+    if run_as_user "$TOOL" --is-enabled >/dev/null 2>&1; then
+        run_as_user /usr/bin/open -g "$APP" >/dev/null 2>&1 || log "warm launch: open failed"
+        /bin/sleep 1
+        log "already in keyboard list, warm launched: $(/usr/bin/pgrep -fl "$APP/Contents/MacOS/WangWubi86" 2>/dev/null | tr '\n' ';')"
+    else
+        log "not in keyboard list yet, skip warm launch (user will add manually)"
+    fi
 fi
 
 log "postinstall done"

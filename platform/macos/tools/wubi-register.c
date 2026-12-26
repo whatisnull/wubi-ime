@@ -81,103 +81,61 @@ static int deactivateOwnSources(void) {
     return 0;
 }
 
-int main(int argc, char **argv) {
-    if (argc >= 2 && strcmp(argv[1], "--deactivate") == 0) {
-        return deactivateOwnSources();
-    }
-    if (argc < 2) {
-        fprintf(stderr, "usage: %s <bundle-path> | --deactivate\n", argv[0]);
-        return 2;
-    }
-    // 只取我们自己的输入源（过滤条件限定 bundle id），逐个启用。
-    // 第二个参数必须是 true：false 表示「只要当前已启用的」，那正好是我们想要的
-    // 结果的补集，永远查不到自己（1.7.43 的日志里就是「自家输入源 0 个」）。
+// --is-enabled：查询自家输入源当前是否已被用户加入键盘输入源列表（已启用）。
+// 仅用于安装脚本判断升级时要不要预热启动新版；不修改任何配置。
+static int isEnabled(void) {
     const void *keys[] = { kTISPropertyBundleID };
     const void *vals[] = { CFSTR(WUBI_BUNDLE_ID) };
     CFDictionaryRef filter = CFDictionaryCreate(NULL, keys, vals, 1,
         &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFArrayRef enabled = TISCreateInputSourceList(filter, false);
+    CFRelease(filter);
+    CFIndex n = enabled ? CFArrayGetCount(enabled) : 0;
+    if (enabled) CFRelease(enabled);
+    return n > 0 ? 0 : 1;
+}
 
-    // 已登记过（覆盖安装/升级）时不再调 TISRegisterInputSource：
-    // 这个系统调用在 macOS 新版本上会顺带把系统设置窗口拉到前台，抢走用户正在用的
-    // 应用的焦点，升级时完全没必要。只有首次安装、系统里还没有我们时才登记。
-    CFArrayRef mine = TISCreateInputSourceList(filter, true);
-    if (mine && CFArrayGetCount(mine) > 0) {
-        printf("输入源已登记，跳过重复登记（%ld 个）\n", (long)CFArrayGetCount(mine));
-    } else {
+int main(int argc, char **argv) {
+    if (argc >= 2 && strcmp(argv[1], "--deactivate") == 0) {
+        return deactivateOwnSources();
+    }
+    if (argc >= 2 && strcmp(argv[1], "--is-enabled") == 0) {
+        return isEnabled();
+    }
+    if (argc < 2) {
+        fprintf(stderr, "usage: %s <bundle-path> | --deactivate | --is-enabled\n", argv[0]);
+        return 2;
+    }
+    CFURLRef url = CFURLCreateFromFileSystemRepresentation(
+        NULL, (const UInt8 *)argv[1], (CFIndex)strlen(argv[1]), true);
+    if (!url) {
+        fprintf(stderr, "bad path: %s\n", argv[1]);
+        return 3;
+    }
+    // 只做「登记」：让系统知道 /Library/Input Methods 里有这个输入法（这样用户在
+    // 系统设置 → 键盘 → 输入源 → + 里能找到并手动添加；升级时也靠它刷新登记，
+    // 新版才能按新包生效）。绝不在这里调用 TISEnableInputSource，也不写
+    // AppleEnabledThirdPartyInputSources —— 是否把输入法加进键盘列表完全由用户
+    // 自己在系统设置里决定，装完不替用户改输入法配置。
+    OSStatus st = TISRegisterInputSource(url);
+    CFRelease(url);
+    printf("TISRegisterInputSource -> %d\n", (int)st);
+
+    // 只统计登记结果（最多等 5 秒），不启用。
+    const void *keys[] = { kTISPropertyBundleID };
+    const void *vals[] = { CFSTR(WUBI_BUNDLE_ID) };
+    CFDictionaryRef filter = CFDictionaryCreate(NULL, keys, vals, 1,
+        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFArrayRef mine = NULL;
+    for (int t = 0; t < 25; t++) {
+        mine = TISCreateInputSourceList(filter, true);
+        if (mine && CFArrayGetCount(mine) > 0) break;
         if (mine) { CFRelease(mine); mine = NULL; }
-        CFURLRef url = CFURLCreateFromFileSystemRepresentation(
-            NULL, (const UInt8 *)argv[1], (CFIndex)strlen(argv[1]), true);
-        if (!url) {
-            fprintf(stderr, "bad path: %s\n", argv[1]);
-            CFRelease(filter);
-            return 3;
-        }
-        OSStatus st = TISRegisterInputSource(url);
-        CFRelease(url);
-        printf("TISRegisterInputSource -> %d\n", (int)st);
-
-        // 刚注册完系统不一定立刻枚举得到，最多等 5 秒。
-        for (int t = 0; t < 25; t++) {
-            mine = TISCreateInputSourceList(filter, true);
-            if (mine && CFArrayGetCount(mine) > 0) break;
-            if (mine) { CFRelease(mine); mine = NULL; }
-            usleep(200000);
-        }
+        usleep(200000);
     }
     CFIndex n = mine ? CFArrayGetCount(mine) : 0;
-    int enabled = 0;
-    for (CFIndex i = 0; i < n; i++) {
-        TISInputSourceRef s = (TISInputSourceRef)CFArrayGetValueAtIndex(mine, i);
-        CFBooleanRef cap = TISGetInputSourceProperty(s, kTISPropertyInputSourceIsEnableCapable);
-        if (!cap || !CFBooleanGetValue(cap)) continue;
-        if (TISEnableInputSource(s) == noErr) enabled++;
-    }
-    printf("自家输入源 %ld 个，启用 %d 个\n", (long)n, enabled);
-
-    // 关键一步：第三方输入法必须登记到 ~/Library/Preferences/com.apple.inputsources.plist
-    // 的 AppleEnabledThirdPartyInputSources 里（与百度五笔同格式的两条：一条 Keyboard
-    // Input Method、一条 Input Mode）。只调 TISEnableInputSource 是运行时状态，重启就没了，
-    // 而且系统设置里能看到、菜单栏里却不出现、TISSelectInputSource 还返回 -50。
-    // 必须走 CFPreferences（即 cfprefsd）来写：直接改 plist 文件会被 cfprefsd 的内存值回滚。
-    CFStringRef app = CFSTR("com.apple.inputsources");
-    CFStringRef key = CFSTR("AppleEnabledThirdPartyInputSources");
-    CFMutableArrayRef arr = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
-    CFArrayRef cur = CFPreferencesCopyAppValue(key, app);
-    CFIndex curN = cur ? CFArrayGetCount(cur) : 0;
-    for (CFIndex i = 0; i < curN; i++) {
-        CFDictionaryRef d = (CFDictionaryRef)CFArrayGetValueAtIndex(cur, i);
-        CFStringRef bid = CFDictionaryGetValue(d, CFSTR("Bundle ID"));
-        // 保留其它输入法（百度等），只丢掉自家旧条目，避免重复堆积
-        if (bid && CFStringFind(bid, CFSTR("whatisnull"), 0).location != kCFNotFound) continue;
-        CFArrayAppendValue(arr, d);
-    }
-    if (cur) CFRelease(cur);
-
-    const void *k1[] = { CFSTR("Bundle ID"), CFSTR("InputSourceKind") };
-    const void *v1[] = { CFSTR(WUBI_BUNDLE_ID), CFSTR("Keyboard Input Method") };
-    CFDictionaryRef d1 = CFDictionaryCreate(NULL, k1, v1, 2,
-        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-    const void *k2[] = { CFSTR("Bundle ID"), CFSTR("Input Mode"), CFSTR("InputSourceKind") };
-    const void *v2[] = { CFSTR(WUBI_BUNDLE_ID), CFSTR(WUBI_BUNDLE_ID ".Wubi86"), CFSTR("Input Mode") };
-    CFDictionaryRef d2 = CFDictionaryCreate(NULL, k2, v2, 3,
-        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-    CFArrayAppendValue(arr, d1);
-    CFArrayAppendValue(arr, d2);
-
-    CFPreferencesSetAppValue(key, arr, app);
-    Boolean synced = CFPreferencesAppSynchronize(app);
-    printf("登记第三方输入源 -> %s，共 %ld 条\n",
-           synced ? "ok" : "failed", (long)CFArrayGetCount(arr));
-    CFRelease(d1); CFRelease(d2); CFRelease(arr);
-
-    // 主动广播「已启用输入源列表已变化」：菜单栏输入法列表和 Ctrl+Space 切换器
-    // 收到系统通知后自己刷新，不需要杀掉重启任何系统代理（杀代理会破坏当前会话，
-    // 表现为装完切不过去、必须注销重登）。
-    CFNotificationCenterPostNotification(
-        CFNotificationCenterGetDistributedCenter(),
-        kTISNotifyEnabledKeyboardInputSourcesChanged, NULL, NULL, true);
-
+    printf("已登记输入源 %ld 个（不自动启用，请在键盘设置里手动添加）\n", (long)n);
     if (mine) CFRelease(mine);
     if (filter) CFRelease(filter);
-    return 0;
+    return n > 0 ? 0 : 1;
 }
