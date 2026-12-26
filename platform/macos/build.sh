@@ -63,7 +63,7 @@ clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     $ARCH_FLAGS \
     -mmacosx-version-min=10.15 \
     -I "$COMPAT" -I src \
-    -framework Cocoa -framework InputMethodKit -framework CoreText \
+    -framework Cocoa -framework InputMethodKit -framework CoreText -framework Carbon \
     -o "$BUNDLE/Contents/MacOS/${APP_NAME}" \
     "$SRC/main.mm" "$SRC/WangWubiIM.mm" "$SRC/CandidatePanel.mm" \
     "$SRC/settings_mac.cpp" \
