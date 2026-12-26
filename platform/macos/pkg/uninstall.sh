@@ -30,6 +30,8 @@ echo "== 停止输入法进程"
 /bin/pkill -9 -f "${APP}/Contents/MacOS/WangWubi86" 2>/dev/null || true
 /bin/pkill -9 -f "WangWubi86.app/Contents/MacOS" 2>/dev/null || true
 /bin/pkill -9 -f "${SETTINGS_APP}/Contents/MacOS/WangWubi86Settings" 2>/dev/null || true
+/usr/bin/killall -9 WangWubi86 2>/dev/null || true
+/usr/bin/killall -9 WangWubi86Settings 2>/dev/null || true
 
 echo "== 注销 LaunchServices 登记（删文件之前做）"
 if [ -x "$LSREG" ]; then

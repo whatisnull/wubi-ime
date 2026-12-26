@@ -711,6 +711,7 @@ static void SXKillOwnAgent(NSString *name) {
     NSString *lsreg = @"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
     NSMutableString *sh = [NSMutableString stringWithString:@"#!/bin/sh\n"];
     [sh appendString:@"/usr/bin/pkill -9 -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' 2>/dev/null\n"];
+    [sh appendString:@"/usr/bin/killall -9 WangWubi86 2>/dev/null\n"];
     [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Library/Input Methods/WangWubi86.app' >/dev/null 2>&1\n", lsreg, lsreg];
     [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Applications/王的五笔设置.app' >/dev/null 2>&1\n", lsreg, lsreg];
     [sh appendString:@"CU=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null)\n"];
