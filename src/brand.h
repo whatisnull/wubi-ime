@@ -42,6 +42,7 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.66|2026-12-26|卸载彻底清空\n## 修复\n- 修复卸载后用户词库、自造词与外观设置仍被保留的问题\n\n"
     L"# 1.7.65|2026-12-26|安装后立即生效\n## 修复\n- 修复安装完成后输入法切换不过去、需要注销重登才恢复的问题\n\n"
     L"# 1.7.64|2026-12-26|卸载彻底清理\n## 修复\n- 修复卸载后设置程序仍在运行、输入法仍留在切换器列表里的问题\n- 修复卸载后安装包记录没有注销的问题\n\n"
     L"# 1.7.63|2026-12-26|深色模式候选窗看不清\n## 修复\n- 修复深色模式下候选字看不清的问题\n\n"
@@ -116,7 +117,7 @@ static const wchar_t* const WUBI_ABOUT_TEXT_MAC =
     L"## 安装与卸载\n"
     L"- 安装包是 pkg 向导，分「为所有用户安装（系统目录，需管理员密码）」与「仅当前用户」两种装法；装完在「系统设置 → 键盘 → 输入法」里添加「王的五笔」。\n"
     L"- 首次打开 dmg/pkg 会被 Gatekeeper 拦一次（本项目不做开发者签名与公证），到「系统设置 → 隐私与安全性」点「仍要打开」即可，放行一次后系统会记住。\n"
-    L"- 卸载：运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh，或在系统设置里先移除输入法再删除 app；卸载不会删除用户词库与外观设置。\n"
+    L"- 卸载：在「王的五笔设置 → 概览 → 彻底卸载」，或运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh；卸载会删除输入法本体、设置程序、输入源登记，以及 ~/Library/Application Support/WubiIME 下的用户词库、自造词、外观设置与全部缓存，不做任何保留。\n"
     L"## 反馈与建议\n"
     L"王的五笔是个人自研、免费使用的工具。若使用中遇到候选顺序、词库缺失或交互细节问题，欢迎把复现步骤与截图发到 whatisnull@icloud.com，便于后续版本持续改进。\n";
 

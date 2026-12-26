@@ -612,9 +612,8 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     [[NSWorkspace sharedWorkspace] selectFile:p inFileViewerRootedAtPath:[p stringByDeletingLastPathComponent]];
 }
 
-// 卸载：删程序本体 + 清掉自家输入源登记（否则 Ctrl+Space 里一直挂着「王的五笔」），
-// 删完把自己这个进程也结束掉（否则「应用程序」/Dock 里还留着设置程序）。
-// 用户词库与外观设置保留，不删除。
+// 卸载：彻底清理一切，不做任何保留——删程序本体、输入源登记、用户词库/自造词/外观设置/
+// 缓存/偏好，删完把自己这个进程也结束掉（否则「应用程序」/Dock 里还留着设置程序）。
 static BOOL SXIsOwnSourceEntry(id item) {
     if (![item isKindOfClass:[NSDictionary class]]) return NO;
     NSDictionary *d = (NSDictionary *)item;
@@ -673,27 +672,65 @@ void SXCleanOwnInputSourceRegistrations(void) {
     SXCleanPrefDomain(CFSTR("com.apple.corespotlightui"));
 }
 
+// 在用户会话里删掉自家偏好域（走 cfprefsd，避免直接删文件后被内存里的旧值写回）
+static void SXDeleteOwnPrefDomain(NSString *domain) {
+    NSTask *t = [[NSTask alloc] init];
+    t.launchPath = @"/usr/bin/defaults";
+    t.arguments = @[@"delete", domain];
+    t.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+    t.standardError = [NSFileHandle fileHandleWithNullDevice];
+    @try { [t launch]; [t waitUntilExit]; } @catch (NSException *e) {}
+}
+
+static void SXRmOwnUserFile(NSString *path) {
+    if (path.length == 0) return;
+    [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+}
+
+static void SXKillOwnAgent(NSString *name) {
+    NSTask *t = [[NSTask alloc] init];
+    t.launchPath = @"/usr/bin/killall";
+    t.arguments = @[name];
+    t.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+    t.standardError = [NSFileHandle fileHandleWithNullDevice];
+    @try { [t launch]; [t waitUntilExit]; } @catch (NSException *e) {}
+}
+
 - (void)uninstallIM:(id)sender {
     NSAlert *a = [[NSAlert alloc] init];
-    a.messageText = @"卸载「王的五笔」？";
-    a.informativeText = @"会删除输入法本体、这个设置程序，并从输入法列表里注销登记。\n用户词库、自造词与外观设置保留在 ~/Library/Application Support/WubiIME，不会删除。";
-    [a addButtonWithTitle:@"卸载"];
+    a.messageText = @"彻底卸载「王的五笔」？";
+    a.informativeText = @"会删除输入法本体、设置程序、输入法列表里的登记，以及用户词库、自造词、外观设置和全部缓存数据。\n卸载不做任何保留，删除后无法恢复。";
+    [a addButtonWithTitle:@"彻底卸载"];
     [a addButtonWithTitle:@"取消"];
     if ([a runModal] != NSAlertFirstButtonReturn) return;
 
     // 管理员权限脚本：注销 LaunchServices 登记（必须在删文件之前，删完再注销扫不到）、
-    // 删除两个 app、注销 pkg 收据。输入源偏好属于当前用户，由本进程下面经 CFPreferences 清，
-    // 不能在这个 root 脚本里写，否则会落到 root 的域里或被 cfprefsd 回滚。
+    // 删除两个 app、删除用户目录下的全部自家数据（词库/设置/缓存/偏好）、注销 pkg 收据。
+    // 输入源偏好属于当前用户，由本进程下面经 CFPreferences 清，不能在这个 root 脚本里写，
+    // 否则会落到 root 的域里或被 cfprefsd 回滚。
     NSString *lsreg = @"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
     NSMutableString *sh = [NSMutableString stringWithString:@"#!/bin/sh\n"];
     [sh appendString:@"/usr/bin/pkill -9 -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' 2>/dev/null\n"];
     [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Library/Input Methods/WangWubi86.app' >/dev/null 2>&1\n", lsreg, lsreg];
     [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Applications/王的五笔设置.app' >/dev/null 2>&1\n", lsreg, lsreg];
+    [sh appendString:@"CU=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null)\n"];
+    [sh appendString:@"if [ -n \"$CU\" ] && [ \"$CU\" != root ]; then UH=$(/usr/bin/dscl . -read \"/Users/$CU\" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}'); if [ -n \"$UH\" ]; then\n"];
+    [sh appendFormat:@"  [ -x '%@' ] && '%@' -u \"$UH/Library/Input Methods/WangWubi86.app\" >/dev/null 2>&1\n", lsreg, lsreg];
+    [sh appendString:@"  rm -rf \"$UH/Library/Input Methods/WangWubi86.app\"\n"];
+    [sh appendString:@"  rm -rf \"$UH/Library/Application Support/WubiIME\"\n"];
+    [sh appendString:@"  rm -rf \"$UH\"/Library/Application\\ Support/com.whatisnull.inputmethod.WangWubi86*\n"];
+    [sh appendString:@"  rm -rf \"$UH\"/Library/Caches/com.whatisnull.inputmethod.WangWubi86*\n"];
+    [sh appendString:@"  rm -rf \"$UH\"/Library/Saved\\ Application\\ State/com.whatisnull.inputmethod.WangWubi86*\n"];
+    [sh appendString:@"  rm -rf \"$UH\"/Library/HTTPStorages/com.whatisnull.inputmethod.WangWubi86*\n"];
+    [sh appendString:@"  rm -rf \"$UH\"/Library/WebKit/com.whatisnull.inputmethod.WangWubi86*\n"];
+    [sh appendString:@"  rm -rf \"$UH/Library/Logs/WubiIME\" \"$UH\"/Library/Logs/WangWubi86*\n"];
+    [sh appendString:@"  rm -f \"$UH\"/Library/Preferences/com.whatisnull.inputmethod.WangWubi86*.plist\n"];
+    [sh appendString:@"  rm -f \"$UH\"/Library/Preferences/ByHost/com.whatisnull.inputmethod.WangWubi86*.plist\n"];
+    [sh appendString:@"fi; fi\n"];
     [sh appendString:@"rm -rf '/Library/Input Methods/WangWubi86.app'\n"];
     [sh appendString:@"rm -rf '/Applications/王的五笔设置.app'\n"];
-    [sh appendString:@"CU=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null)\n"];
-    [sh appendString:@"if [ -n \"$CU\" ] && [ \"$CU\" != root ]; then UH=$(/usr/bin/dscl . -read \"/Users/$CU\" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}'); [ -n \"$UH\" ] && /bin/rm -rf \"$UH/Library/Input Methods/WangWubi86.app\"; fi\n"];
     [sh appendString:@"/usr/sbin/pkgutil --forget com.whatisnull.inputmethod.WangWubi86 >/dev/null 2>&1\n"];
+    [sh appendString:@"/bin/rm -f /tmp/wubi-register.log /tmp/wubi-clean-*.py\n"];
     [sh appendString:@"/usr/bin/killall imklaunchagent 2>/dev/null\n"];
     [sh appendString:@"/usr/bin/killall TextInputMenuAgent 2>/dev/null\n"];
     [sh appendString:@"exit 0\n"];
@@ -714,19 +751,24 @@ void SXCleanOwnInputSourceRegistrations(void) {
         return;
     }
 
-    // 清当前用户的输入源登记，并重启输入法菜单代理让 Ctrl+Space 列表立刻刷新
+    // 清当前用户的偏好域、输入源登记，再重启相关代理让切换器/菜单栏立刻刷新，
+    // 不把旧会话里的缓存留给下一次重装。
+    NSString *bid = @"com.whatisnull.inputmethod.WangWubi86";
+    NSString *sid = @"com.whatisnull.inputmethod.WangWubi86.settings";
+    SXDeleteOwnPrefDomain(bid);
+    SXDeleteOwnPrefDomain(sid);
+    NSString *home = NSHomeDirectory();
+    SXRmOwnUserFile([home stringByAppendingPathComponent:@"Library/Preferences/com.whatisnull.inputmethod.WangWubi86.plist"]);
+    SXRmOwnUserFile([home stringByAppendingPathComponent:@"Library/Preferences/com.whatisnull.inputmethod.WangWubi86.settings.plist"]);
     SXCleanOwnInputSourceRegistrations();
-    NSTask *ka = [[NSTask alloc] init];
-    ka.launchPath = @"/usr/bin/killall";
-    ka.arguments = @[@"TextInputMenuAgent"];
-    ka.standardOutput = [NSFileHandle fileHandleWithNullDevice];
-    ka.standardError = [NSFileHandle fileHandleWithNullDevice];
-    @try { [ka launch]; [ka waitUntilExit]; } @catch (NSException *e) {}
+    SXKillOwnAgent(@"TextInputMenuAgent");
+    SXKillOwnAgent(@"TextInputSwitcher");
+    SXKillOwnAgent(@"CoreServicesUIAgent");
     [[NSFileManager defaultManager] removeItemAtPath:tmp error:nil];
 
     NSAlert *ok = [[NSAlert alloc] init];
-    ok.messageText = @"已卸载";
-    ok.informativeText = @"输入法本体、设置程序和输入法列表里的登记都已清理，窗口会自动关闭。";
+    ok.messageText = @"已彻底卸载";
+    ok.informativeText = @"输入法本体、设置程序、输入源登记，以及用户词库、自造词、外观设置和全部缓存都已删除，窗口会自动关闭。";
     [ok runModal];
 
     // 程序文件已删但进程还在跑：不退出的话 Dock 和应用程序切换器里还挂着「王的五笔设置」

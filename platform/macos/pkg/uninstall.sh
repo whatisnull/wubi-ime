@@ -2,13 +2,15 @@
 # 王的五笔 86 —— macOS 卸载
 # 用法： sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"
 #
-# 清理范围：输入法本体、设置程序、pkg 收据、输入法列表/切换器/输入历史里的自家登记。
-# 用户词库与外观设置保留在 ~/Library/Application Support/WubiIME/（需要时手动删）。
+# 原则：清理一切，不做任何保留。
+# 清理范围：输入法本体、设置程序、pkg 收据、输入源/切换器/输入历史里的自家登记，
+# 以及用户目录下的用户词库、自造词、外观设置、缓存与偏好（~/Library/Application Support/WubiIME 整个删掉）。
 set -u
 
 APP="/Library/Input Methods/WangWubi86.app"
 SETTINGS_APP="/Applications/王的五笔设置.app"
 BID="com.whatisnull.inputmethod.WangWubi86"
+SETTINGS_BID="com.whatisnull.inputmethod.WangWubi86.settings"
 LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
 if [ "$(/usr/bin/id -u)" != "0" ]; then
@@ -27,17 +29,39 @@ TARGET_HOME="$(/usr/bin/dscl . -read "/Users/$TARGET_USER" NFSHomeDirectory 2>/d
 echo "== 停止输入法进程"
 /bin/pkill -9 -f "${APP}/Contents/MacOS/WangWubi86" 2>/dev/null || true
 /bin/pkill -9 -f "WangWubi86.app/Contents/MacOS" 2>/dev/null || true
+/bin/pkill -9 -f "${SETTINGS_APP}/Contents/MacOS/WangWubi86Settings" 2>/dev/null || true
 
 echo "== 注销 LaunchServices 登记（删文件之前做）"
 if [ -x "$LSREG" ]; then
     "$LSREG" -u "$APP" >/dev/null 2>&1 || true
     "$LSREG" -u "$SETTINGS_APP" >/dev/null 2>&1 || true
+    "$LSREG" -u "$TARGET_HOME/Library/Input Methods/WangWubi86.app" >/dev/null 2>&1 || true
 fi
 
 echo "== 删除应用"
 /bin/rm -rf "$APP"
 /bin/rm -rf "$SETTINGS_APP"
 /bin/rm -rf "$TARGET_HOME/Library/Input Methods/WangWubi86.app"
+
+echo "== 删除用户词库、自造词、外观设置与全部缓存（不做任何保留）"
+if [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ] && [ -n "$TARGET_HOME" ]; then
+    # 偏好域先经 cfprefsd 删掉，再删文件，避免内存里的旧值被写回
+    if [ -n "$TARGET_UID" ]; then
+        for dom in "$BID" "$SETTINGS_BID"; do
+            /bin/launchctl asuser "$TARGET_UID" /usr/bin/sudo -u "$TARGET_USER" \
+                /usr/bin/defaults delete "$dom" >/dev/null 2>&1 || true
+        done
+    fi
+    /bin/rm -rf "$TARGET_HOME/Library/Application Support/WubiIME"
+    /bin/rm -rf "$TARGET_HOME"/Library/Application\ Support/com.whatisnull.inputmethod.WangWubi86*
+    /bin/rm -rf "$TARGET_HOME"/Library/Caches/com.whatisnull.inputmethod.WangWubi86*
+    /bin/rm -rf "$TARGET_HOME"/Library/Saved\ Application\ State/com.whatisnull.inputmethod.WangWubi86*
+    /bin/rm -rf "$TARGET_HOME"/Library/HTTPStorages/com.whatisnull.inputmethod.WangWubi86*
+    /bin/rm -rf "$TARGET_HOME"/Library/WebKit/com.whatisnull.inputmethod.WangWubi86*
+    /bin/rm -rf "$TARGET_HOME/Library/Logs/WubiIME" "$TARGET_HOME"/Library/Logs/WangWubi86*
+    /bin/rm -f "$TARGET_HOME"/Library/Preferences/com.whatisnull.inputmethod.WangWubi86*.plist
+    /bin/rm -f "$TARGET_HOME"/Library/Preferences/ByHost/com.whatisnull.inputmethod.WangWubi86*.plist
+fi
 
 echo "== 注销 pkg 记录"
 /usr/sbin/pkgutil --forget "$BID" >/dev/null 2>&1 || true
@@ -92,10 +116,15 @@ PY
     /bin/rm -f "$CLEAN_FILE"
 fi
 
+echo "== 清理临时文件"
+/bin/rm -f /tmp/wubi-register.log /tmp/wubi-clean-*.py
+
 echo "== 刷新服务"
 /usr/bin/killall imklaunchagent 2>/dev/null || true
 if [ -n "$TARGET_UID" ]; then
-    /bin/launchctl asuser "$TARGET_UID" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
+    for agent in TextInputMenuAgent TextInputSwitcher CoreServicesUIAgent; do
+        /bin/launchctl asuser "$TARGET_UID" /usr/bin/killall "$agent" 2>/dev/null || true
+    done
 fi
 
-echo "== 卸载完成。用户词库保留在 $TARGET_HOME/Library/Application Support/WubiIME/（如不需要可手动删除）"
+echo "== 卸载完成：程序本体、设置程序、输入源登记、安装包记录，以及用户词库、自造词、外观设置和全部缓存都已删除，未保留任何数据。"

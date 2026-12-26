@@ -117,6 +117,7 @@ WangWubi86-<版本>-setup.exe --uninstall
 4. 警告框再出现 → 点「打开」→ 按向导装完（输管理员密码，装到 `/Library/Input Methods`）
 5. 系统设置 → 键盘 → 文字输入 → 编辑 → `+` → 中文（简体）→ 王的五笔 → 添加
 6. 设置中心在**「应用程序 → 王的五笔设置」**，也可以点菜单栏上的图标打开；点一下显示，再点一下收起
+7. 卸载：在设置中心「概览 → 彻底卸载」，或运行 `/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh`。卸载会清理一切、不做保留：程序本体、设置程序、输入源登记，以及 `~/Library/Application Support/WubiIME` 里的用户词库、自造词、外观设置与全部缓存都会一并删除
 
 > 本包**不做 Apple 签名、不做公证**（永久策略），所以首次一定会被拦一次，放行后系统会记为例外。
 > 两者装完完全一样，dmg 只是多一份安装说明。

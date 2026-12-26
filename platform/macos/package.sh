@@ -164,7 +164,8 @@ cp "$SIGNED_PKG" "$DMGROOT/"
 8. 设置程序在「应用程序 → 王的五笔设置」，概览、外观、词库更新、软件更新都在里面
    （装完打开它，「软件更新」页可以直接检查更新并自动装新版）
 
-卸载：运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh
+卸载：在「王的五笔设置 → 概览 → 彻底卸载」，或运行 /Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh
+      卸载会彻底删除程序本体、设置程序、输入源登记，以及用户词库、自造词、外观设置和全部缓存，不做任何保留
 EOF
 } > "$DMGROOT/安装说明.txt"
 DMG="$OUT/${APP_NAME}-${VERSION}.dmg"
