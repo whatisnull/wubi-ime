@@ -26,11 +26,25 @@ TARGET_UID="$(/usr/bin/id -u "$TARGET_USER" 2>/dev/null)"
 TARGET_HOME="$(/usr/bin/dscl . -read "/Users/$TARGET_USER" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')"
 [ -n "$TARGET_HOME" ] || TARGET_HOME="$HOME"
 
-echo "== 停止输入法进程"
+echo "== 先切离并停用自家输入源（让正在使用本输入法的 App 正常结束会话）"
+if [ -x "$APP/Contents/MacOS/wubi-register" ] && [ -n "$TARGET_UID" ]; then
+    /bin/launchctl asuser "$TARGET_UID" /usr/bin/sudo -u "$TARGET_USER" \
+        "$APP/Contents/MacOS/wubi-register" --deactivate >/dev/null 2>&1 || true
+    /bin/sleep 1
+fi
+
+echo "== 停止输入法进程（先温和退出，超时再强杀；不碰系统公共输入法代理）"
+/bin/pkill -TERM -f "${APP}/Contents/MacOS/WangWubi86" 2>/dev/null || true
+/bin/pkill -TERM -f "WangWubi86.app/Contents/MacOS" 2>/dev/null || true
+/usr/bin/killall -TERM WangWubi86 2>/dev/null || true
+_i=0
+while [ "$_i" -lt 15 ] && /usr/bin/pgrep -f "${APP}/Contents/MacOS/WangWubi86" >/dev/null 2>&1; do
+    /bin/sleep 0.1; _i=$((_i + 1))
+done
 /bin/pkill -9 -f "${APP}/Contents/MacOS/WangWubi86" 2>/dev/null || true
 /bin/pkill -9 -f "WangWubi86.app/Contents/MacOS" 2>/dev/null || true
-/bin/pkill -9 -f "${SETTINGS_APP}/Contents/MacOS/WangWubi86Settings" 2>/dev/null || true
 /usr/bin/killall -9 WangWubi86 2>/dev/null || true
+/bin/pkill -9 -f "${SETTINGS_APP}/Contents/MacOS/WangWubi86Settings" 2>/dev/null || true
 /usr/bin/killall -9 WangWubi86Settings 2>/dev/null || true
 
 echo "== 注销 LaunchServices 登记（删文件之前做）"
@@ -121,12 +135,6 @@ fi
 echo "== 清理临时文件"
 /bin/rm -f /tmp/wubi-register.log /tmp/wubi-clean-*.py
 
-echo "== 刷新服务"
-/usr/bin/killall imklaunchagent 2>/dev/null || true
-if [ -n "$TARGET_UID" ]; then
-    for agent in TextInputMenuAgent TextInputSwitcher CoreServicesUIAgent; do
-        /bin/launchctl asuser "$TARGET_UID" /usr/bin/killall "$agent" 2>/dev/null || true
-    done
-fi
+echo "== 完成（未重启系统输入法服务，菜单栏与正在使用的应用不受影响）"
 
 echo "== 卸载完成：程序本体、设置程序、输入源登记、安装包记录，以及用户词库、自造词、外观设置和全部缓存都已删除，未保留任何数据。"

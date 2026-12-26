@@ -687,15 +687,6 @@ static void SXRmOwnUserFile(NSString *path) {
     [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
 }
 
-static void SXKillOwnAgent(NSString *name) {
-    NSTask *t = [[NSTask alloc] init];
-    t.launchPath = @"/usr/bin/killall";
-    t.arguments = @[name];
-    t.standardOutput = [NSFileHandle fileHandleWithNullDevice];
-    t.standardError = [NSFileHandle fileHandleWithNullDevice];
-    @try { [t launch]; [t waitUntilExit]; } @catch (NSException *e) {}
-}
-
 - (void)uninstallIM:(id)sender {
     NSAlert *a = [[NSAlert alloc] init];
     a.messageText = @"彻底卸载「王的五笔」？";
@@ -710,11 +701,29 @@ static void SXKillOwnAgent(NSString *name) {
     // 否则会落到 root 的域里或被 cfprefsd 回滚。
     NSString *lsreg = @"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
     NSMutableString *sh = [NSMutableString stringWithString:@"#!/bin/sh\n"];
+
+    // 卸载前先对正在使用输入法的客户端做兼容处理（拿到管理员授权后才执行）：
+    //   1) 切到系统自带键盘布局（ABC），让微信等客户端收到正常的输入源切换通知、
+    //      结束当前输入法会话并提交预编辑文字，而不是被硬杀进程直接打断；
+    //   2) 停用自家输入源（TISDisableInputSource），系统会通知菜单栏/切换器自动刷新。
+    // 等 1 秒让通知送达各客户端，再温和结束自家进程、删除文件。
+    // 绝不碰 imklaunchagent / TextInputMenuAgent 等系统公共输入法代理：重启它们会
+    // 把系统里所有输入法的会话一并拆掉（微信等客户端会被带崩），菜单栏也会闪断。
+    [sh appendString:@"CU=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null)\n"];
+    [sh appendString:@"if [ -n \"$CU\" ] && [ \"$CU\" != root ] && [ -x '/Library/Input Methods/WangWubi86.app/Contents/MacOS/wubi-register' ]; then\n"];
+    [sh appendString:@"  CUID=$(/usr/bin/id -u \"$CU\" 2>/dev/null)\n"];
+    [sh appendString:@"  if [ -n \"$CUID\" ]; then /bin/launchctl asuser \"$CUID\" /usr/bin/sudo -u \"$CU\" '/Library/Input Methods/WangWubi86.app/Contents/MacOS/wubi-register' --deactivate >/dev/null 2>&1 || true; fi\n"];
+    [sh appendString:@"  /bin/sleep 1\n"];
+    [sh appendString:@"fi\n"];
+
+    [sh appendString:@"/usr/bin/pkill -TERM -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' 2>/dev/null\n"];
+    [sh appendString:@"/usr/bin/killall -TERM WangWubi86 2>/dev/null\n"];
+    [sh appendString:@"i=0\n"];
+    [sh appendString:@"while [ $i -lt 15 ] && /usr/bin/pgrep -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' >/dev/null 2>&1; do /bin/sleep 0.1; i=$((i+1)); done\n"];
     [sh appendString:@"/usr/bin/pkill -9 -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' 2>/dev/null\n"];
     [sh appendString:@"/usr/bin/killall -9 WangWubi86 2>/dev/null\n"];
     [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Library/Input Methods/WangWubi86.app' >/dev/null 2>&1\n", lsreg, lsreg];
     [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Applications/王的五笔设置.app' >/dev/null 2>&1\n", lsreg, lsreg];
-    [sh appendString:@"CU=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null)\n"];
     [sh appendString:@"if [ -n \"$CU\" ] && [ \"$CU\" != root ]; then UH=$(/usr/bin/dscl . -read \"/Users/$CU\" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}'); if [ -n \"$UH\" ]; then\n"];
     [sh appendFormat:@"  [ -x '%@' ] && '%@' -u \"$UH/Library/Input Methods/WangWubi86.app\" >/dev/null 2>&1\n", lsreg, lsreg];
     [sh appendString:@"  rm -rf \"$UH/Library/Input Methods/WangWubi86.app\"\n"];
@@ -732,8 +741,6 @@ static void SXKillOwnAgent(NSString *name) {
     [sh appendString:@"rm -rf '/Applications/王的五笔设置.app'\n"];
     [sh appendString:@"/usr/sbin/pkgutil --forget com.whatisnull.inputmethod.WangWubi86 >/dev/null 2>&1\n"];
     [sh appendString:@"/bin/rm -f /tmp/wubi-register.log /tmp/wubi-clean-*.py\n"];
-    [sh appendString:@"/usr/bin/killall imklaunchagent 2>/dev/null\n"];
-    [sh appendString:@"/usr/bin/killall TextInputMenuAgent 2>/dev/null\n"];
     [sh appendString:@"exit 0\n"];
     NSString *tmp = @"/tmp/wubi-uninstall.sh";
     [sh writeToFile:tmp atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -752,8 +759,8 @@ static void SXKillOwnAgent(NSString *name) {
         return;
     }
 
-    // 清当前用户的偏好域、输入源登记，再重启相关代理让切换器/菜单栏立刻刷新，
-    // 不把旧会话里的缓存留给下一次重装。
+    // 清当前用户的偏好域与输入源残留登记。输入源已经在删除前通过 TIS 接口切走并停用，
+    // 系统已通知菜单栏/切换器刷新，这里不再强杀任何系统代理。
     NSString *bid = @"com.whatisnull.inputmethod.WangWubi86";
     NSString *sid = @"com.whatisnull.inputmethod.WangWubi86.settings";
     SXDeleteOwnPrefDomain(bid);
@@ -762,9 +769,6 @@ static void SXKillOwnAgent(NSString *name) {
     SXRmOwnUserFile([home stringByAppendingPathComponent:@"Library/Preferences/com.whatisnull.inputmethod.WangWubi86.plist"]);
     SXRmOwnUserFile([home stringByAppendingPathComponent:@"Library/Preferences/com.whatisnull.inputmethod.WangWubi86.settings.plist"]);
     SXCleanOwnInputSourceRegistrations();
-    SXKillOwnAgent(@"TextInputMenuAgent");
-    SXKillOwnAgent(@"TextInputSwitcher");
-    SXKillOwnAgent(@"CoreServicesUIAgent");
     [[NSFileManager defaultManager] removeItemAtPath:tmp error:nil];
 
     NSAlert *ok = [[NSAlert alloc] init];
