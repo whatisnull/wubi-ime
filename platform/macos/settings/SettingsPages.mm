@@ -6,6 +6,8 @@
 #include <vector>
 #include <cstdio>
 #include <cwchar>
+#include <unistd.h>
+#import <dispatch/dispatch.h>
 #include "settings.h"
 #include "brand.h"
 
@@ -610,20 +612,88 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
     [[NSWorkspace sharedWorkspace] selectFile:p inFileViewerRootedAtPath:[p stringByDeletingLastPathComponent]];
 }
 
-// 卸载：与 Windows 版同名按钮对齐。只删程序本体，用户词库与外观设置保留；
-// 输入源登记在本体消失后由系统清掉，这里不去动别人的条目。
+// 卸载：删程序本体 + 清掉自家输入源登记（否则 Ctrl+Space 里一直挂着「王的五笔」），
+// 删完把自己这个进程也结束掉（否则「应用程序」/Dock 里还留着设置程序）。
+// 用户词库与外观设置保留，不删除。
+static BOOL SXIsOwnSourceEntry(id item) {
+    if (![item isKindOfClass:[NSDictionary class]]) return NO;
+    NSDictionary *d = (NSDictionary *)item;
+    for (NSString *k in @[@"Bundle ID", @"Input Mode"]) {
+        id v = d[k];
+        if ([v isKindOfClass:[NSString class]] &&
+            [(NSString *)v rangeOfString:@"whatisnull"].location != NSNotFound) return YES;
+    }
+    return NO;
+}
+
+static id SXStripOwnSourceEntries(id obj) {
+    if ([obj isKindOfClass:[NSArray class]]) {
+        NSMutableArray *out = [NSMutableArray array];
+        for (id it in (NSArray *)obj) {
+            if (SXIsOwnSourceEntry(it)) continue;
+            [out addObject:SXStripOwnSourceEntries(it)];
+        }
+        return out;
+    }
+    if ([obj isKindOfClass:[NSDictionary class]]) {
+        NSMutableDictionary *out = [NSMutableDictionary dictionary];
+        [(NSDictionary *)obj enumerateKeysAndObjectsUsingBlock:^(id k, id v, BOOL *stop) {
+            if ([k isKindOfClass:[NSString class]] &&
+                [(NSString *)k rangeOfString:@"whatisnull"].location != NSNotFound) return;
+            out[k] = SXStripOwnSourceEntries(v);
+        }];
+        return out;
+    }
+    return obj;
+}
+
+// 必须经 CFPreferences（cfprefsd）改：直接改 plist 文件会被 cfprefsd 内存里的旧值回滚。
+static void SXCleanPrefDomain(CFStringRef domain) {
+    CFArrayRef keyListRef = CFPreferencesCopyKeyList(domain, kCFPreferencesCurrentUser,
+                                                     kCFPreferencesAnyHost);
+    if (keyListRef == NULL) return;
+    NSArray *keyList = (__bridge_transfer NSArray *)keyListRef;
+    for (NSString *key in keyList) {
+        CFPropertyListRef v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, domain);
+        if (v == NULL) continue;
+        id val = (__bridge_transfer id)v;
+        if (![val isKindOfClass:[NSArray class]] && ![val isKindOfClass:[NSDictionary class]]) continue;
+        id cleaned = SXStripOwnSourceEntries(val);
+        if (![cleaned isEqual:val]) {
+            CFPreferencesSetAppValue((__bridge CFStringRef)key,
+                                     (__bridge CFPropertyListRef)cleaned, domain);
+        }
+    }
+    CFPreferencesAppSynchronize(domain);
+}
+
+void SXCleanOwnInputSourceRegistrations(void) {
+    SXCleanPrefDomain(CFSTR("com.apple.inputsources"));
+    SXCleanPrefDomain(CFSTR("com.apple.HIToolbox"));
+    SXCleanPrefDomain(CFSTR("com.apple.corespotlightui"));
+}
+
 - (void)uninstallIM:(id)sender {
     NSAlert *a = [[NSAlert alloc] init];
     a.messageText = @"卸载「王的五笔」？";
-    a.informativeText = @"会删除输入法本体和这个设置程序。\n用户词库、自造词与外观设置保留在 ~/Library/Application Support/WubiIME，不会删除。";
+    a.informativeText = @"会删除输入法本体、这个设置程序，并从输入法列表里注销登记。\n用户词库、自造词与外观设置保留在 ~/Library/Application Support/WubiIME，不会删除。";
     [a addButtonWithTitle:@"卸载"];
     [a addButtonWithTitle:@"取消"];
     if ([a runModal] != NSAlertFirstButtonReturn) return;
 
+    // 管理员权限脚本：注销 LaunchServices 登记（必须在删文件之前，删完再注销扫不到）、
+    // 删除两个 app、注销 pkg 收据。输入源偏好属于当前用户，由本进程下面经 CFPreferences 清，
+    // 不能在这个 root 脚本里写，否则会落到 root 的域里或被 cfprefsd 回滚。
+    NSString *lsreg = @"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
     NSMutableString *sh = [NSMutableString stringWithString:@"#!/bin/sh\n"];
     [sh appendString:@"/usr/bin/pkill -9 -f '/Library/Input Methods/WangWubi86.app/Contents/MacOS/WangWubi86' 2>/dev/null\n"];
+    [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Library/Input Methods/WangWubi86.app' >/dev/null 2>&1\n", lsreg, lsreg];
+    [sh appendFormat:@"[ -x '%@' ] && '%@' -u '/Applications/王的五笔设置.app' >/dev/null 2>&1\n", lsreg, lsreg];
     [sh appendString:@"rm -rf '/Library/Input Methods/WangWubi86.app'\n"];
     [sh appendString:@"rm -rf '/Applications/王的五笔设置.app'\n"];
+    [sh appendString:@"CU=$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null)\n"];
+    [sh appendString:@"if [ -n \"$CU\" ] && [ \"$CU\" != root ]; then UH=$(/usr/bin/dscl . -read \"/Users/$CU\" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}'); [ -n \"$UH\" ] && /bin/rm -rf \"$UH/Library/Input Methods/WangWubi86.app\"; fi\n"];
+    [sh appendString:@"/usr/sbin/pkgutil --forget com.whatisnull.inputmethod.WangWubi86 >/dev/null 2>&1\n"];
     [sh appendString:@"/usr/bin/killall imklaunchagent 2>/dev/null\n"];
     [sh appendString:@"/usr/bin/killall TextInputMenuAgent 2>/dev/null\n"];
     [sh appendString:@"exit 0\n"];
@@ -643,12 +713,26 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
         [e runModal];
         return;
     }
-    [self rebuild];
+
+    // 清当前用户的输入源登记，并重启输入法菜单代理让 Ctrl+Space 列表立刻刷新
+    SXCleanOwnInputSourceRegistrations();
+    NSTask *ka = [[NSTask alloc] init];
+    ka.launchPath = @"/usr/bin/killall";
+    ka.arguments = @[@"TextInputMenuAgent"];
+    ka.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+    ka.standardError = [NSFileHandle fileHandleWithNullDevice];
+    @try { [ka launch]; [ka waitUntilExit]; } @catch (NSException *e) {}
+    [[NSFileManager defaultManager] removeItemAtPath:tmp error:nil];
 
     NSAlert *ok = [[NSAlert alloc] init];
     ok.messageText = @"已卸载";
-    ok.informativeText = @"输入法本体与设置程序已删除，这个窗口可以关掉了。";
+    ok.informativeText = @"输入法本体、设置程序和输入法列表里的登记都已清理，窗口会自动关闭。";
     [ok runModal];
+
+    // 程序文件已删但进程还在跑：不退出的话 Dock 和应用程序切换器里还挂着「王的五笔设置」
+    [NSApp terminate:nil];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ _exit(0); });
 }
 
 @end

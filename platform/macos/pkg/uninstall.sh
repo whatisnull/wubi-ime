@@ -1,62 +1,101 @@
 #!/bin/bash
 # 王的五笔 86 —— macOS 卸载
 # 用法： sudo "/Library/Input Methods/WangWubi86.app/Contents/Resources/uninstall.sh"
+#
+# 清理范围：输入法本体、设置程序、pkg 收据、输入法列表/切换器/输入历史里的自家登记。
+# 用户词库与外观设置保留在 ~/Library/Application Support/WubiIME/（需要时手动删）。
 set -u
 
 APP="/Library/Input Methods/WangWubi86.app"
+SETTINGS_APP="/Applications/王的五笔设置.app"
 BID="com.whatisnull.inputmethod.WangWubi86"
-MID="${BID}.Wubi86"
+LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
 if [ "$(/usr/bin/id -u)" != "0" ]; then
     exec /usr/bin/sudo "$0" "$@"
 fi
 
 CONSOLE_USER="$(/usr/bin/stat -f "%Su" /dev/console 2>/dev/null)"
+TARGET_USER="${SUDO_USER:-$CONSOLE_USER}"
+if [ -z "$TARGET_USER" ] || [ "$TARGET_USER" = "root" ]; then
+    TARGET_USER="$CONSOLE_USER"
+fi
+TARGET_UID="$(/usr/bin/id -u "$TARGET_USER" 2>/dev/null)"
+TARGET_HOME="$(/usr/bin/dscl . -read "/Users/$TARGET_USER" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')"
+[ -n "$TARGET_HOME" ] || TARGET_HOME="$HOME"
 
 echo "== 停止输入法进程"
-/bin/pkill -9 -f "${BID}" 2>/dev/null || true
+/bin/pkill -9 -f "${APP}/Contents/MacOS/WangWubi86" 2>/dev/null || true
 /bin/pkill -9 -f "WangWubi86.app/Contents/MacOS" 2>/dev/null || true
 
-echo "== 移除输入源登记"
-if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
-    USER_HOME="$(/usr/bin/dscl . -read "/Users/$CONSOLE_USER" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')"
-    PREFS="$USER_HOME/Library/Preferences/com.apple.inputsources.plist"
-    HT="$USER_HOME/Library/Preferences/com.apple.HIToolbox.plist"
-    /usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/python3 - "$PREFS" "$HT" "$BID" "$MID" <<'PY'
-import plistlib, os, sys
-prefs, ht, bid, mid = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-def clean(path, key):
-    if not os.path.exists(path):
-        return
-    try:
-        with open(path, 'rb') as f:
-            d = plistlib.load(f)
-    except Exception:
-        return
-    lst = d.get(key)
-    if not isinstance(lst, list):
-        return
-    keep = [e for e in lst if e.get("Bundle ID") != bid and e.get("Input Mode") != mid]
-    if len(keep) != len(lst):
-        d[key] = keep
-        with open(path, 'wb') as f:
-            plistlib.dump(d, f)
-clean(prefs, "AppleEnabledThirdPartyInputSources")
-clean(ht, "AppleEnabledInputSources")
-PY
+echo "== 注销 LaunchServices 登记（删文件之前做）"
+if [ -x "$LSREG" ]; then
+    "$LSREG" -u "$APP" >/dev/null 2>&1 || true
+    "$LSREG" -u "$SETTINGS_APP" >/dev/null 2>&1 || true
 fi
 
 echo "== 删除应用"
 /bin/rm -rf "$APP"
+/bin/rm -rf "$SETTINGS_APP"
+/bin/rm -rf "$TARGET_HOME/Library/Input Methods/WangWubi86.app"
 
 echo "== 注销 pkg 记录"
-/usr/sbin/pkgutil --forget "$BID" 2>/dev/null || true
+/usr/sbin/pkgutil --forget "$BID" >/dev/null 2>&1 || true
+
+echo "== 移除输入源登记（经 cfprefsd，只删自家条目）"
+if [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
+    CLEAN_FILE="$(/usr/bin/mktemp /tmp/wubi-clean-XXXXXX.py)"
+    cat > "$CLEAN_FILE" <<'PY'
+import plistlib, subprocess
+
+def is_ours(x):
+    if not isinstance(x, dict):
+        return False
+    for k in ("Bundle ID", "Input Mode"):
+        v = x.get(k)
+        if isinstance(v, str) and "whatisnull" in v:
+            return True
+    return False
+
+def strip(x):
+    if isinstance(x, list):
+        return [strip(i) for i in x if not is_ours(i)]
+    if isinstance(x, dict):
+        return {k: strip(v) for k, v in x.items()
+                if not (isinstance(k, str) and "whatisnull" in k)}
+    return x
+
+for dom in ("com.apple.inputsources", "com.apple.HIToolbox", "com.apple.corespotlightui"):
+    r = subprocess.run(["/usr/bin/defaults", "export", dom, "-"], capture_output=True)
+    if not r.stdout.strip():
+        continue
+    try:
+        d = plistlib.loads(r.stdout)
+    except Exception:
+        continue
+    d2 = strip(d)
+    if d2 == d:
+        continue
+    subprocess.run(["/usr/bin/defaults", "import", dom, "-"],
+                   input=plistlib.dumps(d2), capture_output=True)
+print("prefs cleaned")
+PY
+    /bin/chmod 644 "$CLEAN_FILE"
+    # 必须以登录用户的身份、在其 GUI 会话里跑 defaults，改动才会落到该用户的 cfprefsd；
+    # root 直接写用户 plist 会被 cfprefsd 回滚（旧版卸载残留输入源就是栽在这）。
+    if [ -n "$TARGET_UID" ]; then
+        /bin/launchctl asuser "$TARGET_UID" /usr/bin/sudo -u "$TARGET_USER" \
+            /usr/bin/python3 "$CLEAN_FILE" 2>/dev/null \
+            || /usr/bin/sudo -u "$TARGET_USER" /usr/bin/python3 "$CLEAN_FILE" 2>/dev/null \
+            || true
+    fi
+    /bin/rm -f "$CLEAN_FILE"
+fi
 
 echo "== 刷新服务"
 /usr/bin/killall imklaunchagent 2>/dev/null || true
-if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
-    /usr/bin/killall -u "$CONSOLE_USER" SystemUIServer 2>/dev/null || true
-    /usr/bin/killall -u "$CONSOLE_USER" TextInputMenuAgent 2>/dev/null || true
+if [ -n "$TARGET_UID" ]; then
+    /bin/launchctl asuser "$TARGET_UID" /usr/bin/killall TextInputMenuAgent 2>/dev/null || true
 fi
 
-echo "== 卸载完成。用户词库保留在 ~/Library/Application Support/WubiIME/（如不需要可手动删除）"
+echo "== 卸载完成。用户词库保留在 $TARGET_HOME/Library/Application Support/WubiIME/（如不需要可手动删除）"

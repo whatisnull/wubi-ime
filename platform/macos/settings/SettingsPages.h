@@ -46,3 +46,7 @@ NSString *SXInstalledIMVersion(void);   // 已安装输入法版本，未安装�
 NSString *SXInputMethodPath(void);      // 输入法安装位置（用户级优先）
 NSString *SXDictPathForSettings(void);  // 设置程序读写的那份词库（用户目录优先）
 NSInteger SXDictEntryCount(NSString *path, long long *bytesOut);
+
+// 卸载用：以当前用户身份经 cfprefsd 清掉自家（whatisnull）在输入法列表 / 输入历史里的登记，
+// 其它输入法（百度五笔等）的条目原样保留。不碰任何文件本体。
+void SXCleanOwnInputSourceRegistrations(void);

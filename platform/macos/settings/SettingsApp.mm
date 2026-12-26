@@ -39,6 +39,13 @@
 
     // 命令行自检：-check（联网比对版本）、-dictcheck（在线合并词库）
     // 用来在没有图形交互的情况下验证这两条链路是不是真的通，结果打到 stderr。
+    if ([args containsObject:@"-cleanprefs"]) {
+        // 与「卸载」按钮后半段同一个函数：只清自家输入源登记，用来在命令行实测
+        SXCleanOwnInputSourceRegistrations();
+        fprintf(stderr, "cleanprefs: done\n");
+        [NSApp terminate:nil];
+        return;
+    }
     if ([args containsObject:@"-check"]) {
         [self runVersionCheck];
         return;
@@ -304,7 +311,8 @@ int main(int argc, const char *argv[]) {
         // （-shot 自检模式不参与，否则宿主机上有实例时会直接退出、不出图）
         NSArray<NSString *> *a0 = [[NSProcessInfo processInfo] arguments];
         BOOL shotMode = [a0 containsObject:@"-shot"] || [a0 containsObject:@"-check"] ||
-                        [a0 containsObject:@"-dictcheck"] || [a0 containsObject:@"-themecheck"];
+                        [a0 containsObject:@"-dictcheck"] || [a0 containsObject:@"-themecheck"] ||
+                        [a0 containsObject:@"-cleanprefs"];
         NSString *bid = shotMode ? nil : [[NSBundle mainBundle] bundleIdentifier];
         if (bid.length) {
             BOOL other = NO;
