@@ -90,6 +90,7 @@ struct UiSettings {
     double fontScale = 1.0;   // 0.85 ~ 1.6
     int    theme     = 0;     // 0=跟随系统 1=浅色 2=深色
     int    punct     = 1;     // 1=中文标点（，。） 0=英文标点 (,.)
+    int    inputMode = 0;     // 0=纯五笔（默认，等价 1.7.77） 1=五笔拼音混合 2=纯拼音
 };
 
 // 词库二进制文件头魔数

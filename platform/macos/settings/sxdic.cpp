@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <cstring>
 #include <cmath>
+#include <algorithm>
+#include <cstdlib>
 #include <unordered_map>
 #include <vector>
 #include <sys/stat.h>
@@ -138,6 +140,39 @@ bool parsePayload(const std::string& raw, std::vector<Entry>& out, std::wstring&
     return true;
 }
 
+std::string fnv1a64Hex(const std::string& data) {
+    uint64_t h = 14695981039346656037ULL;
+    for (unsigned char c : data) { h ^= c; h *= 1099511628211ULL; }
+    char buf[24] = {};
+    std::snprintf(buf, sizeof(buf), "%016llx", (unsigned long long)h);
+    return std::string(buf);
+}
+
+bool pinyinHeaderMatches(const std::string& py, const std::string& wubiPayload,
+                         size_t remoteEntries, std::wstring& why) {
+    const size_t lineEnd = py.find('\n');
+    const std::string head = py.substr(0, lineEnd == std::string::npos ? py.size() : lineEnd);
+    const size_t hp = head.find("source_fnv1a64=");
+    if (hp == std::string::npos || hp + 15 + 16 > head.size()) {
+        why = L"拼音词库头缺少 source_fnv1a64";
+        return false;
+    }
+    const std::string expect = head.substr(hp + 15, 16);
+    if (expect != fnv1a64Hex(wubiPayload)) {
+        why = L"五笔词库与拼音词库不同源（hash 不一致）";
+        return false;
+    }
+    const size_t ep = head.find("entries=");
+    if (ep != std::string::npos) {
+        const size_t n = strtoull(head.c_str() + ep + 8, nullptr, 10);
+        if (n != 0 && n != remoteEntries) {
+            why = L"词条数与拼音词库头不一致";
+            return false;
+        }
+    }
+    return true;
+}
+
 std::string serialize(const std::vector<Entry>& v) {
     std::string s = "# wubi86 IME dict | text\tcode\tweight\n";
     s.reserve(s.size() + v.size() * 28);
@@ -157,6 +192,9 @@ std::string serialize(const std::vector<Entry>& v) {
 std::wstring sxDictWritablePath() {
     return wubiUserDir() + L"/data/wubi86.txt";
 }
+std::wstring sxPinyinWritablePath() {
+    return wubiUserDir() + L"/data/pinyin86.txt";
+}
 
 bool sxDictParse(const std::string& raw, std::vector<std::wstring>& outWords,
                  std::vector<std::wstring>& outCodes, std::vector<int>& outWeights,
@@ -168,40 +206,39 @@ bool sxDictParse(const std::string& raw, std::vector<std::wstring>& outWords,
     return true;
 }
 
-bool sxDictMergeAndSave(const std::string& payload, SXDictStats& stats, bool& changed,
-                        std::wstring& err) {
+bool sxDictMergeAndSave(const std::string& payload, const std::string& pinyinPayload,
+                        SXDictStats& stats, bool& changed, std::wstring& err) {
     changed = false;
     std::vector<Entry> remote;
     if (!parsePayload(payload, remote, err)) return false;
+    if (pinyinPayload.size() < 1000 * 1024) { err = L"拼音词库内容过小或为空"; return false; }
+    if (!pinyinHeaderMatches(pinyinPayload, payload, remote.size(), err)) return false;
 
     const std::wstring dst = sxDictWritablePath();
+    const std::wstring pyDst = sxPinyinWritablePath();
+    std::string oldW, oldP;
+    const bool sameW = readAll(wideToUtf8(dst), oldW) && oldW == payload;
+    const bool sameP = readAll(wideToUtf8(pyDst), oldP) && oldP == pinyinPayload;
+    stats.total = (int)remote.size();
+    stats.added = 0;
+    stats.upgraded = 0;
+    if (sameW && sameP) return true;
+
     std::vector<Entry> local;
-    std::string old;
-    if (readAll(wideToUtf8(dst), old) && !old.empty()) {
+    if (readAll(wideToUtf8(dst), oldW) && !oldW.empty()) {
         std::wstring ignore;
-        parsePayload(old, local, ignore);   // 本地解析失败就当空表，后续整份写入
+        parsePayload(oldW, local, ignore);
     }
+    stats.added = std::max(0, (int)remote.size() - (int)local.size());
 
-    std::unordered_map<std::wstring, size_t> idx;
-    for (size_t k = 0; k < local.size(); ++k) idx[local[k].word + L"\t" + local[k].code] = k;
-
-    stats.added = stats.upgraded = 0;
-    for (const auto& e : remote) {
-        const std::wstring key = e.word + L"\t" + e.code;
-        auto it = idx.find(key);
-        if (it == idx.end()) {
-            idx[key] = local.size();
-            local.push_back(e);
-            ++stats.added;
-        } else if (e.weight > local[it->second].weight) {
-            local[it->second].weight = e.weight;
-            ++stats.upgraded;
-        }
+    if (!writeAtomic(dst, payload)) { err = L"写入五笔词库失败（检查用户目录权限）"; return false; }
+    if (!writeAtomic(pyDst, pinyinPayload)) {
+        // 拼音写失败就恢复五笔备份，避免留下不同源的一份
+        const std::string bak = wideToUtf8(dst) + ".bak";
+        if (::access(bak.c_str(), F_OK) == 0) ::rename(bak.c_str(), wideToUtf8(dst).c_str());
+        err = L"写入拼音词库失败，已回滚五笔词库";
+        return false;
     }
-    stats.total = (int)local.size();
-    if (stats.added == 0 && stats.upgraded == 0) return true;   // 已是最新
-
-    if (!writeAtomic(dst, serialize(local))) { err = L"写入词库失败（检查用户目录权限）"; return false; }
     changed = true;
     return true;
 }
@@ -213,6 +250,15 @@ bool sxDictReplaceFromFile(const std::wstring& srcFile, SXDictStats& stats, std:
     if (!parsePayload(raw, e, err)) return false;
     const std::wstring dst = sxDictWritablePath();
     if (!writeAtomic(dst, serialize(e))) { err = L"写入词库失败（检查用户目录权限）"; return false; }
+    // 本地导入没有对应拼音编码：移除用户目录的旧拼音词库，让混合/纯拼音自动回退纯五笔。
+    const std::wstring pyDst = sxPinyinWritablePath();
+    const std::string pyp = wideToUtf8(pyDst);
+    struct stat pst;
+    if (::stat(pyp.c_str(), &pst) == 0) {
+        const std::string pybak = pyp + ".bak";
+        std::remove(pybak.c_str());
+        std::rename(pyp.c_str(), pybak.c_str());
+    }
     stats.added = 0;
     stats.upgraded = 0;
     stats.total = (int)e.size();
@@ -223,13 +269,18 @@ std::vector<std::wstring> sxDictMirrors() {
     return {
         L"https://raw.githubusercontent.com/whatisnull/wubi-ime/main/data/wubi86.txt",
         L"https://cdn.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/wubi86.txt",
-        L"https://raw.githubusercontent.com/KyleBing/rime-wubi86-jidian/master/wubi86_jidian.dict.yaml",
-        L"https://cdn.jsdelivr.net/gh/KyleBing/rime-wubi86-jidian@master/wubi86_jidian.dict.yaml",
-        L"https://fastly.jsdelivr.net/gh/KyleBing/rime-wubi86-jidian@master/wubi86_jidian.dict.yaml",
-        L"https://gh-proxy.com/https://raw.githubusercontent.com/KyleBing/rime-wubi86-jidian/master/wubi86_jidian.dict.yaml",
+        L"https://fastly.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/wubi86.txt",
+    };
+}
+
+std::vector<std::wstring> sxPinyinMirrors() {
+    return {
+        L"https://raw.githubusercontent.com/whatisnull/wubi-ime/main/data/pinyin86.txt",
+        L"https://cdn.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/pinyin86.txt",
+        L"https://fastly.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/pinyin86.txt",
     };
 }
 
 std::wstring sxDictSourceName() {
-    return L"本仓库 wubi86.txt（完整 20.7 万条）· 兜底：KyleBing/rime-wubi86-jidian";
+    return L"本仓库 wubi86.txt + pinyin86.txt（同源 20.7 万条，成对校验更新）";
 }

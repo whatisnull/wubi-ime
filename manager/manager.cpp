@@ -20,6 +20,8 @@
 #include <vector>
 #include <memory>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cwchar>
 #include <algorithm>
 #include <unordered_map>
@@ -31,21 +33,54 @@ using namespace Gdiplus;
 
 static const wchar_t* APP_TITLE = L"王的五笔 设置 v1.5.2";
 
-// 内置在线词库源（按顺序尝试，前一个不可用自动切换下一个；用户无需手工配置）：
-//   ① ② 本仓库 data/wubi86.txt —— 作者维护的完整词库（20.7 万条，含 jieba 扩容与古诗词）。
-//        第三方上游只有 8.9 万条，缺的那 11.8 万条只有这里能补齐。
-//   ③~⑥ 第三方开源上游 KyleBing/rime-wubi86-jidian（极点五笔86 码表），自有源不可达时兜底。
-// 注：合并是并集，本地独有的词条与调权一律保留，不会因为换源而丢词。
+// 内置在线词库源：五笔与拼音必须成对下载、成对校验、成对写入。
+// 只使用本仓库的 20.7 万条完整词库（含 jieba 扩容与古诗词）；第三方码表没有
+// 同源拼音编码，更新后会破坏「两边词库一致」，因此不再作为在线更新的兜底源。
 static const wchar_t* const DICT_MIRRORS[] = {
     L"https://raw.githubusercontent.com/whatisnull/wubi-ime/main/data/wubi86.txt",
     L"https://cdn.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/wubi86.txt",
-    L"https://raw.githubusercontent.com/KyleBing/rime-wubi86-jidian/master/wubi86_jidian.dict.yaml",
-    L"https://cdn.jsdelivr.net/gh/KyleBing/rime-wubi86-jidian@master/wubi86_jidian.dict.yaml",
-    L"https://fastly.jsdelivr.net/gh/KyleBing/rime-wubi86-jidian@master/wubi86_jidian.dict.yaml",
-    L"https://gh-proxy.com/https://raw.githubusercontent.com/KyleBing/rime-wubi86-jidian/master/wubi86_jidian.dict.yaml",
+    L"https://fastly.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/wubi86.txt",
+};
+static const wchar_t* const PINYIN_MIRRORS[] = {
+    L"https://raw.githubusercontent.com/whatisnull/wubi-ime/main/data/pinyin86.txt",
+    L"https://cdn.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/pinyin86.txt",
+    L"https://fastly.jsdelivr.net/gh/whatisnull/wubi-ime@main/data/pinyin86.txt",
 };
 static const wchar_t* const DICT_SOURCE_NAME =
-    L"本仓库 wubi86.txt（完整 20.7 万条）· 兜底：KyleBing/rime-wubi86-jidian";
+    L"本仓库 wubi86.txt + pinyin86.txt（同源 20.7 万条，成对校验更新）";
+
+static std::string fnv1a64Hex(const std::string& data) {
+    uint64_t h = 14695981039346656037ULL;
+    for (unsigned char c : data) { h ^= c; h *= 1099511628211ULL; }
+    char buf[24] = {};
+    std::snprintf(buf, sizeof(buf), "%016llx", (unsigned long long)h);
+    return std::string(buf);
+}
+static bool pinyinHeaderValid(const std::string& py, const std::string& wubiPayload,
+                              size_t remoteEntries, std::wstring& why) {
+    const size_t lineEnd = py.find('\n');
+    const std::string head = py.substr(0, lineEnd == std::string::npos ? py.size() : lineEnd);
+    const size_t hp = head.find("source_fnv1a64=");
+    if (hp == std::string::npos || hp + 15 + 16 > head.size()) {
+        why = L"拼音词库头缺少 source_fnv1a64";
+        return false;
+    }
+    const std::string expect = head.substr(hp + 15, 16);
+    const std::string actual = fnv1a64Hex(wubiPayload);
+    if (expect != actual) {
+        why = L"五笔词库与拼音词库不同源（hash 不一致）";
+        return false;
+    }
+    const size_t ep = head.find("entries=");
+    if (ep != std::string::npos) {
+        const size_t n = strtoull(head.c_str() + ep + 8, nullptr, 10);
+        if (n != 0 && n != remoteEntries) {
+            why = L"词条数与拼音词库头不一致";
+            return false;
+        }
+    }
+    return true;
+}
 
 enum { IDR_LOGO_PNG = 2, IDR_AVATAR_JPG = 3 };
 
@@ -55,6 +90,7 @@ enum {
     R_NAV0 = 10,
     R_SYS = 20, R_REPAIR, R_OPENDATA, R_UNINSTALL, R_ENABLE,
     R_SCALE0 = 30, R_THEME0 = 34, R_RESET = 38,
+    R_MODE0 = 42, R_MODE1, R_MODE2,
     R_PICKDICT = 40, R_ONLINEDICT,
     R_CHECKUPD = 50, R_DOWNLOADNEW
 };
@@ -73,7 +109,7 @@ static Bitmap*    g_avatar = nullptr;   // 作者头像（个人说明页顶部�
 
 static RECT rcClose{}, rcNav[6]{}, rcTextView{};
 static RECT rcSys{}, rcRepair{}, rcOpenData{}, rcUninstall{}, rcEnable{};
-static RECT rcReset{}, rcScale[3]{}, rcTheme[3]{}, rcPreview{};
+static RECT rcReset{}, rcScale[3]{}, rcTheme[3]{}, rcMode[3]{}, rcPreview{};
 static RECT rcPickDict{}, rcOnlineDict{};
 static RECT rcCheckUpd{}, rcDownloadNew{};
 
@@ -644,6 +680,13 @@ static bool deployDictFile(const std::wstring& srcFile, std::wstring& err) {
     if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES)
         CopyFileW(dst.c_str(), (dst + L".bak").c_str(), FALSE);
     if (!writeBytesAtomic(dst, out.data(), out.size(), err)) return false;
+    // 本地导入只能替换五笔词库，没有对应拼音编码：移除旧拼音词库，
+    // 让混合/纯拼音明确回退纯五笔，避免拿不匹配的两份词库混跑。
+    std::wstring pyDst = dataDir + L"\\pinyin86.txt";
+    if (GetFileAttributesW(pyDst.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        CopyFileW(pyDst.c_str(), (pyDst + L".bak").c_str(), FALSE);
+        DeleteFileW(pyDst.c_str());
+    }
     refreshDictInfo();
     return true;
 }
@@ -713,9 +756,9 @@ static DWORD WINAPI dictUpdateWorker(LPVOID param) {
         for (auto& x : urls) if (_wcsicmp(x.c_str(), u) == 0) dup = true;
         if (!dup) urls.push_back(u);
     }
-    std::string payload;
-    std::wstring lastErr = L"未知错误";
-    bool fetched = false;
+    std::string payload, pyPayload;
+    std::wstring lastErr = L"未知错误", lastPyErr = L"未知错误";
+    bool fetched = false, pyFetched = false;
     for (const auto& u : urls) {
         std::wstring e;
         if (httpGet(u, payload, e, 20000) && payload.size() > 1024) { fetched = true; break; }
@@ -723,36 +766,62 @@ static DWORD WINAPI dictUpdateWorker(LPVOID param) {
     }
     if (!fetched) return finish(2, L"在线更新失败：" + lastErr + L"（请检查网络，或改用本地导入）");
 
+    for (auto u : PINYIN_MIRRORS) {
+        std::wstring e;
+        if (httpGet(u, pyPayload, e, 20000) && pyPayload.size() > 1000 * 1024) { pyFetched = true; break; }
+        lastPyErr = e.empty() ? L"响应内容为空" : e;
+    }
+    if (!pyFetched)
+        return finish(2, L"拼音词库获取失败：" + lastPyErr + L"，已保留当前词库（五笔/拼音必须成对更新）");
+
     std::vector<DictEntry> remote;
     std::wstring perr;
     if (!parseDictText(payload, remote, perr))
         return finish(2, L"在线词库校验未通过：" + perr + L"，已保留当前词库");
+    std::wstring why;
+    if (!pinyinHeaderValid(pyPayload, payload, remote.size(), why))
+        return finish(2, L"词库校验未通过：" + why + L"，已保留当前词库");
 
     std::wstring dataDir = job->installDir + L"\\data";
     std::wstring dst = dataDir + L"\\wubi86.txt";
-    std::string merged;
-    int added = 0, upgraded = 0, total = 0;
-    std::wstring merr;
-    if (!mergeDictWithLocal(dst, remote, merged, added, upgraded, total, merr))
-        return finish(2, L"更新失败：" + merr);
-    if (added == 0 && upgraded == 0)
-        return finish(1, L"当前已是最新词库（共 " + formatInt((uint64_t)total) + L" 条），无需更新");
+    std::wstring pyDst = dataDir + L"\\pinyin86.txt";
+
+    std::string oldW, oldP;
+    const bool sameW = readAllBytes(dst, oldW) && oldW == payload;
+    const bool sameP = readAllBytes(pyDst, oldP) && oldP == pyPayload;
+    if (sameW && sameP)
+        return finish(1, L"当前已是最新词库（共 " + formatInt((uint64_t)remote.size()) +
+                           L" 条，五笔+拼音同源），无需更新");
+
+    std::vector<DictEntry> local;
+    int oldCount = 0;
+    if (readAllBytes(dst, oldW)) {
+        std::wstring ignore;
+        parseDictText(oldW, local, ignore);
+        oldCount = (int)local.size();
+    }
 
     CreateDirectoryW(job->installDir.c_str(), nullptr);
     CreateDirectoryW(dataDir.c_str(), nullptr);
     if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES)
         CopyFileW(dst.c_str(), (dst + L".bak").c_str(), FALSE);
-    std::wstring werr;
-    if (!writeBytesAtomic(dst, merged.data(), merged.size(), werr))
-        return finish(2, L"写入词库失败：" + werr + L"，已保留原词库");
+    if (GetFileAttributesW(pyDst.c_str()) != INVALID_FILE_ATTRIBUTES)
+        CopyFileW(pyDst.c_str(), (pyDst + L".bak").c_str(), FALSE);
 
-    std::wstring msg = L"词库已更新：";
-    if (added > 0) msg += L"新增 " + std::to_wstring(added) + L" 条";
-    if (upgraded > 0) {
-        if (added > 0) msg += L"、";
-        msg += L"优化 " + std::to_wstring(upgraded) + L" 条";
+    std::wstring werr;
+    if (!writeBytesAtomic(dst, payload.data(), payload.size(), werr))
+        return finish(2, L"写入五笔词库失败：" + werr + L"，已保留原词库");
+    if (!writeBytesAtomic(pyDst, pyPayload.data(), pyPayload.size(), werr)) {
+        // 拼音写失败就回滚五笔，绝不留下一对不匹配的词库
+        if (GetFileAttributesW((dst + L".bak").c_str()) != INVALID_FILE_ATTRIBUTES)
+            CopyFileW((dst + L".bak").c_str(), dst.c_str(), FALSE);
+        return finish(2, L"写入拼音词库失败：" + werr + L"，已回滚并保留原词库");
     }
-    msg += L"，共 " + formatInt((uint64_t)total) + L" 条；下一次按键自动生效";
+
+    const int added = (int)remote.size() - oldCount;
+    std::wstring msg = L"词库已更新：五笔+拼音同源校验通过，共 " + formatInt((uint64_t)remote.size()) + L" 条";
+    if (added > 0) msg += L"（新增 " + std::to_wstring(added) + L" 条）";
+    msg += L"；下一次按键自动生效";
     return finish(1, msg);
 }
 static bool startDictUpdate() {
@@ -1135,10 +1204,11 @@ static void computeGeom() {
 
     rcReset = SRect(612, 22, 104, 30);
     for (int i = 0; i < 3; ++i) {
-        rcScale[i] = SRect(228 + i * 138, 128, 136, 32);
-        rcTheme[i] = SRect(228 + i * 138, 214, 136, 32);
+        rcScale[i] = SRect(228 + i * 138, 116, 136, 32);
+        rcTheme[i] = SRect(228 + i * 138, 192, 136, 32);
+        rcMode[i]  = SRect(228 + i * 138, 268, 136, 32);
     }
-    rcPreview = SRect(224, 306, 548, 200);
+    rcPreview = SRect(224, 344, 548, 168);
 
     // 本地词库只剩「导入」一个入口：「打开目录」已按用户要求移除
     // （打开资源管理器选中一个 txt 对普通用户没有意义，只有「导入」是真正的操作）
@@ -1156,6 +1226,7 @@ static RECT regionRect(int id) {
     if (id >= R_NAV0 && id < R_NAV0 + 6) return rcNav[id - R_NAV0];
     if (id >= R_SCALE0 && id < R_SCALE0 + 3) return rcScale[id - R_SCALE0];
     if (id >= R_THEME0 && id < R_THEME0 + 3) return rcTheme[id - R_THEME0];
+    if (id >= R_MODE0 && id < R_MODE0 + 3) return rcMode[id - R_MODE0];
     switch (id) {
     case R_SYS: return rcSys;
     case R_REPAIR: return rcRepair;
@@ -1191,6 +1262,7 @@ static int hitTest(int x, int y) {
         ids.push_back(R_RESET);
         for (int i = 0; i < 3; ++i) ids.push_back(R_SCALE0 + i);
         for (int i = 0; i < 3; ++i) ids.push_back(R_THEME0 + i);
+        for (int i = 0; i < 3; ++i) ids.push_back(R_MODE0 + i);
         break;
     case PAGE_DICT:
         ids.insert(ids.end(), { R_PICKDICT, R_ONLINEDICT });
@@ -1373,11 +1445,11 @@ static void drawOverview(Graphics& g, FontCache& fc) {
 }
 
 static void drawLook(Graphics& g, FontCache& fc) {
-    txt(g, fc, L"候选字号", 12.5, true, g_pal.text, 224, 100, 200, 20);
+    txt(g, fc, L"候选字号", 12.5, true, g_pal.text, 224, 88, 200, 20);
     const wchar_t* scaleLabels[3] = { L"标准 100%", L"较大 115%", L"特大 130%" };
     int selScale = g_settings.fontScale < 1.075 ? 0 : (g_settings.fontScale < 1.225 ? 1 : 2);
     {
-        RectF track = RF2(224, 124, 420, 40);
+        RectF track = RF2(224, 112, 420, 40);
         fillRound(g, track, (REAL)S(10), g_pal.chipBg);
         for (int i = 0; i < 3; ++i) {
             RectF opt = RF(rcScale[i]);
@@ -1395,11 +1467,11 @@ static void drawLook(Graphics& g, FontCache& fc) {
             g.DrawString(scaleLabels[i], -1, &fc.get(12.0 * g_s, i == selScale), opt, &f, &br);
         }
     }
-    txt(g, fc, L"候选窗配色", 12.5, true, g_pal.text, 224, 186, 200, 20);
+    txt(g, fc, L"候选窗配色", 12.5, true, g_pal.text, 224, 168, 200, 20);
     const wchar_t* themeLabels[3] = { L"跟随系统", L"浅色", L"深色" };
     int selTheme = (g_settings.theme >= 0 && g_settings.theme <= 2) ? g_settings.theme : 0;
     {
-        RectF track = RF2(224, 210, 420, 40);
+        RectF track = RF2(224, 188, 420, 40);
         fillRound(g, track, (REAL)S(10), g_pal.chipBg);
         for (int i = 0; i < 3; ++i) {
             RectF opt = RF(rcTheme[i]);
@@ -1417,8 +1489,30 @@ static void drawLook(Graphics& g, FontCache& fc) {
             g.DrawString(themeLabels[i], -1, &fc.get(12.0 * g_s, i == selTheme), opt, &f, &br);
         }
     }
-    txt(g, fc, L"效果预览", 12.5, true, g_pal.text, 224, 278, 200, 20);
-    txt(g, fc, L"示例 · 实际效果随字号与配色变化", 10.5, false, g_pal.textFaint, 470, 278, 302, 20,
+    txt(g, fc, L"输入模式", 12.5, true, g_pal.text, 224, 244, 200, 20);
+    const wchar_t* modeLabels[3] = { L"纯五笔（默认）", L"五笔拼音混合", L"纯拼音" };
+    int selMode = (g_settings.inputMode >= 0 && g_settings.inputMode <= 2) ? g_settings.inputMode : 0;
+    {
+        RectF track = RF2(224, 264, 420, 40);
+        fillRound(g, track, (REAL)S(10), g_pal.chipBg);
+        for (int i = 0; i < 3; ++i) {
+            RectF opt = RF(rcMode[i]);
+            if (i == selMode) {
+                fillRound(g, opt, (REAL)S(8), g_pal.card);
+                strokeRound(g, opt, (REAL)S(8), g_pal.accentBorder, 1.0f);
+            } else if (g_hover == R_MODE0 + i) {
+                fillRound(g, opt, (REAL)S(8), g_pal.cardSoft);
+            }
+            StringFormat f;
+            f.SetAlignment(StringAlignmentCenter);
+            f.SetLineAlignment(StringAlignmentCenter);
+            f.SetFormatFlags(StringFormatFlagsNoWrap);
+            SolidBrush br(i == selMode ? g_pal.accent : g_pal.textMuted);
+            g.DrawString(modeLabels[i], -1, &fc.get(11.2 * g_s, i == selMode), opt, &f, &br);
+        }
+    }
+    txt(g, fc, L"效果预览", 12.5, true, g_pal.text, 224, 316, 200, 20);
+    txt(g, fc, L"示例 · 实际效果随字号与配色变化", 10.5, false, g_pal.textFaint, 470, 316, 302, 20,
         StringAlignmentFar);
     {
         RectF area = RF(rcPreview);
@@ -1427,8 +1521,8 @@ static void drawLook(Graphics& g, FontCache& fc) {
         strokeRound(g, area, (REAL)S(14), dark ? Col(51, 65, 85) : Col(226, 232, 240), 1.0f);
         drawMiniCandidate(g, fc, area, g_settings.fontScale, g_settings.theme, systemDark(), g_s);
     }
-    txt(g, fc, L"更改会立即保存并生效，无需重装或重启；候选窗随后按下的按键即为新外观。", 10.8, false,
-        g_pal.textMuted, 224, 526, 548, 18);
+    txt(g, fc, L"更改立即生效无需重启；拼音词库缺失或不同源时自动回退纯五笔。", 10.8, false,
+        g_pal.textMuted, 224, 530, 548, 18);
 }
 
 static void drawDict(Graphics& g, FontCache& fc) {
@@ -1457,9 +1551,9 @@ static void drawDict(Graphics& g, FontCache& fc) {
         fillRound(g, badge, 11.0f * S(1), g_pal.successSoft);
         txt(g, fc, L"完整词库 · 在线同步", 10.0, true, g_pal.success, 616, 220, 136, 22,
             StringAlignmentCenter);
-        txt(g, fc, L"自动获取作者维护的完整词库（20.7 万条）并合并到本机；",
+        txt(g, fc, L"自动获取作者维护的五笔+拼音同源词库（20.7 万条），成对校验后更新；",
             11.4, false, g_pal.textSub, 244, 248, 512, 18);
-        txt(g, fc, L"保留已调校的词频、自造新词与扩展词；源不可用时自动切换备用线路。",
+        txt(g, fc, L"自造词与调频保存在用户词库不受影响；线路不可用时自动切换备用源。",
             11.4, false, g_pal.textSub, 244, 268, 512, 18);
         txt(g, fc, L"词库源", 10.5, false, g_pal.textFaint, 244, 298, 44, 18);
         txt(g, fc, DICT_SOURCE_NAME, 10.6, false, g_pal.textMuted, 292, 298, 464, 18);
@@ -1895,7 +1989,7 @@ static void render() {
             drawOverview(g, fc);
             break;
         case PAGE_LOOK:
-            drawHeader(g, fc, L"外观设置", L"候选窗字号与配色，实时预览并立即生效");
+            drawHeader(g, fc, L"外观设置", L"候选窗字号、配色与输入模式，实时预览并立即生效");
             drawLook(g, fc);
             drawButton(g, fc, rcReset, L"恢复默认", false, true, R_RESET, 11.2);
             break;
@@ -2076,9 +2170,17 @@ static void act(int id) {
                      (g_settings.theme == 0 ? L"跟随系统" : (g_settings.theme == 1 ? L"浅色" : L"深色")) + L"」");
         render();
         break;
+    case R_MODE0: case R_MODE1: case R_MODE2:
+        g_settings.inputMode = id - R_MODE0;
+        saveSettings(std::wstring(L"输入模式已切换为「") +
+                     (g_settings.inputMode == 0 ? L"纯五笔" :
+                      (g_settings.inputMode == 1 ? L"五笔拼音混合" : L"纯拼音")) +
+                     L"」；下一次按键生效，拼音词库不可用时自动回退纯五笔");
+        render();
+        break;
     case R_RESET:
         g_settings = UiSettings{};
-        saveSettings(L"已恢复默认外观");
+        saveSettings(L"已恢复默认：纯五笔 · 候选 100% · 跟随系统");
         render();
         break;
     // ----- 词库更新 -----
@@ -2088,7 +2190,7 @@ static void act(int id) {
         if (f.empty()) break;
         std::wstring err;
         if (deployDictFile(f, err)) {
-            setMsg(1, L"词库已更新为 " + formatInt(g_dict.count) + L" 条，旧词库已自动备份，下一次按键生效");
+            setMsg(1, L"词库已更新为 " + formatInt(g_dict.count) + L" 条，旧词库已自动备份；本地导入暂无对应拼音编码，混合/纯拼音会自动回退纯五笔");
         } else {
             setMsg(2, L"更新失败：" + err);
         }

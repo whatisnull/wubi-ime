@@ -37,6 +37,7 @@ copy /Y "%ROOT%\build\WubiIME.dll" "%ROOT%\installer\payload\WubiIME.dll" >nul
 copy /Y "%ROOT%\build\WubiIME_x86.dll" "%ROOT%\installer\payload\WubiIME_x86.dll" >nul
 copy /Y "%ROOT%\build\WubiEngine.exe" "%ROOT%\installer\payload\WubiEngine.exe" >nul
 copy /Y "%ROOT%\data\wubi86.txt" "%ROOT%\installer\payload\wubi86.txt" >nul
+copy /Y "%ROOT%\data\pinyin86.txt" "%ROOT%\installer\payload\pinyin86.txt" >nul
 copy /Y "%ROOT%\dist\WubiCenter.exe" "%ROOT%\installer\payload\WubiCenter.exe" >nul
 copy /Y "%ROOT%\assets\logo.ico" "%ROOT%\installer\payload\logo.ico" >nul
 cd /d "%ROOT%\installer"

@@ -3,6 +3,7 @@
 1 24 "app.manifest"
 101 RCDATA "payload/WubiIME.dll"
 102 RCDATA "payload/wubi86.txt"
+107 RCDATA "payload/pinyin86.txt"
 103 RCDATA "payload/WubiCenter.exe"
 104 RCDATA "payload/WubiEngine.exe"
 105 RCDATA "payload/logo.ico"

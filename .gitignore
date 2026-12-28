@@ -20,6 +20,8 @@ tools/*
 !tools/build_setup.bat
 !tools/build_dictdeploy.bat
 !tools/build_dict.py
+!tools/build_pinyin_dict.py
+!tools/pinyin-requirements.txt
 !tools/make_freq.py
 !tools/make_logo.py
 !tools/update_dict.py

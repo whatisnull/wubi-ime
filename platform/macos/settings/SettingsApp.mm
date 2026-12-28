@@ -159,11 +159,25 @@
             dispatch_async(dispatch_get_main_queue(), bail);
             return;
         }
+        __block NSData *pyPayload = nil;
+        __block NSString *pyErr = nil;
+        dispatch_semaphore_t sem2 = dispatch_semaphore_create(0);
+        SXFetchAny(SXPinyinMirrorStrings(), 0, ^(NSData *d, NSString *u, NSString *e) {
+            pyPayload = d; pyErr = e;
+            dispatch_semaphore_signal(sem2);
+        });
+        dispatch_semaphore_wait(sem2, DISPATCH_TIME_FOREVER);
+        if (pyPayload == nil) {
+            fprintf(stderr, "selfcheck: 拼音词库源不可达 %s\n", pyErr.UTF8String ?: "");
+            dispatch_async(dispatch_get_main_queue(), bail);
+            return;
+        }
         std::string raw((const char *)payload.bytes, (size_t)payload.length);
+        std::string pyRaw((const char *)pyPayload.bytes, (size_t)pyPayload.length);
         SXDictStats st;
         bool changed = false;
         std::wstring err;
-        bool ok = sxDictMergeAndSave(raw, st, changed, err);
+        bool ok = sxDictMergeAndSave(raw, pyRaw, st, changed, err);
         fprintf(stderr, "selfcheck: 合并 ok=%d changed=%d 新增=%d 优化=%d 合计=%d err=%s\n",
                 ok, changed, st.added, st.upgraded, st.total,
                 wideToUtf8(err).c_str());

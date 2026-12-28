@@ -77,11 +77,27 @@ jobs:
           BIN="$APP/Contents/MacOS/WangWubi86"
           test -x "$BIN"
           test -f "$APP/Contents/Resources/data/wubi86.txt"
+          test -f "$APP/Contents/Resources/data/pinyin86.txt"
+          python3 - <<'PY'
+          import re, hashlib, sys
+          wubi = open('data/wubi86.txt', 'rb').read()
+          h = 14695981039346656037
+          for b in wubi:
+              h ^= b
+              h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+          head = open('data/pinyin86.txt', encoding='utf-8').readline()
+          m = re.search(r'source_fnv1a64=([0-9a-f]{16})', head)
+          if not m or m.group(1) != f'{h:016x}':
+              print('拼音词库不同源:', m.group(1) if m else None, f'{h:016x}', file=sys.stderr)
+              sys.exit(1)
+          print('同源校验通过:', m.group(1))
+          PY
           test -f "$APP/Contents/Resources/menubar.png"
           test -f "$APP/Contents/Resources/uninstall.sh"
           echo "bundle id: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")"
           echo "版本: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
           echo "词库行数: $(wc -l < "$APP/Contents/Resources/data/wubi86.txt")"
+          echo "拼音词库行数: $(wc -l < "$APP/Contents/Resources/data/pinyin86.txt")"
           du -sh "$APP"
           # 双架构是硬要求：漏掉任何一边，就会有一类机器只能用 Rosetta 或者直接加载失败
           ARCHS="$(lipo -archs "$BIN")"

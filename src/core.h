@@ -6,6 +6,7 @@
 #include "learner.h"
 #include "ranker.h"
 #include "discovery.h"
+#include "pinyin.h"
 #include "candidate.h"
 #include "ipc.h"
 #include <string>
@@ -40,6 +41,10 @@ private:
     // ---- 状态机 ----
     void resetCode();
     void refreshCandidates();
+    void refreshPinyinCandidates();
+    void handlePinyinKey(const wubi_ipc::KeyRequest& req, wubi_ipc::KeyReply& out);
+    void refreshPinyin();
+    int  activeMode() const;
     void fillReply(wubi_ipc::KeyReply& out, bool eaten);
     void toggleZh(wubi_ipc::KeyReply& out);
     void commitIndex(int index, wubi_ipc::KeyReply& out);
@@ -47,6 +52,11 @@ private:
     void afterCommit(const std::wstring& word);
 
     bool hasPrefix(const std::string& code) const { return dict_.hasPrefix(code); }
+    bool isWubiCodeUsable(const std::string& code) const {
+        return code.size() <= (size_t)WUBI_MAX_CODE && dict_.hasPrefix(code);
+    }
+    std::wstring pinyinUserDictPath() const;
+    static bool isPinyinLetter(uint32_t vk) { return vk >= 'A' && vk <= 'Z'; }
     const std::vector<Candidate>& items() const { return model_.items; }
 
     static bool isWubiLetter(uint32_t vk) { return vk >= 'A' && vk <= 'Z'; }
@@ -58,6 +68,7 @@ private:
     Dictionary      dict_;
     DictionaryHolder* warm_ = nullptr;   // 引擎共享词库（非空时词库由引擎统一加载/重载）
     Learner         learner_;
+    Learner         pyLearner_;          // 拼音学习独立存放，不污染五笔 user.dict
     DiscoveryState  discovery_;
     CandidateModel  model_;
 
@@ -69,8 +80,14 @@ private:
     bool shiftUsed_ = false;
     bool inited_    = false;
 
-    std::wstring dictPath_, userDictPath_, settingsPath_;
+    std::wstring dictPath_, dataDir_, userDictPath_, settingsPath_, pyPath_;
     uint64_t     dictStamp_ = 0, dictSize_ = 0;
     uint64_t     setStamp_ = 0, setSize_ = 0;
     bool         dictLoaded_ = false;
+
+    // 拼音词库（同源派生；缺失/与五笔不同源时自动回退纯五笔）
+    std::shared_ptr<const PinyinLexicon> pyLex_;
+    uint64_t pyStamp_ = 0, pyBytes_ = 0, pyDictStamp_ = 0, pyDictSize_ = 0;
+    bool     pyAvailable_ = false;
+    bool     pyLearnerLoaded_ = false;
 };

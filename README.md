@@ -1,6 +1,6 @@
 # 王的五笔 · WANG'S WUBI 86
 
-**从零自研的五笔86 输入法｜Windows（TSF）+ macOS（InputMethodKit）双平台｜20.7 万词条｜点击调权 · 新词发现 · 词库热更新**
+**从零自研的五笔86 输入法｜Windows（TSF）+ macOS（InputMethodKit）双平台｜20.7 万词条｜五笔拼音混输 · 点击调权 · 新词发现 · 词库热更新**
 
 [![release](https://img.shields.io/github/v/release/whatisnull/wubi-ime?label=release&color=2563eb)](https://github.com/whatisnull/wubi-ime/releases)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](https://github.com/whatisnull/wubi-ime/releases)
@@ -70,6 +70,8 @@
 | **64 / 32 位双壳** | 同时注册 `WubiIME.dll` 与 `WubiIME_x86.dll`，企业微信、旧版 Office 等 x86 宿主也能切到 |
 | **内嵌预编辑** | 编码以蓝色下划线显示在光标处（`ITfDisplayAttributeProvider` + `ITfComposition`），应用不支持时回退到候选窗顶栏 |
 | **候选窗** | 折叠 2×5=10 个一页 / 最多 50 个候选；页码 `‹ 1/5 ›` 翻页、滚轮滚动翻页、自造词绿色「新」徽标、鼠标点击直接上屏 |
+| **五笔拼音三模式** | 设置 → 外观设置可选 **纯五笔（默认）/ 五笔拼音混合 / 纯拼音**；支持全拼、首字母简拼、全简混合、多段组合与整句切分（`nhzg`→你好中国、`woxiangxuehao`→我想学好） |
+| **同源双词库** | 拼音词库由同一份 `data/wubi86.txt` 派生（202,458 词条），头部带五笔源哈希；纯五笔模式不加载拼音索引，缺失或不同源自动回退纯五笔；在线更新时五笔/拼音成对校验、成对写入 |
 | **跨平台** | Windows 用 GDI+，macOS 用 Cocoa + CoreText，几何与配色常量逐值对齐；两平台都出通用/双架构包 |
 
 <details>
@@ -142,21 +144,17 @@ WangWubi86-<版本>-setup.exe --uninstall
 
 ## 词库
 
-- **规模**：207,537 条（单字 26,809 + 词组 180,728），约 3.2 MB
-- **来源**：极点五笔86 开源码表作编码骨架 + Rime / jieba 词表合成扩容 + 古诗词整句
-- **格式**：`文本<TAB>编码<TAB>权重`，UTF-8 纯文本
-- **位置**：源码 `data/wubi86.txt`；安装后 `%LOCALAPPDATA%\WubiIME\data\wubi86.txt`
+- **规模**：五笔 207,537 条（单字 26,809 + 词组 180,728），去重后 202,458 词条；拼音词库与五笔逐词条同源（201,636 条有拼音，822 条非汉字/无读音词条保留占位）
+- **来源**：极点五笔86 开源码表作编码骨架 + Rime / jieba 词表合成扩容 + 古诗词整句；拼音编码由 `tools/build_pinyin_dict.py` 从同一份 `data/wubi86.txt` 生成（`pypinyin==0.55.0`，声调去除、ü 写 v）
+- **格式**：五笔 `文本<TAB>编码<TAB>权重`；拼音 `文本<TAB>音节空格分隔<TAB>权重`，首行头含 `source_fnv1a64` 与 `entries` 用于运行时同源校验
+- **位置**：源码 `data/wubi86.txt` / `data/pinyin86.txt`；安装后 `%LOCALAPPDATA%\WubiIME\data\`（macOS 在输入法包内 `Resources/data/` 或用户目录 `~/Library/Application Support/WubiIME/data/`）
 
-四种更新方式：
+更新方式：
 
-1. **设置中心（推荐）**——「词库更新 → 检查并更新词库」，六条线路依次尝试：
-   前两条取**本仓库的完整词库**（20.7 万条，含 jieba 扩容与古诗词），
-   后四条是第三方开源上游（极点五笔86，8.9 万条）作兜底。
-   下载后与本地词库**并集合并**（本地独有条目与调权、自造词、扩展词全部保留，绝不删词），
-   校验格式后备份 `.bak` 并原子替换，引擎按文件时间戳热重载，**下一次按键就生效**
-2. **一键更新（开发机）**——`python tools/update_dict.py`
-3. **小工具**——`dist/词库更新.exe` 或把新 txt 拖到图标上
-4. **手动替换**——覆盖那个 txt 即可，**不用重打 exe、不用重装、不用重启**
+1. **设置中心（推荐）**——「词库更新 → 检查并更新词库」：从本仓库线路**成对下载** `wubi86.txt` + `pinyin86.txt`，校验拼音头里的五笔源哈希与词条数一致后，备份 `.bak` 并成对原子替换；任何一步失败都会回滚保留原词库。自造词与调频在用户词库 `user.dict` 中，不受影响；下一次按键自动生效
+2. **手动替换**——若要替换基础词库，请同时替换 `wubi86.txt` 与同源的 `pinyin86.txt`；只替换五笔时混合/纯拼音会自动回退纯五笔（不会混用两份不匹配的词库）
+3. **维护者生成拼音词库**——`python tools/build_pinyin_dict.py`（修改 `data/wubi86.txt` 后重新生成，脚本会把新哈希写进文件头）
+4. **一键更新（开发机）**——`python tools/update_dict.py`（更新五笔词库后需重新运行拼音生成脚本）
 
 > 回滚：把 `wubi86.txt.bak` 复制回去。
 

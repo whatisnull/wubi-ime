@@ -1,11 +1,17 @@
 #include "core.h"
 #include "settings.h"
 #include <algorithm>
+#include <cstdio>
+#include <unordered_set>
 
 using namespace wubi_ipc;
 
 static std::wstring widenAsciiStr(const std::string& s) {
     return std::wstring(s.begin(), s.end());
+}
+
+std::wstring InputCore::pinyinUserDictPath() const {
+    return wubiUserDir() + L"/pinyin_user.dict";
 }
 
 bool InputCore::isModifier(uint32_t vk) {
@@ -42,12 +48,18 @@ const wchar_t* InputCore::punctFor(uint32_t vk, bool shift) {
 }
 
 bool InputCore::init(const std::wstring& dataDir, DictionaryHolder* warm) {
+    dataDir_      = dataDir;
     dictPath_     = dataDir + L"/data/wubi86.txt";
+    pyPath_       = dataDir + L"/data/pinyin86.txt";
     userDictPath_ = ::userDictPath();
     settingsPath_ = ::userSettingsPath();
     warm_         = warm;
 
     learner_.load(userDictPath_);
+    pyLearnerLoaded_ = false;
+    pyAvailable_     = false;
+    pyLex_.reset();
+    pyStamp_ = pyBytes_ = pyDictStamp_ = pyDictSize_ = 0;
     settings_ = loadUiSettings(settingsPath_);
     resetDiscovery(discovery_);
     zhMode_    = true;
@@ -112,15 +124,82 @@ void InputCore::ensureFresh() {
         uint64_t size = 0;
         uint64_t stamp = fileStamp(settingsPath_, &size);
         if (stamp != 0 && (stamp != setStamp_ || size != setSize_)) {
+            const int oldMode = settings_.inputMode;
             settings_ = loadUiSettings(settingsPath_);
             setStamp_ = stamp;
             setSize_ = size;
+            if (oldMode != settings_.inputMode) {
+                // 切换输入模式时丢弃上一次未完成的编码，避免把五笔码当拼音接着算
+                code_.clear();
+                model_.reset({}, 0);
+                resetDiscovery(discovery_);
+            }
         }
+    }
+    // 纯五笔模式绝不加载拼音词库；只有切到混输/纯拼音才懒加载并校验同源
+    refreshPinyin();
+}
+
+int InputCore::activeMode() const {
+    if (settings_.inputMode == 0) return 0;
+    if (!pyAvailable_ || !pyLex_ || !pyLex_->loaded()) return 0;   // 拼音词库缺失/不同源：自动回退纯五笔
+    return settings_.inputMode;
+}
+
+void InputCore::refreshPinyin() {
+    if (settings_.inputMode == 0 || pyPath_.empty()) {
+        pyAvailable_ = false;
+        return;
+    }
+    uint64_t psize = 0;
+    const uint64_t pstamp = fileStamp(pyPath_, &psize);
+    if (pstamp == 0 || psize == 0) {
+        pyAvailable_ = false;
+        pyLex_.reset();
+        return;
+    }
+    if (pyLex_ && pstamp == pyStamp_ && psize == pyBytes_ &&
+        pyDictStamp_ == dictStamp_ && pyDictSize_ == dictSize_) {
+        pyAvailable_ = true;
+        return;
+    }
+    auto lex = loadPinyinShared(pyPath_);
+    if (!lex || !lex->loaded()) {
+        pyAvailable_ = false;
+        pyLex_.reset();
+        return;
+    }
+    // 同源校验：拼音词库头里的五笔源哈希必须等于当前 data/wubi86.txt；
+    // 不匹配宁可回退纯五笔，也不让两份对不上的词库混着跑。
+    bool ok = false;
+    const uint64_t h = fnv1a64File(dictPath_, &ok);
+    if (!ok) {
+        pyAvailable_ = false;
+        pyLex_.reset();
+        return;
+    }
+    char buf[24] = {};
+    std::snprintf(buf, sizeof(buf), "%016llx", (unsigned long long)h);
+    if (lex->sourceHash() != std::string(buf)) {
+        pyAvailable_ = false;
+        pyLex_.reset();
+        return;
+    }
+    pyLex_ = lex;
+    pyStamp_ = pstamp;
+    pyBytes_ = psize;
+    pyDictStamp_ = dictStamp_;
+    pyDictSize_ = dictSize_;
+    pyAvailable_ = true;
+    if (!pyLearnerLoaded_) {
+        pyLearner_.load(pinyinUserDictPath());
+        pyLearnerLoaded_ = true;
     }
 }
 
 void InputCore::saveUserDict() {
     learner_.save(userDictPath_);
+    if (pyLearnerLoaded_) pyLearner_.save(pinyinUserDictPath());
 }
 
 void InputCore::refreshCandidates() {
@@ -135,6 +214,67 @@ void InputCore::refreshCandidates() {
             c.custom = r.custom;
             list.push_back(std::move(c));
         }
+    }
+    model_.reset(list, 0);
+}
+
+// 拼音/混输候选：混输顺序固定为「完整五笔码 → 拼音（全拼/简拼/全简混合/多段组合）→ 五笔前缀」，
+// 同词去重；纯拼音模式只走拼音。第 5 个字母起五笔侧自然退出，不会自动上屏或顶字。
+void InputCore::refreshPinyinCandidates() {
+    std::vector<Candidate> list;
+    if (!code_.empty()) {
+        const int mode = activeMode();
+        std::unordered_set<std::wstring> seen;
+        std::vector<Candidate> wubiExact, wubiPrefix;
+        if (mode == 1 && isWubiCodeUsable(code_)) {
+            auto ranked = rankCandidates(dict_, learner_, code_);
+            for (auto& r : ranked) {
+                Candidate c;
+                c.text = r.word;
+                c.weight = r.score;
+                c.custom = r.custom;
+                if (r.exact) {
+                    // 五笔整码（如 wqiy=你）在混输里要给一个适度加权：
+                    // 既要压过冷门拼音串（如 wqiy 误拼出的「五千元」），
+                    // 又不能盖过 你好/输入法 这类高频拼音词。
+                    c.weight += 12000.0;
+                    wubiExact.push_back(std::move(c));
+                } else {
+                    wubiPrefix.push_back(std::move(c));
+                }
+            }
+        }
+        // 两路候选按同一分数比较：拼音侧用常用度加权（分数量级更大）。
+        // 完整 4 码五笔词额外加 10000：保证「wqiy→你」不会被生僻拼音组合
+        // （五千元 6004 分）挤掉，而「shrf→输入法 59340 分」这类高频拼音
+        // 仍能排在生僻 4 码五笔词（相持 10010 分）前面。
+        if (mode == 1 && code_.size() == 4) {
+            for (auto& c : wubiExact) c.weight += 10000.0;
+        }
+        if (pyLex_) {
+            std::vector<PinyinLexicon::Match> matches;
+            pyLex_->lookup(code_, 240, matches);
+            for (auto& m : matches) {
+                Candidate c;
+                c.text = m.word;
+                c.weight = m.score;
+                c.custom = false;
+                list.push_back(std::move(c));
+            }
+        }
+        for (auto& c : wubiExact) list.push_back(std::move(c));
+        for (auto& c : wubiPrefix) list.push_back(std::move(c));
+        std::stable_sort(list.begin(), list.end(), [](const Candidate& a, const Candidate& b) {
+            return a.weight > b.weight;
+        });
+        std::vector<Candidate> uniq;
+        uniq.reserve(list.size());
+        for (auto& c : list) {
+            if (uniq.size() >= (size_t)CAND_STORE_MAX) break;
+            if (!seen.insert(c.text).second) continue;
+            uniq.push_back(std::move(c));
+        }
+        list.swap(uniq);
     }
     model_.reset(list, 0);
 }
@@ -176,9 +316,18 @@ void InputCore::commitIndex(int index, KeyReply& out) {
         return;
     }
     const std::wstring word = model_.items[index].text;
-    learner_.observe(code_, word);
-    learner_.save(userDictPath_);
-    afterCommit(word);
+    if (activeMode() != 0) {
+        if (!pyLearnerLoaded_) {
+            pyLearner_.load(pinyinUserDictPath());
+            pyLearnerLoaded_ = true;
+        }
+        pyLearner_.observe(code_, word);
+        pyLearner_.save(pinyinUserDictPath());
+    } else {
+        learner_.observe(code_, word);
+        learner_.save(userDictPath_);
+        afterCommit(word);
+    }
 
     code_.clear();
     model_.reset({}, 0);
@@ -243,6 +392,12 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
     if (vk == VK_PACKET) { fillReply(out, false); return; }
 
     ensureFresh();
+
+    // 混输/纯拼音走独立状态机（纯五笔完全走下面原有路径，行为与 1.7.77 一致）
+    if (activeMode() != 0) {
+        handlePinyinKey(req, out);
+        return;
+    }
 
     // ---------------- 测试阶段：只决定是否接管 ----------------
     // TEST 回复只需要 eaten，不需要候选列表。以前这里也顺手把上一次的 150~300 条
@@ -503,6 +658,240 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
 
     // 其他按键（标点等）：先上屏当前候选，再放行给应用
     if (!model_.items.empty()) commitIndex(model_.currentIndex(), out);
+    else fillReply(out, false);
+    out.eaten = 0;
+    resetDiscovery(discovery_);
+}
+
+// ================= 五笔拼音混合 / 纯拼音状态机 =================
+// 纯五笔不进入这里。混输模式下所有字母先留在编码缓冲区：
+//   - 1~4 码且五笔有效时：候选顺序 = 完整五笔码 → 拼音 → 五笔前缀；
+//   - 第 5 码起五笔退出，只走拼音；不做四码自动上屏/第五码顶字，避免吃掉拼音后续；
+//   - 纯拼音模式只用拼音词库。
+void InputCore::handlePinyinKey(const KeyRequest& req, KeyReply& out) {
+    const uint32_t vk     = req.vk;
+    const bool     shift  = (req.mods & kModShift) != 0;
+    const bool     cmdMod = (req.mods & (kModCtrl | kModAlt | kModWin)) != 0;
+
+    auto replyTest = [&](bool eaten) {
+        fillReply(out, eaten);
+        out.candidates.clear();
+        out.showCand = 0;
+    };
+
+    // ---------------- 测试阶段 ----------------
+    if (req.phase == PHASE_TEST) {
+        if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+            shiftDown_ = true;
+            shiftUsed_ = false;
+            replyTest(!cmdMod);
+            return;
+        }
+        if ((shiftDown_ || shift) && vk != VK_PROCESSKEY) shiftUsed_ = true;
+        if (cmdMod) { replyTest(false); return; }
+        if (req.mods & kModCaps) { replyTest(false); return; }
+        if (!zhMode_) { replyTest(false); return; }
+
+        if (settings_.punct && !shift && punctFor(vk, false)) { replyTest(true); return; }
+        if (settings_.punct && shift && punctFor(vk, true) &&
+            vk != VK_OEM_PLUS && vk != VK_OEM_MINUS) { replyTest(true); return; }
+        if (shift) { replyTest(false); return; }
+
+        bool eat = false;
+        if (isPinyinLetter(vk)) {
+            eat = true;   // 混输/纯拼音：字母永远进入编码缓冲区
+        } else if (!code_.empty()) {
+            if (vk == VK_SPACE || vk == VK_BACK || vk == VK_RETURN ||
+                vk == VK_ESCAPE || (vk >= '0' && vk <= '9') ||
+                vk == VK_LEFT || vk == VK_RIGHT || vk == VK_UP || vk == VK_DOWN ||
+                vk == VK_PRIOR || vk == VK_NEXT ||
+                vk == VK_OEM_MINUS || vk == VK_OEM_PLUS) {
+                eat = true;
+            }
+        }
+        if (!eat) resetDiscovery(discovery_);
+        replyTest(eat);
+        return;
+    }
+
+    // ---------------- 抬起阶段：单击 Shift 切中英/原样上屏 ----------------
+    if (req.phase == PHASE_UP) {
+        if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+            shiftDown_ = false;
+            const bool single = !shiftUsed_;
+            shiftUsed_ = false;
+            if (single && !cmdMod) { toggleZh(out); return; }
+        }
+        fillReply(out, false);
+        return;
+    }
+
+    // ---------------- 按下阶段 ----------------
+    if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+        shiftDown_ = true;
+        shiftUsed_ = false;
+        fillReply(out, !cmdMod);
+        return;
+    }
+    if (shiftDown_ || shift) shiftUsed_ = true;
+
+    auto clearComposition = [&](bool cancel) {
+        const bool had = !code_.empty();
+        code_.clear();
+        model_.reset({}, 0);
+        resetDiscovery(discovery_);
+        fillReply(out, false);
+        out.showCand = 0;
+        if (had && cancel) out.cancelPreedit = 1;
+    };
+    auto commitPickedWithPinyinLearn = [&](int idx) -> bool {
+        if (idx < 0 || idx >= (int)model_.items.size()) return false;
+        const std::wstring word = model_.items[idx].text;
+        if (!pyLearnerLoaded_) {
+            pyLearner_.load(pinyinUserDictPath());
+            pyLearnerLoaded_ = true;
+        }
+        pyLearner_.observe(code_, word);
+        pyLearner_.save(pinyinUserDictPath());
+        code_.clear();
+        model_.reset({}, 0);
+        resetDiscovery(discovery_);
+        fillReply(out, true);
+        out.commit = word;
+        out.cancelPreedit = 1;
+        out.showCand = 0;
+        return true;
+    };
+
+    if (cmdMod) { clearComposition(true); return; }
+    if (req.mods & kModCaps) { clearComposition(true); return; }
+    if (!zhMode_) { clearComposition(true); return; }
+
+    // 中文标点：编码中先上屏当前候选（没候选则先落下原始字母），再上标点
+    if (settings_.punct) {
+        if (const wchar_t* p = punctFor(vk, shift)) {
+            std::wstring commit;
+            if (!code_.empty()) {
+                if (!model_.items.empty()) {
+                    int idx = model_.currentIndex();
+                    if (idx >= 0 && idx < (int)model_.items.size()) {
+                        commit = model_.items[idx].text;
+                        if (!pyLearnerLoaded_) {
+                            pyLearner_.load(pinyinUserDictPath());
+                            pyLearnerLoaded_ = true;
+                        }
+                        pyLearner_.observe(code_, commit);
+                        pyLearner_.save(pinyinUserDictPath());
+                    }
+                } else {
+                    commit = widenAsciiStr(code_);
+                }
+            }
+            commit += p;
+            code_.clear();
+            model_.reset({}, 0);
+            resetDiscovery(discovery_);
+            fillReply(out, true);
+            out.commit = commit;
+            out.cancelPreedit = 1;
+            out.showCand = 0;
+            return;
+        }
+    }
+
+    // ---------------- 非编码状态 ----------------
+    if (code_.empty()) {
+        if (isPinyinLetter(vk) && !shift) {
+            std::string c = vkToCode(vk);
+            if (!c.empty()) {
+                code_.push_back(c[0]);
+                refreshPinyinCandidates();
+                fillReply(out, true);
+            }
+        } else {
+            fillReply(out, false);
+        }
+        return;
+    }
+
+    // ---------------- 编码中 ----------------
+    if (vk == VK_ESCAPE) {
+        code_.clear();
+        model_.reset({}, 0);
+        resetDiscovery(discovery_);
+        fillReply(out, true);
+        out.cancelPreedit = 1;
+        return;
+    }
+
+    if (vk == VK_BACK) {
+        if (!code_.empty()) code_.pop_back();
+        if (code_.empty()) {
+            model_.reset({}, 0);
+            resetDiscovery(discovery_);
+            fillReply(out, true);
+            out.cancelPreedit = 1;
+        } else {
+            refreshPinyinCandidates();
+            fillReply(out, true);   // 仍是拼音缓冲：即使暂时没候选也保留预编辑
+        }
+        return;
+    }
+
+    // 数字选词
+    if (vk >= '1' && vk <= '9') {
+        int idx = model_.pageStart() + (int)(vk - '1');
+        if (idx < (int)model_.items.size()) commitPickedWithPinyinLearn(idx);
+        else fillReply(out, true);
+        return;
+    }
+    if (vk == '0') {
+        int idx = model_.pageStart() + 9;
+        if (idx < (int)model_.items.size()) commitPickedWithPinyinLearn(idx);
+        else fillReply(out, true);
+        return;
+    }
+
+    // 候选网格移动 / 翻页（分页与展开由壳处理）
+    if (vk == VK_LEFT)  { model_.moveSel(-1, 0); fillReply(out, true); return; }
+    if (vk == VK_RIGHT) { model_.moveSel( 1, 0); fillReply(out, true); return; }
+    if (vk == VK_UP)    { model_.moveSel( 0,-1); fillReply(out, true); return; }
+    if (vk == VK_DOWN)  { model_.moveSel( 0, 1); fillReply(out, true); return; }
+    if (vk == VK_PRIOR || vk == VK_OEM_MINUS || vk == VK_NEXT || vk == VK_OEM_PLUS) {
+        fillReply(out, true);
+        return;
+    }
+
+    // 空格 / 回车：上屏高亮候选；没有候选则把当前字母原样上屏
+    if (vk == VK_SPACE || vk == VK_RETURN) {
+        if (model_.items.empty()) commitRaw(out);
+        else commitPickedWithPinyinLearn(model_.currentIndex());
+        return;
+    }
+
+    if (isModifier(vk)) { fillReply(out, false); return; }
+
+    if (isPinyinLetter(vk)) {
+        if (shift) {
+            if (!model_.items.empty()) commitPickedWithPinyinLearn(model_.currentIndex());
+            else fillReply(out, false);
+            out.eaten = 0;
+            resetDiscovery(discovery_);
+            return;
+        }
+        std::string c = vkToCode(vk);
+        if (!c.empty() && code_.size() < 64) {
+            code_.push_back(c[0]);
+            refreshPinyinCandidates();
+            fillReply(out, true);
+        } else {
+            fillReply(out, true);
+        }
+        return;
+    }
+
+    // 其他按键：有候选先上屏，再放行
+    if (!model_.items.empty()) commitPickedWithPinyinLearn(model_.currentIndex());
     else fillReply(out, false);
     out.eaten = 0;
     resetDiscovery(discovery_);

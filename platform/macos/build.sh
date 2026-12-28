@@ -32,6 +32,7 @@ printf 'IMK????' > "$BUNDLE/Contents/PkgInfo"
 
 # 词库随包分发；首次加载会生成 .cache 到用户目录，之后启动只要百来毫秒
 cp "data/wubi86.txt" "$BUNDLE/Contents/Resources/data/wubi86.txt"
+cp "data/pinyin86.txt" "$BUNDLE/Contents/Resources/data/pinyin86.txt"
 # 词库索引缓存是运行时生成的（本地跑过一次就会落在词库同目录），绝不能打进安装包：
 # 一是白胖一倍，二是用户那边会拿旧缓存顶着新词库。
 rm -f "$BUNDLE/Contents/Resources/data/"*.cache 2>/dev/null || true
@@ -68,7 +69,7 @@ clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     "$SRC/main.mm" "$SRC/WangWubiIM.mm" "$SRC/CandidatePanel.mm" \
     "$SRC/settings_mac.cpp" \
     src/core.cpp src/dict.cpp src/ranker.cpp src/model.cpp \
-    src/learner.cpp src/discovery.cpp
+    src/learner.cpp src/discovery.cpp src/pinyin.cpp
 
 # 本地自用用 ad-hoc 签名即可；对外分发需 Developer ID + 公证
 codesign --force --sign - "$BUNDLE" >/dev/null 2>&1 || echo "warn: codesign 失败（本地自用可忽略）"

@@ -17,10 +17,10 @@ if exist "%MINGW%\g++.exe" (
 if not exist "%ROOT%\build" mkdir "%ROOT%\build"
 cd /d "%ROOT%\src"
 echo [1/2] Compiling engine objects...
-g++ -std=c++17 -O2 -DUNICODE -D_UNICODE -DWIN32 -D_WINDOWS -I. -c engine_main.cpp core.cpp dict.cpp learner.cpp ranker.cpp discovery.cpp settings.cpp model.cpp ipc.cpp
+g++ -std=c++17 -O2 -DUNICODE -D_UNICODE -DWIN32 -D_WINDOWS -I. -c engine_main.cpp core.cpp dict.cpp learner.cpp ranker.cpp discovery.cpp pinyin.cpp settings.cpp model.cpp ipc.cpp
 if errorlevel 1 goto :fail
 echo [2/2] Linking WubiEngine.exe...
-g++ -std=c++17 -O2 -DUNICODE -D_UNICODE -DWIN32 -D_WINDOWS -mwindows -municode -static -o "%ROOT%\build\WubiEngine.exe" engine_main.o core.o dict.o learner.o ranker.o discovery.o settings.o model.o ipc.o -lole32 -luuid -ladvapi32 -luser32 -lshell32
+g++ -std=c++17 -O2 -DUNICODE -D_UNICODE -DWIN32 -D_WINDOWS -mwindows -municode -static -o "%ROOT%\build\WubiEngine.exe" engine_main.o core.o dict.o learner.o ranker.o discovery.o pinyin.o settings.o model.o ipc.o -lole32 -luuid -ladvapi32 -luser32 -lshell32
 if errorlevel 1 goto :fail
 echo [OK] build\WubiEngine.exe
 exit /b 0

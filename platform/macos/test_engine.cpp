@@ -8,6 +8,9 @@
 #include <vector>
 
 #include "core.h"
+#include "settings.h"
+#include <unistd.h>
+#include <sys/stat.h>
 
 static const char* phaseName(uint32_t p) {
     return p == wubi_ipc::PHASE_TEST ? "TEST" : (p == wubi_ipc::PHASE_DOWN ? "DOWN" : "UP");
@@ -241,6 +244,174 @@ int main(int argc, char** argv) {
             std::printf("  !! 用例8 失败 %d 项\n", fail);
             return 1;
         }
+    }
+
+    // ---- 用例 9：五笔拼音混输（设置 input_mode=mixed） ----
+    std::printf("\n[用例9] 混输模式：全拼/简拼/多段组合/全简混合/第5码不自动上屏\n");
+    {
+        char tmpl[] = "/tmp/wubi_test_home_XXXXXX";
+        char* home = mkdtemp(tmpl);
+        if (!home) { std::printf("  !! 无法创建临时 HOME\n"); return 1; }
+        setenv("WUBI_HOME", home, 1);
+        UiSettings us;
+        us.inputMode = 1;   // mixed
+        saveUiSettings(userSettingsPath(), us);
+
+        InputCore pc;
+        if (!pc.init(dataDir, nullptr)) { std::printf("  !! 混输 init 失败\n"); return 1; }
+        int fail = 0;
+
+        auto typeStr = [&](const char* s, wubi_ipc::KeyReply& last) {
+            for (const char* p = s; *p; ++p) {
+                wubi_ipc::KeyReply r;
+                press(pc, (uint32_t)(*p - 'a' + 'A'), r);
+                last = r;
+            }
+        };
+        auto expectTop = [&](const char* code, const wchar_t* want) {
+            wubi_ipc::KeyReply r;
+            press(pc, VK_ESCAPE, r);
+            typeStr(code, r);
+            const std::wstring top = r.candidates.empty() ? L"" : r.candidates[0];
+            const bool ok = (!r.candidates.empty() && top == want);
+            std::printf("  %-12s -> top=%s n=%zu (%s)\n", code,
+                        wideToUtf8(top.empty() ? L"(empty)" : top).c_str(), r.candidates.size(),
+                        ok ? "OK" : "!! BAD");
+            if (!ok) fail++;
+            wubi_ipc::KeyReply sp;
+            press(pc, VK_SPACE, sp);
+            if (sp.commit != want) {
+                std::printf("     !! space commit=%s want=%s\n",
+                            wideToUtf8(sp.commit).c_str(), wideToUtf8(want).c_str());
+                fail++;
+            }
+            return 0;
+        };
+
+        expectTop("nihao", L"你好");
+        expectTop("zhongguo", L"中国");
+        expectTop("nh", L"你好");
+        expectTop("zg", L"中国");
+        expectTop("nhzg", L"你好中国");
+        expectTop("shrf", L"输入法");
+        expectTop("sruf", L"输入法");
+        expectTop("shrfa", L"输入法");
+        expectTop("woxiangxuehao", L"我想学好");
+
+        // 第 5 码：混输里不能四码自动上屏（wqiy 是五笔「你」，再打 n 应只留缓冲）
+        { wubi_ipc::KeyReply esc; press(pc, VK_ESCAPE, esc); }
+        {
+            wubi_ipc::KeyReply r;
+            for (uint32_t k : { 'W', 'Q', 'I', 'Y' }) {
+                wubi_ipc::KeyReply t;
+                press(pc, k, t);
+                r = t;
+            }
+            // 混输下 4 码同时命中五笔整码与拼音：常见五笔整码（wqiy=你）应排第一，
+            // 且 4 码不自动上屏，继续按第 5 码只保留缓冲、也不自动上屏。
+            const bool wubiTop = (!r.candidates.empty() && r.candidates[0] == L"你");
+            wubi_ipc::KeyReply r5;
+            press(pc, 'N', r5);
+            const bool noCommit = r5.commit.empty();
+            const bool kept = (r5.code == L"wqiyn");
+            std::printf("  wqiy top=%s; +n commit=%s code=%s (%s)\n",
+                        wideToUtf8(r.candidates.empty() ? L"" : r.candidates[0]).c_str(),
+                        wideToUtf8(r5.commit).c_str(), wideToUtf8(r5.code).c_str(),
+                        (wubiTop && noCommit && kept) ? "OK" : "!! BAD");
+            if (!wubiTop || !noCommit || !kept) fail++;
+            press(pc, VK_ESCAPE, r5);
+        }
+
+        // 大小写 Shift 在混输里：编码中 Shift 仍应原样上屏并切英文
+        {
+            wubi_ipc::KeyReply r;
+            typeStr("abc", r);
+            wubi_ipc::KeyRequest q; q.vk = VK_LSHIFT; q.mods = 0; q.phase = wubi_ipc::PHASE_DOWN;
+            wubi_ipc::KeyReply a, b;
+            pc.handleKey(q, a);
+            q.phase = wubi_ipc::PHASE_UP;
+            pc.handleKey(q, b);
+            const bool ok = (b.commit == L"abc" && b.setConversion == 1 && b.zhMode == 0);
+            std::printf("  mixed Shift commit=%s zhMode=%u (%s)\n",
+                        wideToUtf8(b.commit).c_str(), b.zhMode, ok ? "OK" : "!! BAD");
+            if (!ok) fail++;
+            // 切回中文
+            q.phase = wubi_ipc::PHASE_DOWN; pc.handleKey(q, a);
+            q.phase = wubi_ipc::PHASE_UP;   pc.handleKey(q, b);
+        }
+
+        if (fail) { std::printf("  !! 用例9 失败 %d 项\n", fail); return 1; }
+    }
+
+    // ---- 用例 10：纯拼音模式（不查五笔） ----
+    std::printf("\n[用例10] 纯拼音模式\n");
+    {
+        UiSettings us;
+        us.inputMode = 2;
+        saveUiSettings(userSettingsPath(), us);
+        InputCore pc;
+        if (!pc.init(dataDir, nullptr)) { std::printf("  !! 纯拼音 init 失败\n"); return 1; }
+        int fail = 0;
+        auto typeThenSpace = [&](const char* code, const wchar_t* want) {
+            wubi_ipc::KeyReply r;
+            for (const char* p = code; *p; ++p) {
+                wubi_ipc::KeyReply t;
+                press(pc, (uint32_t)(*p - 'a' + 'A'), t);
+                r = t;
+            }
+            const std::wstring top = r.candidates.empty() ? L"" : r.candidates[0];
+            wubi_ipc::KeyReply sp;
+            press(pc, VK_SPACE, sp);
+            const bool ok = (top == want && sp.commit == want);
+            std::printf("  %-10s -> top=%s commit=%s (%s)\n", code,
+                        wideToUtf8(top).c_str(), wideToUtf8(sp.commit).c_str(), ok ? "OK" : "!! BAD");
+            if (!ok) fail++;
+        };
+        typeThenSpace("nihao", L"你好");
+        typeThenSpace("zhongguo", L"中国");
+        typeThenSpace("nhzg", L"你好中国");
+
+        // 五笔一码 vbg 在纯拼音里不应给出「好」（无拼音候选时保留缓冲，空格落原字母）
+        wubi_ipc::KeyReply r;
+        for (uint32_t k : { 'V', 'B', 'G' }) { wubi_ipc::KeyReply t; press(pc, k, t); r = t; }
+        bool hasHao = false;
+        for (const auto& c : r.candidates) if (c == L"好") hasHao = true;
+        std::printf("  vbg cands=%zu hasWubiHao=%d (%s)\n", r.candidates.size(),
+                    hasHao ? 1 : 0, hasHao ? "!! BAD" : "OK");
+        if (hasHao) fail++;
+        wubi_ipc::KeyReply sp;
+        press(pc, VK_SPACE, sp);
+        const bool rawLanded = (sp.commit == L"vbg");
+        std::printf("  vbg space commit=%s (%s)\n", wideToUtf8(sp.commit).c_str(), rawLanded ? "OK" : "!! BAD");
+        if (!rawLanded) fail++;
+        if (fail) { std::printf("  !! 用例10 失败 %d 项\n", fail); return 1; }
+    }
+
+    // ---- 用例 11：拼音词库缺失时自动回退纯五笔 ----
+    std::printf("\n[用例11] 拼音词库缺失 → 回退纯五笔\n");
+    {
+        // 构造只有 wubi86.txt 的临时 data 目录
+        char dtmp[] = "/tmp/wubi_test_data_XXXXXX";
+        char* dhome = mkdtemp(dtmp);
+        if (!dhome) { std::printf("  !! 无法创建临时 data 目录\n"); return 1; }
+        std::string dataPath = dhome;
+        std::string cmd = "mkdir -p '" + dataPath + "/data' && cp '" + wideToUtf8(dataDir) +
+                          "/data/wubi86.txt' '" + dataPath + "/data/wubi86.txt'";
+        if (system(cmd.c_str()) != 0) { std::printf("  !! 复制五笔词库失败\n"); return 1; }
+        UiSettings us;
+        us.inputMode = 2;   // 纯拼音，但缺 pinyin86.txt
+        saveUiSettings(userSettingsPath(), us);
+        InputCore pc;
+        if (!pc.init(utf8ToWide(dataPath), nullptr)) { std::printf("  !! 回退 init 失败\n"); return 1; }
+        wubi_ipc::KeyReply r;
+        for (uint32_t k : { 'V', 'B', 'G' }) { wubi_ipc::KeyReply t; press(pc, k, t); r = t; }
+        const std::wstring top = r.candidates.empty() ? L"" : r.candidates[0];
+        wubi_ipc::KeyReply sp;
+        press(pc, VK_SPACE, sp);
+        const bool ok = (top == L"好" && sp.commit == L"好");
+        std::printf("  no-pinyin vbg top=%s commit=%s (%s)\n",
+                    wideToUtf8(top).c_str(), wideToUtf8(sp.commit).c_str(), ok ? "OK" : "!! BAD");
+        if (!ok) return 1;
     }
 
     std::printf("\n===== 冒烟测试结束 =====\n");

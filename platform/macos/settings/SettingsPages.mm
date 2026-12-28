@@ -10,6 +10,7 @@
 #import <dispatch/dispatch.h>
 #include "settings.h"
 #include "brand.h"
+#include "pinyin.h"
 
 #pragma mark - 通用小工具
 
@@ -231,6 +232,42 @@ NSInteger SXDictEntryCount(NSString *path, long long *bytesOut) {
     for (NSUInteger i = 0; i < n; i++) if (p[i] == '\n') lines++;
     if (n > 0 && p[n - 1] != '\n') lines++;
     return lines;
+}
+
+static NSString *SXPinyinPathForSettings(void) {
+    NSString *user = [W2NSs(wubiUserDir()) stringByAppendingPathComponent:@"data/pinyin86.txt"];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:user]) return user;
+    NSString *im = SXInputMethodPath();
+    if (im) return [im stringByAppendingPathComponent:@"Contents/Resources/data/pinyin86.txt"];
+    return user;
+}
+
+// 返回输入模式旁的词库状态：只有拼音词库存在且头里的五笔源哈希与当前五笔词库一致才算就绪。
+static BOOL SXPinyinPairReady(void) {
+    NSString *py = SXPinyinPathForSettings();
+    NSString *wb = SXDictPathForSettings();
+    NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:py];
+    if (fh == nil) return NO;
+    NSData *head = [fh readDataOfLength:512];
+    [fh closeFile];
+    if (head.length == 0) return NO;
+    NSString *hs = [[NSString alloc] initWithData:head encoding:NSISOLatin1StringEncoding];
+    NSRange r = [hs rangeOfString:@"source_fnv1a64="];
+    if (r.location == NSNotFound || r.location + 15 + 16 > hs.length) return NO;
+    NSString *expect = [hs substringWithRange:NSMakeRange(r.location + 15, 16)];
+    if (expect.length != 16) return NO;
+    bool ok = false;
+    uint64_t h = fnv1a64File(utf8ToWide(wb.UTF8String ?: ""), &ok);
+    if (!ok) return NO;
+    char buf[24] = {};
+    std::snprintf(buf, sizeof(buf), "%016llx", (unsigned long long)h);
+    return [expect isEqualToString:[NSString stringWithUTF8String:buf]];
+}
+
+static NSString *SXPinyinModeStatus(void) {
+    return SXPinyinPairReady()
+        ? @"拼音词库已就绪（与当前五笔词库同源）"
+        : @"未找到同源拼音词库：混合/纯拼音会自动回退纯五笔，可在「词库更新」重新获取。";
 }
 
 static NSString *SizeText(long long bytes) {
@@ -885,6 +922,7 @@ static NSColor *SXC(NSInteger r, NSInteger g, NSInteger b) {
     BOOL _ready;
     double _pendingScale;   // 0 = 还没手动改
     int _pendingTheme;      // -1 = 还没手动改
+    int _pendingMode;       // -1 = 还没手动改
     NSString *_msg;         // 上一次保存结果（重排后仍要显示）
     NSColor *_msgColor;
 }
@@ -894,7 +932,7 @@ static const int kScales[3] = {100, 115, 130};
 - (instancetype)initWithWidth:(CGFloat)width {
     if ((self = [super initWithWidth:width])) {
         const CGFloat inner = width - 48;
-        NSView *h = PageHeader(@"外观设置", @"候选窗字号与配色，实时预览并立即生效", inner);
+        NSView *h = PageHeader(@"外观设置", @"候选窗字号、配色与输入模式，实时预览并立即生效", inner);
         h.frame = NSMakeRect(24, 16, inner, 54);
         [self addSubview:h];
         SXButton *rst = [[SXButton alloc] initWithFrame:NSMakeRect(24 + inner - 92, 18, 92, 26)];
@@ -909,6 +947,7 @@ static const int kScales[3] = {100, 115, 130};
         _outer.card = NO;
         _outer.frame = NSMakeRect(24, 78, inner, 10);
         _pendingTheme = -1;
+        _pendingMode = -1;
         [self addSubview:_outer];
         [self rebuild];
     }
@@ -960,6 +999,30 @@ static const int kScales[3] = {100, 115, 130};
         }
         [_card addRow:row2 gap:10 spacing:8];
     }
+    const int mode = (st.inputMode >= 0 && st.inputMode <= 2) ? st.inputMode : 0;
+    [_card add:Label(@"输入模式", 12.5, YES, [SXTheme text]) gap:20];
+    {
+        NSArray *t3 = @[@"纯五笔（默认）", @"五笔拼音混合", @"纯拼音"];
+        NSMutableArray *row3 = [NSMutableArray array];
+        for (int i = 0; i < 3; i++) {
+            SXButton *b = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 118, 30)];
+            b.primary = (mode == i);
+            b.compact = YES;
+            b.title = t3[(NSUInteger)i];
+            b.tag = i;
+            b.target = self;
+            b.action = @selector(pickMode:);
+            [row3 addObject:b];
+        }
+        [_card addRow:row3 gap:10 spacing:8];
+    }
+    {
+        BOOL ready = SXPinyinPairReady();
+        NSTextField *status = WrapLabel(ready ? @"拼音词库已就绪：与当前五笔词库同源，可随时切换。"
+                                               : SXPinyinModeStatus(),
+                                        10.6, ready ? [SXTheme textMuted] : [SXTheme danger], cw);
+        [_card add:status gap:8];
+    }
     [_card finish];
     [_outer add:_card gap:0];
 
@@ -998,11 +1061,13 @@ static const int kScales[3] = {100, 115, 130};
 - (void)resetDefaults:(id)sender {
     _pendingScale = 0;
     _pendingTheme = 0;
+    _pendingMode = 0;
     UiSettings st = loadUiSettings(userSettingsPath());
     st.fontScale = 1.0;
     st.theme = 0;
+    st.inputMode = 0;
     if (saveUiSettings(userSettingsPath(), st)) {
-        [self saveWithMessage:@"已恢复默认：候选 100% · 跟随系统。" color:[SXTheme success]];
+        [self saveWithMessage:@"已恢复默认：候选 100% · 跟随系统 · 纯五笔。" color:[SXTheme success]];
         [[SXSettingsController shared] applyUserTheme];
     } else {
         [self saveWithMessage:@"写入失败：请检查用户配置目录权限。" color:[SXTheme danger]];
@@ -1019,11 +1084,14 @@ static const int kScales[3] = {100, 115, 130};
     UiSettings st = loadUiSettings(userSettingsPath());
     st.fontScale = _pendingScale > 0 ? _pendingScale : st.fontScale;
     if (_pendingTheme >= 0) st.theme = _pendingTheme;
+    if (_pendingMode >= 0) st.inputMode = _pendingMode;
     BOOL ok = saveUiSettings(userSettingsPath(), st);
     if (ok) {
-        [self saveWithMessage:[NSString stringWithFormat:@"已保存：候选 %d%% · %@，下一次按键生效",
+        static NSArray *modeNames = @[@"纯五笔", @"五笔拼音混合", @"纯拼音"];
+        [self saveWithMessage:[NSString stringWithFormat:@"已保存：候选 %d%% · %@ · %@，下一次按键生效",
                                (int)(st.fontScale * 100 + 0.5),
-                               @[@"跟随系统", @"浅色", @"深色"][(NSUInteger)MAX(0, MIN(2, st.theme))]]
+                               @[@"跟随系统", @"浅色", @"深色"][(NSUInteger)MAX(0, MIN(2, st.theme))],
+                               modeNames[(NSUInteger)MAX(0, MIN(2, st.inputMode))]]
                         color:[SXTheme success]];
     } else {
         [self saveWithMessage:@"写入失败：请检查用户配置目录权限。" color:[SXTheme danger]];
@@ -1045,6 +1113,12 @@ static const int kScales[3] = {100, 115, 130};
     [[SXSettingsController shared] applyUserTheme];
 }
 
+- (void)pickMode:(SXButton *)sender {
+    _pendingMode = (int)sender.tag;
+    [self rebuildButtonsOnly];
+    [self save];
+}
+
 // 只更新按钮的选中态，不重建整页（避免闪烁与跳动）
 - (void)rebuildButtonsOnly {
     for (NSView *row in _card.subviews) {
@@ -1055,6 +1129,8 @@ static const int kScales[3] = {100, 115, 130};
                 b.primary = (_pendingScale > 0 && (int)(_pendingScale * 100 + 0.5) == kScales[b.tag]);
             } else if (b.action == @selector(pickTheme:)) {
                 b.primary = (_pendingTheme == (int)b.tag);
+            } else if (b.action == @selector(pickMode:)) {
+                b.primary = (_pendingMode == (int)b.tag);
             }
             [b setNeedsDisplay:YES];
         }
@@ -1102,6 +1178,12 @@ static NSString *sxDictWritablePath_NS(void) {
 NSArray<NSString *> *SXMirrorStrings(void) {
     NSMutableArray *a = [NSMutableArray array];
     for (const auto &u : sxDictMirrors()) a[ a.count ] = W2NSs(u);
+    return a;
+}
+
+NSArray<NSString *> *SXPinyinMirrorStrings(void) {
+    NSMutableArray *a = [NSMutableArray array];
+    for (const auto &u : sxPinyinMirrors()) a[ a.count ] = W2NSs(u);
     return a;
 }
 
@@ -1206,8 +1288,8 @@ NSArray<NSString *> *SXMirrorStrings(void) {
         [head addSubview:badge];
         [c2 add:head gap:0];
     }
-    [c2 add:WrapLabel(@"自动获取作者维护的完整词库（20.7 万条）并合并到本机；", 11.4, [SXTheme textSub], cw) gap:12];
-    [c2 add:WrapLabel(@"保留已调校的词频、自造新词与扩展词；源不可用时自动切换备用线路。", 11.4, [SXTheme textSub], cw) gap:4];
+    [c2 add:WrapLabel(@"自动获取作者维护的五笔+拼音同源词库（20.7 万条），成对校验后更新；", 11.4, [SXTheme textSub], cw) gap:12];
+    [c2 add:WrapLabel(@"自造词与调频保存在用户词库不受影响；线路不可用时自动切换备用源。", 11.4, [SXTheme textSub], cw) gap:4];
     {
         NSView *row = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, cw, 18)];
         NSTextField *k = Label(@"词库源", 10.5, NO, [SXTheme textMuted]);
@@ -1295,28 +1377,43 @@ NSArray<NSString *> *SXMirrorStrings(void) {
         });
         dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
 
+        __block NSData *pyPayload = nil;
+        __block NSString *pyErr = nil;
+        if (payload != nil) {
+            dispatch_semaphore_t sem2 = dispatch_semaphore_create(0);
+            SXFetchAny(SXPinyinMirrorStrings(), 0, ^(NSData *d, NSString *u, NSString *e) {
+                pyPayload = d; pyErr = e;
+                dispatch_semaphore_signal(sem2);
+            });
+            dispatch_semaphore_wait(sem2, DISPATCH_TIME_FOREVER);
+        }
+
         NSString *msg = nil;
         NSColor *col = [SXTheme textSub];
         if (payload == nil) {
             msg = [NSString stringWithFormat:@"在线更新失败：%@", ferr ?: @"未知错误"];
             col = [SXTheme danger];
+        } else if (pyPayload == nil || pyPayload.length < 1000 * 1024) {
+            msg = [NSString stringWithFormat:@"拼音词库获取失败：%@，已保留当前词库（五笔/拼音必须成对更新）",
+                   pyErr ?: @"响应内容为空"];
+            col = [SXTheme danger];
         } else {
             std::string raw((const char *)payload.bytes, (size_t)payload.length);
+            std::string pyRaw((const char *)pyPayload.bytes, (size_t)pyPayload.length);
             SXDictStats st;
             bool changed = false;
             std::wstring err;
-            if (!sxDictMergeAndSave(raw, st, changed, err)) {
+            if (!sxDictMergeAndSave(raw, pyRaw, st, changed, err)) {
                 msg = [NSString stringWithFormat:@"词库校验未通过：%@，已保留当前词库", W2NSs(err)];
                 col = [SXTheme danger];
             } else if (!changed) {
-                msg = [NSString stringWithFormat:@"当前已是最新词库（共 %d 条），无需更新", st.total];
+                msg = [NSString stringWithFormat:@"当前已是最新词库（共 %d 条，五笔+拼音同源），无需更新", st.total];
                 col = [SXTheme success];
             } else {
-                NSMutableString *m = [NSMutableString stringWithString:@"词库已更新："];
-                if (st.added > 0) [m appendFormat:@"新增 %d 条", st.added];
-                if (st.upgraded > 0) [m appendFormat:@"%@优化 %d 条",
-                                      st.added > 0 ? @"、" : @"", st.upgraded];
-                [m appendFormat:@"，共 %d 条；下一次按键自动生效", st.total];
+                NSMutableString *m = [NSMutableString stringWithString:@"词库已更新：五笔+拼音同源校验通过，共 "];
+                [m appendFormat:@"%d 条", st.total];
+                if (st.added > 0) [m appendFormat:@"（新增 %d 条）", st.added];
+                [m appendString:@"；下一次按键自动生效"];
                 msg = m;
                 col = [SXTheme success];
             }
@@ -1345,7 +1442,7 @@ NSArray<NSString *> *SXMirrorStrings(void) {
         SXDictStats st;
         std::wstring err;
         bool ok = sxDictReplaceFromFile(src, st, err);
-        NSString *msg = ok ? [NSString stringWithFormat:@"已导入：共 %d 条，下一次按键自动生效", st.total]
+        NSString *msg = ok ? [NSString stringWithFormat:@"已导入：共 %d 条，下一次按键自动生效；本地导入暂无对应拼音编码，混合/纯拼音会自动回退纯五笔", st.total]
                            : [NSString stringWithFormat:@"导入失败：%@", W2NSs(err)];
         dispatch_async(dispatch_get_main_queue(), ^{
             self->_statusText = [msg copy];

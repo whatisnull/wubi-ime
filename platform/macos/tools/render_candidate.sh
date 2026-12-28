@@ -23,7 +23,7 @@ clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     "$SRC/tools/render_candidate.mm" "$SRC/CandidatePanel.mm" \
     "$SRC/settings_mac.cpp" \
     src/core.cpp src/dict.cpp src/ranker.cpp src/model.cpp \
-    src/learner.cpp src/discovery.cpp
+    src/learner.cpp src/discovery.cpp src/pinyin.cpp
 
 echo "== 渲染"
 "./$BIN" "$ROOT" "$OUT"

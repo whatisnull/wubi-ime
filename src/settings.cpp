@@ -55,6 +55,12 @@ UiSettings loadUiSettings(const std::wstring& path) {
     wchar_t punct[16] = {};
     GetPrivateProfileStringW(L"ui", L"punct", L"cn", punct, 16, path.c_str());
     s.punct = (_wcsicmp(punct, L"en") == 0 || _wcsicmp(punct, L"0") == 0) ? 0 : 1;
+
+    wchar_t mode[24] = {};
+    GetPrivateProfileStringW(L"ui", L"input_mode", L"wubi", mode, 24, path.c_str());
+    if (_wcsicmp(mode, L"mixed") == 0 || _wcsicmp(mode, L"1") == 0) s.inputMode = 1;
+    else if (_wcsicmp(mode, L"pinyin") == 0 || _wcsicmp(mode, L"2") == 0) s.inputMode = 2;
+    else s.inputMode = 0;
     return s;
 }
 
@@ -79,6 +85,7 @@ bool saveUiSettings(const std::wstring& path, const UiSettings& s) {
     if (scale < 85) scale = 85;
     if (scale > 160) scale = 160;
     const wchar_t* theme = s.theme == 1 ? L"light" : (s.theme == 2 ? L"dark" : L"auto");
+    const wchar_t* mode  = s.inputMode == 1 ? L"mixed" : (s.inputMode == 2 ? L"pinyin" : L"wubi");
 
     // 保留用户在 [update] 中配置的更新地址，避免改外观时被覆盖
     UpdateConfig uc = loadUpdateConfig(path);
@@ -88,7 +95,8 @@ bool saveUiSettings(const std::wstring& path, const UiSettings& s) {
                         L"[ui]\r\n"
                         L"scale=" + std::to_wstring(scale) + L"\r\n"
                         L"theme=" + theme + L"\r\n"
-                        L"punct=" + (s.punct ? L"cn" : L"en") + L"\r\n";
+                        L"punct=" + (s.punct ? L"cn" : L"en") + L"\r\n"
+                        L"input_mode=" + mode + L"\r\n";
     if (!uc.dictUrl.empty() || !uc.appUrl.empty()) {
         body += L"\r\n[update]\r\n";
         if (!uc.dictUrl.empty()) body += L"dictUrl=" + uc.dictUrl + L"\r\n";

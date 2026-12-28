@@ -77,6 +77,17 @@ static void ensureCoreLoaded(void) {
         if (::stat(userDict.c_str(), &stt) == 0 && stt.st_size >= 64 * 1024) {
             dir = userRoot;
             NSLog(@"[WangWubi] 使用用户目录词库: %s", userDict.c_str());
+            // 旧版只更新过五笔词库时，用户目录还没有拼音词库：把安装包里的同源
+            // 拼音词库补到用户目录一份；同源校验在 InputCore 里做，不匹配会自动回退纯五笔。
+            NSString *userRootNS = [NSString stringWithUTF8String:wideToUtf8(userRoot).c_str()];
+            NSString *userPy = [userRootNS stringByAppendingPathComponent:@"data/pinyin86.txt"];
+            NSString *bundledPy = [res stringByAppendingPathComponent:@"data/pinyin86.txt"];
+            NSFileManager *fm = [NSFileManager defaultManager];
+            if (![fm fileExistsAtPath:userPy] && [fm fileExistsAtPath:bundledPy]) {
+                NSString *userData = [userRootNS stringByAppendingPathComponent:@"data"];
+                [fm createDirectoryAtPath:userData withIntermediateDirectories:YES attributes:nil error:nil];
+                [fm copyItemAtPath:bundledPy toPath:userPy error:nil];
+            }
         }
 
         const unsigned long long t0 = GetTickCount64();

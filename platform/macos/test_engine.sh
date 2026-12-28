@@ -21,7 +21,7 @@ clang++ -std=c++17 -O2 -arch "$ARCH" -mmacosx-version-min=10.15 \
     -o "$OUT" \
     platform/macos/test_engine.cpp platform/macos/settings_mac.cpp \
     src/core.cpp src/dict.cpp src/ranker.cpp src/model.cpp \
-    src/learner.cpp src/discovery.cpp
+    src/learner.cpp src/discovery.cpp src/pinyin.cpp
 
 echo "== 二进制架构: $(lipo -archs "$OUT")"
 echo "== 运行冒烟测试"

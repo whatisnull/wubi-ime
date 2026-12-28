@@ -37,6 +37,7 @@
 void SXRecolorPage(SXPage *p);
 
 // 在线抓取（串行试镜像；回调在后台线程）——设置程序自检也用它
+NSArray<NSString *> *SXPinyinMirrorStrings(void);
 void SXFetchAny(NSArray<NSString *> *urls, NSUInteger i,
                 void (^done)(NSData *data, NSString *usedURL, NSString *err));
 NSArray<NSString *> *SXMirrorStrings(void);

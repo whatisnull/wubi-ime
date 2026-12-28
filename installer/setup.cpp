@@ -61,7 +61,8 @@ enum {
     IDR_PAYLOAD_MANAGER = 103,
     IDR_PAYLOAD_ENGINE = 104,
     IDR_PAYLOAD_ICON = 105,
-    IDR_PAYLOAD_DLL_X86 = 106
+    IDR_PAYLOAD_DLL_X86 = 106,
+    IDR_PAYLOAD_PINYIN = 107
 };
 
 static HINSTANCE g_hInst = nullptr;
@@ -786,14 +787,26 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
         // 升级程序不应把它们冲掉；仅当词库缺失或明显损坏（< 200KB）时才释放内置词库。
         std::wstring dst = dir + L"\\data\\wubi86.txt";
         WIN32_FILE_ATTRIBUTE_DATA fad = {};
-        if (GetFileAttributesExW(dst.c_str(), GetFileExInfoStandard, &fad) &&
-            fad.nFileSizeHigh == 0 && fad.nFileSizeLow >= 200u * 1024u) {
-            return true;
+        const bool dictOk = GetFileAttributesExW(dst.c_str(), GetFileExInfoStandard, &fad) &&
+                            fad.nFileSizeHigh == 0 && fad.nFileSizeLow >= 200u * 1024u;
+        if (!dictOk) {
+            DWORD derr = ERROR_SUCCESS;
+            if (!extractRes(IDR_PAYLOAD_DICT, dst, &derr)) {
+                err = extractErrText(derr, dir + L"\\data", L"wubi86.txt");
+                return false;
+            }
         }
-        DWORD derr = ERROR_SUCCESS;
-        if (!extractRes(IDR_PAYLOAD_DICT, dst, &derr)) {
-            err = extractErrText(derr, dir + L"\\data", L"wubi86.txt");
-            return false;
+        // 同源拼音词库必须和五笔词库一起释放；升级自 1.7.77 时旧词库还在，
+        // 只要旧词库与内置词库同源，这份拼音词库就能直接启用。
+        std::wstring pyDst = dir + L"\\data\\pinyin86.txt";
+        WIN32_FILE_ATTRIBUTE_DATA pyFad = {};
+        if (!GetFileAttributesExW(pyDst.c_str(), GetFileExInfoStandard, &pyFad) ||
+            pyFad.nFileSizeHigh != 0 || pyFad.nFileSizeLow < 1000u * 1024u) {
+            DWORD perr = ERROR_SUCCESS;
+            if (!extractRes(IDR_PAYLOAD_PINYIN, pyDst, &perr)) {
+                err = extractErrText(perr, dir + L"\\data", L"pinyin86.txt");
+                return false;
+            }
         }
         return true;
     }
@@ -1584,7 +1597,7 @@ static void drawDirPage(Graphics& g, FontCache& fc) {
         fillRound(g, r, (REAL)S(10), Col(248, 250, 252));
         strokeRound(g, r, (REAL)S(10), Col(203, 213, 225), 1.0f);
         txt(g, fc, L"安装内容", 13.6, true, Col(15, 23, 42), 52, 356, 200, 22);
-        txt(g, fc, L"内核、五笔86词库 91453 条、设置中心、", 12.8, false, Col(15, 23, 42), 52, 386, 286, 20);
+        txt(g, fc, L"内核、五笔/拼音双词库 20.7 万条、设置中心、", 12.8, false, Col(15, 23, 42), 52, 386, 286, 20);
         txt(g, fc, L"系统注册与输入法列表登记。", 12.8, false, Col(15, 23, 42), 52, 412, 286, 20);
     }
     {
@@ -1602,7 +1615,7 @@ static void drawDirPage(Graphics& g, FontCache& fc) {
 // ---------- 第 3 页：安装进度 ----------
 static const wchar_t* STEP_LABELS[6] = {
     L"释放输入法内核与输入引擎（DLL + WubiEngine）",
-    L"释放五笔86词库 wubi86.txt（内置 20.7 万条，含古诗词整句）",
+    L"释放五笔/拼音同源词库（各 20.7 万条，含古诗词整句）",
     L"释放「王的五笔设置」与安装入口",
     L"注册系统输入法（将弹出管理员确认）",
     L"将「王的五笔」加入系统输入法列表",

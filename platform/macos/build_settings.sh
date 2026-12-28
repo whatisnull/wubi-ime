@@ -47,7 +47,7 @@ clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     "$SET_SRC/sxdic.cpp" \
     "$SRC/settings_mac.cpp" \
     src/core.cpp src/dict.cpp src/ranker.cpp src/model.cpp \
-    src/learner.cpp src/discovery.cpp
+    src/learner.cpp src/discovery.cpp src/pinyin.cpp
 
 codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "warn: codesign 失败（本地自用可忽略）"
 # 资源文件必须对所有人可读：600 时系统读不到，输入法名字会退回 bundle id、图标退回占位图
