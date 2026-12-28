@@ -130,6 +130,7 @@ jobs:
             public static string Hash(string path) {
               ulong h = 14695981039346656037UL;
               foreach (byte b in System.IO.File.ReadAllBytes(path)) {
+                if (b == 13) continue;
                 h ^= b;
                 h *= 1099511628211UL;
               }

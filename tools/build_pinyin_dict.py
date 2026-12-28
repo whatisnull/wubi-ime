@@ -82,6 +82,8 @@ def main():
         return 1
 
     data = open(args.dict, 'rb').read()
+    # 统一按 LF 计算哈希，避免 Windows 检出（CRLF）与仓库（LF）产生不同指纹
+    data = data.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
     source_sha = hashlib.sha256(data).hexdigest()
     # 运行时不做 SHA-256，用 64 位 FNV-1a 快速校验五笔/拼音两份词库是否同源
     fnv = 14695981039346656037

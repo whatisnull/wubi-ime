@@ -142,7 +142,10 @@ bool parsePayload(const std::string& raw, std::vector<Entry>& out, std::wstring&
 
 std::string fnv1a64Hex(const std::string& data) {
     uint64_t h = 14695981039346656037ULL;
-    for (unsigned char c : data) { h ^= c; h *= 1099511628211ULL; }
+    for (unsigned char c : data) {
+        if (c == '\r') continue;   // CRLF / LF 归一化后再比对
+        h ^= c; h *= 1099511628211ULL;
+    }
     char buf[24] = {};
     std::snprintf(buf, sizeof(buf), "%016llx", (unsigned long long)h);
     return std::string(buf);

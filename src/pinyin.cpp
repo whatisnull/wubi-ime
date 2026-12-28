@@ -106,6 +106,8 @@ uint64_t fnv1a64File(const std::wstring& path, bool* ok) {
         in.read(buf, sizeof(buf));
         std::streamsize n = in.gcount();
         for (std::streamsize i = 0; i < n; ++i) {
+            // 忽略 CR：同一份词库在 Windows（CRLF）与仓库（LF）下必须得到同一哈希
+            if (buf[i] == '\r') continue;
             h ^= (unsigned char)buf[i];
             h *= 1099511628211ULL;
         }
