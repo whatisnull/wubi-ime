@@ -137,9 +137,17 @@ jobs:
             }
           }
           "@
-          $actual = [FnvCheck]::Hash((Resolve-Path 'data/wubi86.txt').Path)
-          if ($actual -ne $expect) { throw "词库不同源：wubi=$actual pinyin=$expect" }
-          "词库行数：" + (Get-Content 'data/wubi86.txt').Count + "；拼音词库行数：" + (Get-Content 'data/pinyin86.txt').Count + "；同源校验：$actual OK" | Write-Host
+          try {
+            $actual = [FnvCheck]::Hash((Resolve-Path 'data/wubi86.txt').Path)
+            if ($actual -ne $expect) {
+              Write-Host "::error::词库不同源：wubi=$actual pinyin=$expect"
+              exit 1
+            }
+            "词库行数：" + (Get-Content 'data/wubi86.txt').Count + "；拼音词库行数：" + (Get-Content 'data/pinyin86.txt').Count + "；同源校验：$actual OK" | Write-Host
+          } catch {
+            Write-Host "::error::同源校验异常：$($_.Exception.Message)"
+            exit 1
+          }
 
       - name: 整理发布文件
         shell: pwsh
