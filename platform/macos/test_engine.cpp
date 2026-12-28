@@ -195,6 +195,54 @@ int main(int argc, char** argv) {
         }
     }
 
+    // ---- 用例 8：编码中单击 Shift，当前编码原样上屏并切英文 ----
+    std::printf("\n[用例8] 打 ghdh 时单击 Shift，应直接落成 ghdh 并切英文\n");
+    {
+        int fail = 0;
+        wubi_ipc::KeyReply r;
+        press(core, VK_ESCAPE, r);   // 清掉前面可能残留的编码
+        for (uint32_t k : { 'G', 'H', 'D', 'H' }) {
+            wubi_ipc::KeyReply kk;
+            press(core, k, kk);
+        }
+        wubi_ipc::KeyRequest q;
+        q.vk = VK_LSHIFT;
+        q.mods = 0;
+        q.phase = wubi_ipc::PHASE_DOWN;
+        wubi_ipc::KeyReply r1;
+        core.handleKey(q, r1);
+        q.phase = wubi_ipc::PHASE_UP;
+        wubi_ipc::KeyReply r2;
+        core.handleKey(q, r2);
+        const bool landed = (r2.commit == L"ghdh");
+        const bool toEn = (r2.setConversion == 1 && r2.zhMode == 0);
+        std::printf("  Shift 上屏 → commit=%ls setConversion=%u zhMode=%u (%s)\n",
+                    r2.commit.c_str(), r2.setConversion, r2.zhMode,
+                    (landed && toEn) ? "OK" : "!! 失败");
+        if (!landed || !toEn) fail++;
+
+        wubi_ipc::KeyReply r3;
+        const bool eatenEn = press(core, 'A', r3);
+        std::printf("  之后英文态按 A → eaten=%d (%s)\n", eatenEn ? 1 : 0,
+                    eatenEn ? "!! 应放行" : "放行 OK");
+        if (eatenEn) fail++;
+
+        // 再按一次 Shift 应回到中文，而不是继续停在英文
+        wubi_ipc::KeyReply r4;
+        q.phase = wubi_ipc::PHASE_DOWN;
+        core.handleKey(q, r4);
+        q.phase = wubi_ipc::PHASE_UP;
+        wubi_ipc::KeyReply r5;
+        core.handleKey(q, r5);
+        std::printf("  再单击 Shift → zhMode=%u (%s)\n", r5.zhMode,
+                    (r5.zhMode == 1) ? "回到中文 OK" : "!! 没回中文");
+        if (r5.zhMode != 1) fail++;
+        if (fail) {
+            std::printf("  !! 用例8 失败 %d 项\n", fail);
+            return 1;
+        }
+    }
+
     std::printf("\n===== 冒烟测试结束 =====\n");
     return 0;
 }

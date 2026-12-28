@@ -200,15 +200,21 @@ void InputCore::commitRaw(KeyReply& out) {
 }
 
 void InputCore::toggleZh(KeyReply& out) {
-    zhMode_ = !zhMode_;
     const bool had = !code_.empty();
+    // 编码中单击 Shift：把当前编码原样上屏并切到英文（而不是把已打的字母丢掉）。
+    // 例：打 ghdh 时按 Shift → 文档落下 "ghdh"，同时进入英文态，下一次 Shift 再切回中文。
+    const std::wstring raw = widenAsciiStr(code_);
+    zhMode_ = had ? false : !zhMode_;
     code_.clear();
     model_.reset({}, 0);
     resetDiscovery(discovery_);
     fillReply(out, false);
     out.setConversion = 1;
     out.showCand      = 0;
-    if (had) out.cancelPreedit = 1;
+    if (had) {
+        out.commit        = raw;
+        out.cancelPreedit = 1;
+    }
 }
 
 void InputCore::onFocusLost(KeyReply& out) {
