@@ -42,6 +42,7 @@ static const wchar_t* const WUBI_LICENSE_TEXT =
 //   - 文本               → 项目符号
 //   普通一行              → 正文段落
 static const wchar_t* const WUBI_VERSION_TEXT =
+    L"# 1.7.85|2026-12-29|切回五笔直接打中文\n## 修复\n- 修复 Ctrl+Shift 切换输入法后，切回王的五笔时被误切成英文状态的问题\n\n"
     L"# 1.7.84|2026-12-29|Ctrl+Shift 一次切换到位\n## 修复\n- 修复先按 Shift 再按 Ctrl 时 Ctrl+Shift 切换输入法不生效的问题\n- 修复升级后默认输入法仍指向旧版本、导致 Ctrl+Shift 切换不稳定的问题\n\n"
     L"# 1.7.83|2026-12-29|升级后切换与连打都正常\n## 修复\n- 修复 Windows 升级后输入法列表残留旧条目、导致 Ctrl+Shift 需要按多次才能切换的问题\n- 修复打开中的程序仍使用旧版输入法内核时，混合输入 tdut 等编码丢字的问题\n\n"
     L"# 1.7.82|2026-12-29|混合输入五笔优先\n## 优化\n- 调整五笔拼音混合模式的候选顺序，完整五笔候选优先于拼音显示\n\n"

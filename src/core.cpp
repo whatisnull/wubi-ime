@@ -441,8 +441,12 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
     // ---------------- 抬起阶段：Shift 单击切中英 ----------------
     if (req.phase == PHASE_UP) {
         if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+            // 只有本次实例真正收到过 Shift 按下，抬起才算单击切中英。切换输入法时
+            // TSF 会 Deactivate 再 Activate（重连引擎即重置状态），系统残留的
+            // Shift 抬起若当单击处理，会把刚切回的王五笔误切成英文态。
+            const bool hadDown = shiftDown_;
             shiftDown_ = false;
-            const bool single = !shiftUsed_;
+            const bool single = hadDown && !shiftUsed_;
             shiftUsed_ = false;
             if (single && !cmdMod) { toggleZh(out); return; }
         }
@@ -712,8 +716,12 @@ void InputCore::handlePinyinKey(const KeyRequest& req, KeyReply& out) {
     // ---------------- 抬起阶段：单击 Shift 切中英/原样上屏 ----------------
     if (req.phase == PHASE_UP) {
         if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+            // 只有本次实例真正收到过 Shift 按下，抬起才算单击切中英。切换输入法时
+            // TSF 会 Deactivate 再 Activate（重连引擎即重置状态），系统残留的
+            // Shift 抬起若当单击处理，会把刚切回的王五笔误切成英文态。
+            const bool hadDown = shiftDown_;
             shiftDown_ = false;
-            const bool single = !shiftUsed_;
+            const bool single = hadDown && !shiftUsed_;
             shiftUsed_ = false;
             if (single && !cmdMod) { toggleZh(out); return; }
         }

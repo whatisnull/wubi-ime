@@ -507,6 +507,35 @@ int main(int argc, char** argv) {
                         backZh ? "切回中文 OK" : "!! BAD");
         }
 
+        // 切换输入法时 TSF 会 Deactivate 再 Activate，新连接对应全新 InputCore；
+        // 系统残留的 Shift 抬起（没有本次 Shift 按下）不能被当成单击 Shift 切英文。
+        {
+            InputCore fresh;
+            if (!fresh.init(dataDir, nullptr)) {
+                std::printf("  !! 用例12(%s) fresh init 失败\n", label);
+                return 1;
+            }
+            wubi_ipc::KeyRequest s;
+            s.vk = VK_LSHIFT; s.mods = 0; s.phase = wubi_ipc::PHASE_UP;
+            wubi_ipc::KeyReply su;
+            fresh.handleKey(s, su);
+            const bool keptZh = (su.setConversion == 0 && su.zhMode == 1);
+            std::printf("  [%s] 孤立 Shift 抬起 → setConversion=%u zhMode=%u (%s)\n",
+                        label, su.setConversion, su.zhMode,
+                        keptZh ? "保持中文 OK" : "!! BAD");
+            if (!keptZh) fail++;
+            s.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply st;
+            fresh.handleKey(s, st);
+            s.phase = wubi_ipc::PHASE_UP;
+            wubi_ipc::KeyReply su2;
+            fresh.handleKey(s, su2);
+            const bool singleOk = (st.eaten == 0 && su2.setConversion == 1 && su2.zhMode == 0);
+            std::printf("  [%s] 之后正常单击 Shift → eaten=%u zhMode=%u (%s)\n",
+                        label, st.eaten, su2.zhMode, singleOk ? "OK" : "!! BAD");
+            if (!singleOk) fail++;
+        }
+
         if (fail) {
             std::printf("  !! 用例12(%s) 失败 %d 项\n", label, fail);
             return 1;
