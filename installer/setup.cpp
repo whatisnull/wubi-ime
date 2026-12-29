@@ -713,13 +713,19 @@ static bool writeUninstallRegistry(const std::wstring& dir) {
 static void startEngineForWarmUp(const std::wstring& dir) {
     std::wstring exe = dir + L"\\WubiEngine.exe";
     if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) return;
-    SHELLEXECUTEINFOW sei = {};
-    sei.cbSize      = sizeof(sei);
-    sei.fMask       = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS;
-    sei.lpFile      = exe.c_str();
-    sei.lpDirectory = dir.c_str();
-    sei.nShow       = SW_HIDE;
-    if (ShellExecuteExW(&sei) && sei.hProcess) CloseHandle(sei.hProcess);
+    // 不用 ShellExecuteExW：它会走 Shell/COM 并泵消息，可能让安装进度定时器重入
+    // （g_step 还没递增，同一步被嵌套执行，最终栈溢出 0xc00000fd）。
+    std::wstring cmd = L"\"" + exe + L"\"";
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi = {};
+    if (CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, FALSE,
+                       CREATE_NO_WINDOW, nullptr, dir.c_str(), &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
 }
 
 // 开机自启引擎：登录后它先把词库读好，之后随打随有，不会再出现"开机后
@@ -1252,6 +1258,7 @@ static std::wstring g_target;         // 本次实际写入的版本目录（g_d
 static bool   g_wasInstalled = false;
 static int    g_step = 0;             // 已完成的安装步骤数（0..5）
 static bool   g_installing = false;
+static bool   g_stepRunning = false;  // 正在同步执行一个安装步骤（防定时器重入）
 static bool   g_failed = false;
 static std::wstring g_err;
 static bool   g_runAfter = true;
@@ -2052,18 +2059,27 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_TIMER: {
         if (wp == 1 && g_page == 2 && !g_failed) {
+            if (g_stepRunning) return 0;   // 步骤执行中触发的嵌套 WM_TIMER，直接丢弃
             if (g_step < 6) {
+                // 先停掉重复定时器再执行步骤：步骤里可能调用会泵消息的系统 API，
+                // 否则嵌套消息循环会再次触发 WM_TIMER，而 g_step 尚未递增，
+                // 同一步被递归执行，最终栈溢出（0xc00000fd）。
+                KillTimer(hwnd, 1);
+                g_stepRunning = true;
                 std::wstring err;
-                if (!runInstallStep(g_target, g_step, err)) {
+                bool ok = runInstallStep(g_target, g_step, err);
+                g_stepRunning = false;
+                if (!ok) {
                     g_failed = true;
                     g_err = err;
                     g_installing = false;
-                    KillTimer(hwnd, 1);
                     render();
                     return 0;
                 }
                 ++g_step;
                 render();
+                if (g_step < 6) SetTimer(hwnd, 1, 260, nullptr);
+                else SetTimer(hwnd, 2, 380, nullptr);
             } else {
                 KillTimer(hwnd, 1);
                 SetTimer(hwnd, 2, 380, nullptr);
