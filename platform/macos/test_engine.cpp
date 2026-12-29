@@ -290,11 +290,14 @@ int main(int argc, char** argv) {
 
         expectTop("nihao", L"你好");
         expectTop("zhongguo", L"中国");
-        expectTop("nh", L"你好");
+        // 混输五笔优先：只要当前码是完整五笔码，五笔候选必须排在拼音前面
+        expectTop("nh", L"收");
+        expectTop("shrf", L"相持");
+        expectTop("sruf", L"棉兰");
+        // 没有完整五笔码或第 5 码退出五笔后，仍正常走拼音
         expectTop("zg", L"中国");
         expectTop("nhzg", L"你好中国");
-        expectTop("shrf", L"输入法");
-        expectTop("sruf", L"输入法");
+        expectTop("shruf", L"输入法");
         expectTop("shrfa", L"输入法");
         expectTop("woxiangxuehao", L"我想学好");
 

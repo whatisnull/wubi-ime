@@ -218,14 +218,15 @@ void InputCore::refreshCandidates() {
     model_.reset(list, 0);
 }
 
-// 拼音/混输候选：混输顺序固定为「完整五笔码 → 拼音（全拼/简拼/全简混合/多段组合）→ 五笔前缀」，
-// 同词去重；纯拼音模式只走拼音。第 5 个字母起五笔侧自然退出，不会自动上屏或顶字。
+// 拼音/混输候选：混输严格按「完整五笔码 → 拼音（全拼/简拼/全简混合/多段组合）→ 五笔前缀」
+// 三组分段排序，不跨组混排；同词去重后保留先出现的组。纯拼音模式只走拼音。
+// 第 5 个字母起五笔侧自然退出，不会自动上屏或顶字。
 void InputCore::refreshPinyinCandidates() {
     std::vector<Candidate> list;
     if (!code_.empty()) {
         const int mode = activeMode();
         std::unordered_set<std::wstring> seen;
-        std::vector<Candidate> wubiExact, wubiPrefix;
+        std::vector<Candidate> wubiExact, pinyin, wubiPrefix;
         if (mode == 1 && isWubiCodeUsable(code_)) {
             auto ranked = rankCandidates(dict_, learner_, code_);
             for (auto& r : ranked) {
@@ -233,23 +234,9 @@ void InputCore::refreshPinyinCandidates() {
                 c.text = r.word;
                 c.weight = r.score;
                 c.custom = r.custom;
-                if (r.exact) {
-                    // 五笔整码（如 wqiy=你）在混输里要给一个适度加权：
-                    // 既要压过冷门拼音串（如 wqiy 误拼出的「五千元」），
-                    // 又不能盖过 你好/输入法 这类高频拼音词。
-                    c.weight += 12000.0;
-                    wubiExact.push_back(std::move(c));
-                } else {
-                    wubiPrefix.push_back(std::move(c));
-                }
+                if (r.exact) wubiExact.push_back(std::move(c));
+                else         wubiPrefix.push_back(std::move(c));
             }
-        }
-        // 两路候选按同一分数比较：拼音侧用常用度加权（分数量级更大）。
-        // 完整 4 码五笔词额外加 10000：保证「wqiy→你」不会被生僻拼音组合
-        // （五千元 6004 分）挤掉，而「shrf→输入法 59340 分」这类高频拼音
-        // 仍能排在生僻 4 码五笔词（相持 10010 分）前面。
-        if (mode == 1 && code_.size() == 4) {
-            for (auto& c : wubiExact) c.weight += 10000.0;
         }
         if (pyLex_) {
             std::vector<PinyinLexicon::Match> matches;
@@ -259,22 +246,24 @@ void InputCore::refreshPinyinCandidates() {
                 c.text = m.word;
                 c.weight = m.score;
                 c.custom = false;
+                pinyin.push_back(std::move(c));
+            }
+            // 组内仍按拼音自身常用度排序；但不再让它越过完整五笔码。
+            std::stable_sort(pinyin.begin(), pinyin.end(),
+                             [](const Candidate& a, const Candidate& b) {
+                                 return a.weight > b.weight;
+                             });
+        }
+        auto appendGroup = [&](std::vector<Candidate>& group) {
+            for (auto& c : group) {
+                if (list.size() >= (size_t)CAND_STORE_MAX) break;
+                if (!seen.insert(c.text).second) continue;
                 list.push_back(std::move(c));
             }
-        }
-        for (auto& c : wubiExact) list.push_back(std::move(c));
-        for (auto& c : wubiPrefix) list.push_back(std::move(c));
-        std::stable_sort(list.begin(), list.end(), [](const Candidate& a, const Candidate& b) {
-            return a.weight > b.weight;
-        });
-        std::vector<Candidate> uniq;
-        uniq.reserve(list.size());
-        for (auto& c : list) {
-            if (uniq.size() >= (size_t)CAND_STORE_MAX) break;
-            if (!seen.insert(c.text).second) continue;
-            uniq.push_back(std::move(c));
-        }
-        list.swap(uniq);
+        };
+        appendGroup(wubiExact);
+        appendGroup(pinyin);
+        appendGroup(wubiPrefix);
     }
     model_.reset(list, 0);
 }
