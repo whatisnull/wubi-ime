@@ -72,7 +72,7 @@ clang++ -std=c++17 -fobjc-arc -O2 -Wall -Wextra \
     src/learner.cpp src/discovery.cpp src/pinyin.cpp
 
 # 本地自用用 ad-hoc 签名即可；对外分发需 Developer ID + 公证
-codesign --force --sign - "$BUNDLE" >/dev/null 2>&1 || echo "warn: codesign 失败（本地自用可忽略）"
+codesign --force --sign - --requirements '=designated => identifier "com.whatisnull.inputmethod.WangWubi86"' "$BUNDLE" >/dev/null 2>&1 || echo "warn: codesign 失败（本地自用可忽略）"
 
 echo "== 校验 plist"
 # 资源文件必须对所有人可读：600 时系统读不到，输入法名字会退回 bundle id、图标退回占位图

@@ -71,7 +71,7 @@ lipo -info "$APP/Contents/MacOS/wubi-register"
 echo "== 签名 app"
 rm -f "$APP/Contents/MacOS/"*.cstemp 2>/dev/null || true
 if [ "$APP_ID" = "-" ]; then
-    codesign --force --deep --sign - "$APP"
+    codesign --force --deep --sign - --requirements '=designated => identifier "com.whatisnull.inputmethod.WangWubi86"' "$APP"
 else
     codesign --force --deep --options runtime --timestamp \
         --sign "$APP_ID" "$APP"

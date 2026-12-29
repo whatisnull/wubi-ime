@@ -797,12 +797,17 @@ static void WubiPromptAccessibilityOnce(void) {
 // 取当前聚焦的辅助功能元素：先系统级，再当前前台应用级。
 // Chromium/Electron 应用（豆包等）需要先打开 AXEnhancedUserInterface 才会建无障碍树。
 static AXUIElementRef WubiCopyFocusedAXElement(void) {
+    // AX 调用默认超时约 6 秒：微信等不响应辅助功能的应用会把输入法主线程
+    // 卡住，表现为整台电脑输入卡死。所有查询先压到极短超时，拿不到就立刻退回。
+    const float axTimeout = 0.15f;
     AXUIElementRef sys = AXUIElementCreateSystemWide();
     if (sys) {
+        AXUIElementSetMessagingTimeout(sys, axTimeout);
         CFTypeRef foc = nullptr;
         if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
             foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
             CFRelease(sys);
+            AXUIElementSetMessagingTimeout((AXUIElementRef)foc, axTimeout);
             return (AXUIElementRef)foc;
         }
         if (foc) CFRelease(foc);
@@ -812,12 +817,14 @@ static AXUIElementRef WubiCopyFocusedAXElement(void) {
     if (!front) return nullptr;
     AXUIElementRef app = AXUIElementCreateApplication(front.processIdentifier);
     if (!app) return nullptr;
+    AXUIElementSetMessagingTimeout(app, axTimeout);
     AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
     AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
     CFTypeRef foc = nullptr;
     if (AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
         foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
         CFRelease(app);
+        AXUIElementSetMessagingTimeout((AXUIElementRef)foc, axTimeout);
         return (AXUIElementRef)foc;
     }
     if (foc) CFRelease(foc);
@@ -1005,6 +1012,7 @@ static NSRect WubiFrontWindowAnchorRect(void) {
 }
 
 - (NSRect)caretRectForClient:(id)client {
+    BOOL axTried = NO;
     if (client) {
         NSRange marked = NSMakeRange(NSNotFound, 0);
         if ([client respondsToSelector:@selector(markedRange)]) {
@@ -1015,26 +1023,8 @@ static NSRect WubiFrontWindowAnchorRect(void) {
             sel = [client selectedRange];
         }
 
-        // 零、有辅助功能权限时优先走 AX：直接问系统输入框里的真实字符位置。
-        if (AXIsProcessTrusted()) {
-            const NSUInteger pref = (marked.location != NSNotFound && marked.length > 0)
-                                        ? marked.location : NSNotFound;
-            NSRect axCaret = WubiAccessibilityCaretRect(pref);
-            NSLog(@"[WWax] m=%ld,%ld s=%ld,%ld pref=%ld ax=%.1f,%.1f %.1fx%.1f",
-                  (long)marked.location, (long)marked.length, (long)sel.location, (long)sel.length,
-                  (long)pref, axCaret.origin.x, axCaret.origin.y, axCaret.size.width, axCaret.size.height);
-            if (WubiCaretRectLooksLikeInsertion(axCaret)) {
-                _lastCaretRect = axCaret;
-                _lastCaretClient = client;
-                return axCaret;
-            }
-        } else {
-            // 没权限时提示一次，用户到系统设置里打开后立即生效。
-            WubiPromptAccessibilityOnce();
-        }
-
-        // 一、优先用预编辑范围。微信/豆包的 selectedRange 可能返回 0 或整行，
-        // 但 markedRange 指向正在组合的编码，起点正好是候选条该贴的位置。
+        // 一、优先用客户端自己给出的预编辑/插入点矩形。必须先于 AX：
+        // 微信等客户端能直接给准位置，而对其做 AX 查询会超时阻塞键盘处理。
         if (marked.location != NSNotFound && marked.length > 0) {
             NSRect firstMarked = NSZeroRect;
             NSRect firstChar = NSZeroRect;
@@ -1103,13 +1093,34 @@ static NSRect WubiFrontWindowAnchorRect(void) {
         if (client == _lastCaretClient && WubiCaretRectUsable(_lastCaretRect)) {
             return _lastCaretRect;
         }
+
+        // 四、客户端矩形都不可用时才走 AX（带 0.15s 超时，拿不到立即退回）。
+        if (AXIsProcessTrusted()) {
+            axTried = YES;
+            const NSUInteger pref = (marked.location != NSNotFound && marked.length > 0)
+                                        ? marked.location : NSNotFound;
+            NSRect axCaret = WubiAccessibilityCaretRect(pref);
+            NSLog(@"[WWax] m=%ld,%ld s=%ld,%ld pref=%ld ax=%.1f,%.1f %.1fx%.1f",
+                  (long)marked.location, (long)marked.length, (long)sel.location, (long)sel.length,
+                  (long)pref, axCaret.origin.x, axCaret.origin.y, axCaret.size.width, axCaret.size.height);
+            if (WubiCaretRectLooksLikeInsertion(axCaret)) {
+                _lastCaretRect = axCaret;
+                _lastCaretClient = client;
+                return axCaret;
+            }
+        } else {
+            // 没权限时提示一次，用户到系统设置里打开后立即生效。
+            WubiPromptAccessibilityOnce();
+        }
     }
-    // 四、辅助功能焦点元素 = 输入框；五、前台窗口左下角
-    NSRect fb = WubiAccessibilityFocusRect();
+    // 五、辅助功能焦点元素 = 输入框；六、前台窗口左下角
+    if (!axTried && AXIsProcessTrusted()) {
+        NSRect fb = WubiAccessibilityFocusRect();
+        if (WubiCaretRectUsable(fb)) return fb;
+    }
+    NSRect fb = WubiFrontWindowAnchorRect();
     if (WubiCaretRectUsable(fb)) return fb;
-    fb = WubiFrontWindowAnchorRect();
-    if (WubiCaretRectUsable(fb)) return fb;
-    // 六、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
+    // 七、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
     NSScreen *s = [NSScreen mainScreen];
     const NSRect vf = s ? s.visibleFrame : NSMakeRect(0, 0, 1024, 768);
     return NSMakeRect(NSMinX(vf) + 20.0, NSMinY(vf) + 20.0, 1.0, 20.0);
