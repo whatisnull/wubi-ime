@@ -71,10 +71,13 @@ lipo -info "$APP/Contents/MacOS/wubi-register"
 echo "== 签名 app"
 rm -f "$APP/Contents/MacOS/"*.cstemp 2>/dev/null || true
 if [ "$APP_ID" = "-" ]; then
-    codesign --force --deep --sign - --requirements '=designated => identifier "com.whatisnull.inputmethod.WangWubi86"' "$APP"
+    # 注册工具是打包阶段才编译进 bundle 的，先单独签它，再签主应用；
+    # 不用 --deep，避免把主应用的标识要求套到辅助工具上导致校验失败。
+    codesign --force --sign - "$APP/Contents/MacOS/wubi-register"
+    codesign --force --sign - --requirements '=designated => identifier "com.whatisnull.inputmethod.WangWubi86"' "$APP"
 else
-    codesign --force --deep --options runtime --timestamp \
-        --sign "$APP_ID" "$APP"
+    codesign --force --options runtime --timestamp --sign "$APP_ID" "$APP/Contents/MacOS/wubi-register"
+    codesign --force --options runtime --timestamp --sign "$APP_ID" "$APP"
 fi
 codesign --verify --strict --verbose=2 "$APP"
 echo "== Gatekeeper 评估"
