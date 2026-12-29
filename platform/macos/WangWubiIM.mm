@@ -680,6 +680,35 @@ static BOOL WubiCaretRectUsable(NSRect r) {
     return NO;
 }
 
+// 真正的插入光标很窄（宽度 0~几 pt）；Electron/微信这类客户端有时会
+// 把整行或整个输入框的矩形当成“光标”返回，宽度可达几百 pt。
+static BOOL WubiCaretRectLooksLikeInsertion(NSRect r) {
+    if (!WubiCaretRectUsable(r)) return NO;
+    const CGFloat h = r.size.height;
+    if (h < 4.0 || h > 96.0) return NO;
+    return r.size.width <= MAX((CGFloat)3.0, h * 0.25);
+}
+
+// 预编辑文本（markedRange）的矩形：可能是几个字母/汉字的宽度，
+// 但不能是整行/整个输入框。超宽时调用方会改取预编辑首字符的矩形。
+static BOOL WubiCaretRectLooksLikeMarked(NSRect r) {
+    if (!WubiCaretRectUsable(r)) return NO;
+    const CGFloat h = r.size.height;
+    if (h < 4.0 || h > 96.0) return NO;
+    if (r.size.width <= 0.0) return NO;
+    const CGFloat limit = MIN((CGFloat)360.0, MAX((CGFloat)120.0, h * 8.0));
+    return r.size.width <= limit;
+}
+
+// 单个字符的矩形（用于辅助功能 AXBoundsForRange 取光标前的字符）
+static BOOL WubiCaretRectLooksLikeGlyph(NSRect r) {
+    if (!WubiCaretRectUsable(r)) return NO;
+    const CGFloat h = r.size.height;
+    if (h < 4.0 || h > 96.0) return NO;
+    if (r.size.width <= 0.0) return NO;
+    return r.size.width <= h * 3.0;
+}
+
 // 辅助功能 API 返回左上原点（主屏左上为 0,0），Cocoa 是左下原点，这里统一换算。
 static NSRect WubiCocoaRectFromCG(CGRect b) {
     const CGRect primary = CGDisplayBounds(CGMainDisplayID());
@@ -693,6 +722,70 @@ static NSRect WubiAnchorFromBox(NSRect box) {
     if (box.size.width < 1.0 || box.size.height < 1.0) return NSZeroRect;
     const CGFloat h = MIN((CGFloat)22.0, MAX((CGFloat)12.0, box.size.height));
     return NSMakeRect(box.origin.x + 8.0, box.origin.y + 4.0, 1.0, h);
+}
+
+// AXBoundsForRange：对聚焦的输入框按字符范围取屏幕矩形（左上原点）。
+static BOOL WubiAXBoundsForRange(AXUIElementRef el, CFRange range, NSRect *out) {
+    if (!el || !out) return NO;
+    AXValueRef val = AXValueCreate((AXValueType)kAXValueCFRangeType, &range);
+    if (!val) return NO;
+    CFTypeRef box = nullptr;
+    const AXError err = AXUIElementCopyParameterizedAttributeValue(
+        el, kAXBoundsForRangeParameterizedAttribute, val, &box);
+    CFRelease(val);
+    if (err != kAXErrorSuccess || !box) return NO;
+    CGRect cg = CGRectZero;
+    const BOOL ok = AXValueGetValue((AXValueRef)box, (AXValueType)kAXValueCGRectType, &cg);
+    CFRelease(box);
+    if (!ok) return NO;
+    *out = WubiCocoaRectFromCG(cg);
+    return YES;
+}
+
+// 用辅助功能的 AXSelectedTextRange + AXBoundsForRange 求真实插入光标。
+// 微信/豆包等 Chromium 系客户端不返回可用的 firstRect 时，这条路径最稳。
+static NSRect WubiAXInsertionCaretRect(AXUIElementRef el) {
+    if (!el) return NSZeroRect;
+    CFTypeRef selVal = nullptr;
+    if (AXUIElementCopyAttributeValue(el, kAXSelectedTextRangeAttribute, &selVal) != kAXErrorSuccess || !selVal) {
+        return NSZeroRect;
+    }
+    CFRange sel = {0, 0};
+    const BOOL ok = AXValueGetValue((AXValueRef)selVal, (AXValueType)kAXValueCFRangeType, &sel);
+    CFRelease(selVal);
+    if (!ok || sel.location < 0) return NSZeroRect;
+
+    NSRect r = NSZeroRect;
+    // 首选零长度插入点范围；有的客户端对零长度返回占位矩形，再用相邻字符修正。
+    if (WubiAXBoundsForRange(el, CFRangeMake(sel.location, 0), &r) &&
+        WubiCaretRectLooksLikeInsertion(r)) {
+        return NSMakeRect(NSMinX(r), NSMinY(r), 1.0, r.size.height);
+    }
+    if (sel.location > 0 &&
+        WubiAXBoundsForRange(el, CFRangeMake(sel.location - 1, 1), &r) &&
+        WubiCaretRectLooksLikeGlyph(r)) {
+        return NSMakeRect(NSMaxX(r), NSMinY(r), 1.0, r.size.height);
+    }
+    if (WubiAXBoundsForRange(el, CFRangeMake(sel.location, 1), &r) &&
+        WubiCaretRectLooksLikeGlyph(r)) {
+        return NSMakeRect(NSMinX(r), NSMinY(r), 1.0, r.size.height);
+    }
+    return NSZeroRect;
+}
+
+// 辅助功能取真正插入点（需系统设置里给王的五笔开启辅助功能权限）。
+static NSRect WubiAccessibilityCaretRect(void) {
+    if (!AXIsProcessTrusted()) return NSZeroRect;
+    AXUIElementRef sys = AXUIElementCreateSystemWide();
+    if (!sys) return NSZeroRect;
+    CFTypeRef foc = nullptr;
+    NSRect out = NSZeroRect;
+    if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess && foc) {
+        out = WubiAXInsertionCaretRect((AXUIElementRef)foc);
+        CFRelease(foc);
+    }
+    CFRelease(sys);
+    return out;
 }
 
 // 兜底 1：辅助功能焦点元素（真正的输入框/文本区）；没有辅助功能权限时直接跳过。
@@ -750,23 +843,53 @@ static NSRect WubiFrontWindowAnchorRect(void) {
 }
 
 // 光标矩形（屏幕坐标，左下原点）—— 候选窗据此贴着输入光标定位。
-// 优先级：客户端实时插入点 → 预编辑 range → 同客户端上次可信光标
+// 优先级：预编辑 markedRange（与百度/苹果输入法一致，候选条跟组合文本走）
+//        → 客户端当前插入点（校验为窄光标，拒绝整行/整框假光标）
+//        → 辅助功能 AXBoundsForRange 真插入点 → 同客户端上次可信光标
 //        → 辅助功能焦点输入框 → 前台窗口左下角 → 主屏工作区固定锚点。
 // 任何一步都不使用鼠标位置。
 - (NSRect)caretRectForClient:(id)client {
     if (client) {
-        // 一、优先按「当前插入点」取，而不是文档第 0 个字符。
-        // 索引 0 是文档开头，长文档里它常常在屏幕外，取到的矩形会把候选窗
-        // 拉到别的显示器底部，这就是双屏下候选窗跑错屏的根因。
+        NSRange marked = NSMakeRange(NSNotFound, 0);
+        if ([client respondsToSelector:@selector(markedRange)]) {
+            marked = [client markedRange];
+        }
+
+        // 一、优先用预编辑范围。微信/豆包的 selectedRange 可能返回 0 或整行，
+        // 但 markedRange 指向正在组合的编码，起点正好是候选条该贴的位置。
+        if (marked.location != NSNotFound && marked.length > 0 &&
+            [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+            NSRect r = [client firstRectForCharacterRange:marked actualRange:NULL];
+            if (WubiCaretRectLooksLikeMarked(r)) {
+                _lastCaretRect = r;
+                _lastCaretClient = client;
+                return r;
+            }
+            // 有的 Chromium 客户端对多字符 markedRange 返回整行；改取预编辑首字符。
+            r = [client firstRectForCharacterRange:NSMakeRange(marked.location, 1) actualRange:NULL];
+            if (WubiCaretRectLooksLikeGlyph(r)) {
+                _lastCaretRect = r;
+                _lastCaretClient = client;
+                return r;
+            }
+        }
+
+        // 二、当前插入点：索引 0 是文档开头，长文档里常常在屏幕外，不能当作光标。
         NSRange sel = NSMakeRange(NSNotFound, 0);
         if ([client respondsToSelector:@selector(selectedRange)]) {
             sel = [client selectedRange];
         }
-        if (sel.location != NSNotFound) {
+        // 组合期间 selectedRange 应落在 markedRange 内；落到 0 说明客户端给了假值。
+        BOOL selTrusted = (sel.location != NSNotFound);
+        if (selTrusted && marked.location != NSNotFound && marked.length > 0) {
+            const NSUInteger end = marked.location + marked.length;
+            if (sel.location < marked.location || sel.location > end) selTrusted = NO;
+        }
+        if (selTrusted) {
             if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
                 NSRect lineRect = NSZeroRect;
                 [client attributesForCharacterIndex:(NSInteger)sel.location lineHeightRectangle:&lineRect];
-                if (WubiCaretRectUsable(lineRect)) {
+                if (WubiCaretRectLooksLikeInsertion(lineRect)) {
                     _lastCaretRect = lineRect;
                     _lastCaretClient = client;
                     return lineRect;
@@ -774,37 +897,33 @@ static NSRect WubiFrontWindowAnchorRect(void) {
             }
             if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
                 const NSRect r = [client firstRectForCharacterRange:NSMakeRange(sel.location, 0) actualRange:NULL];
-                if (WubiCaretRectUsable(r)) {
+                if (WubiCaretRectLooksLikeInsertion(r)) {
                     _lastCaretRect = r;
                     _lastCaretClient = client;
                     return r;
                 }
             }
         }
-        // 二、退一步：用正在标记的文本 range 取矩形
-        if ([client respondsToSelector:@selector(markedRange)] &&
-            [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
-            const NSRange probe = [client markedRange];
-            if (probe.location != NSNotFound && probe.length > 0) {
-                const NSRect r = [client firstRectForCharacterRange:probe actualRange:NULL];
-                if (WubiCaretRectUsable(r)) {
-                    _lastCaretRect = r;
-                    _lastCaretClient = client;
-                    return r;
-                }
-            }
+
+        // 三、辅助功能真实插入点（有权限时）
+        NSRect axCaret = WubiAccessibilityCaretRect();
+        if (WubiCaretRectLooksLikeInsertion(axCaret)) {
+            _lastCaretRect = axCaret;
+            _lastCaretClient = client;
+            return axCaret;
         }
-        // 三、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）
+
+        // 四、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）
         if (client == _lastCaretClient && WubiCaretRectUsable(_lastCaretRect)) {
             return _lastCaretRect;
         }
     }
-    // 四、辅助功能焦点元素 = 输入框；五、前台窗口左下角
+    // 五、辅助功能焦点元素 = 输入框；六、前台窗口左下角
     NSRect fb = WubiAccessibilityFocusRect();
     if (WubiCaretRectUsable(fb)) return fb;
     fb = WubiFrontWindowAnchorRect();
     if (WubiCaretRectUsable(fb)) return fb;
-    // 六、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
+    // 七、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
     NSScreen *s = [NSScreen mainScreen];
     const NSRect vf = s ? s.visibleFrame : NSMakeRect(0, 0, 1024, 768);
     return NSMakeRect(NSMinX(vf) + 20.0, NSMinY(vf) + 20.0, 1.0, 20.0);
