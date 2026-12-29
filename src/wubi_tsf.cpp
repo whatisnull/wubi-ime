@@ -295,6 +295,8 @@ STDMETHODIMP WubiTextService::Deactivate() {
     clearPendingEdits();
     candWnd_.destroy();
     releaseCompositionRefs();
+    caretValid_ = false;
+    caretCtx_.Release();
     compActive_ = false;
     threadMgr_ = nullptr;
     clientId_ = 0;
@@ -312,6 +314,9 @@ STDMETHODIMP WubiTextService::OnSetFocus(BOOL fg) {
     }
 
     // 光标离开：结束本次输入，未上屏的编码作废 —— 与微软五笔一致。
+    // 光标缓存一并清掉，下一次输入重新取光标，避免把旧窗口的位置带过去。
+    caretValid_ = false;
+    caretCtx_.Release();
     // 两件事都要做全，缺一个就会「状态没结束」：
     //   ① 让引擎清编码，并把它的新状态接回来（否则壳还记着 code=dd，
     //      之后按个退格，候选窗又会冒出来）；
@@ -360,16 +365,61 @@ void WubiTextService::requestKey(WPARAM vk, wubi_ipc::KeyPhase phase,
     if (!*ok) pipe_.disconnect();
 }
 
+// 光标矩形没拿到时的兜底：从系统焦点控件/前台窗口/屏幕工作区取参照，
+// 绝不使用鼠标坐标（鼠标停在屏幕另一角时候选窗不能跟着跑）。
+bool WubiTextService::focusedFallbackAnchor(int& x, int& top, int& bottom) {
+    HWND fg = GetForegroundWindow();
+    if (fg) {
+        GUITHREADINFO gti = {};
+        gti.cbSize = sizeof(gti);
+        const DWORD tid = GetWindowThreadProcessId(fg, nullptr);
+        HWND target = nullptr;
+        if (tid && GetGUIThreadInfo(tid, &gti)) {
+            if (gti.hwndCaret) {
+                RECT rc = gti.rcCaret;
+                POINT a = { rc.left, rc.top };
+                POINT b = { rc.right, rc.bottom };
+                if (ClientToScreen(gti.hwndCaret, &a) && ClientToScreen(gti.hwndCaret, &b) &&
+                    b.y > a.y && b.x >= a.x) {
+                    x = a.x;
+                    top = a.y;
+                    bottom = b.y;
+                    return true;
+                }
+            }
+            if (gti.hwndFocus) target = gti.hwndFocus;
+        }
+        if (!target) target = fg;
+        RECT wr = {};
+        if (GetWindowRect(target, &wr) && wr.right > wr.left && wr.bottom > wr.top) {
+            const int h = wr.bottom - wr.top;
+            const int lineH = h < 24 ? (h > 1 ? h : 20) : 24;
+            x = wr.left + 8;
+            bottom = wr.bottom - 4;
+            top = bottom - lineH;
+            if (top < wr.top) top = wr.top;
+            if (bottom > top) return true;
+        }
+    }
+    RECT wa = {};
+    if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0) &&
+        wa.right > wa.left && wa.bottom > wa.top) {
+        x = wa.left + 16;
+        bottom = wa.bottom - 16;
+        top = bottom > wa.top + 20 ? bottom - 20 : wa.top;
+        return true;
+    }
+    return false;
+}
+
 void WubiTextService::showCandidateWindow(const wubi_ipc::KeyReply& r) {
     if (r.candidates.empty()) { candWnd_.hide(); return; }
 
     int x, top, bottom;
     if (caretValid_) {
         x = caretX_; top = caretTop_; bottom = caretBottom_;
-    } else {
-        POINT p = { 0, 0 };
-        GetCursorPos(&p);
-        x = p.x; top = p.y; bottom = p.y + 20;
+    } else if (!focusedFallbackAnchor(x, top, bottom)) {
+        x = 16; top = 0; bottom = 20;
     }
 
     std::vector<Candidate> items;
@@ -410,6 +460,12 @@ void WubiTextService::applyReply(const wubi_ipc::KeyReply& r, ITfContext* pic) {
     else     ctx = focusContext();
     ITfContext* c = ctx.get();
 
+    // 换到另一个输入框/上下文：旧光标位置不能再用
+    if (caretValid_ && c && caretCtx_.get() != c) {
+        caretValid_ = false;
+        caretCtx_.Release();
+    }
+
     wubiTrace("REPLY commit=%u preedit=%u code=%u cancel=%d eat=%d cand=%d pg=%u",
               (unsigned)r.commit.size(), (unsigned)r.preedit.size(),
               (unsigned)r.code.size(), (int)r.cancelPreedit, (int)r.eaten,
@@ -425,14 +481,17 @@ void WubiTextService::applyReply(const wubi_ipc::KeyReply& r, ITfContext* pic) {
         // 没有焦点时不动组合引用：保留下来，下次 preedit 直接覆盖同一段。
         // 这里 release 会让组合变孤儿，TSF 回收时连编码文字一起抹掉。
         caretValid_ = false;
+        caretCtx_.Release();
     } else if (r.cancelPreedit) {
         // 同上：取消也由 doCancelPreedit 自己 SetText 空串 + EndComposition
         if (compActive_ && c) beginEdit(c, EditOp::CancelPreedit, L"");
+        caretValid_ = false;
+        caretCtx_.Release();
     } else if (!r.preedit.empty()) {
-        if (c) {
-            beginEdit(c, EditOp::UpdatePreedit, r.preedit);
-            caretValid_ = false;
-        }
+        if (c) beginEdit(c, EditOp::UpdatePreedit, r.preedit);
+        // 这里不能立刻把 caretValid_ 清掉：编辑会话在部分 Chromium/Electron
+        // 宿主中是异步执行的，候选窗马上要定位，应该先用同一输入框上次的
+        // 光标矩形，等 doUpdatePreedit 拿到新矩形后再 updateAnchor 校正。
     }
 
     // 2) 候选窗
@@ -586,7 +645,6 @@ bool WubiTextService::beginEdit(ITfContext* ctx, EditOp op, const std::wstring& 
                                 bool allowInject) {
     if (!ctx) ctx = focusContext();
     if (!ctx) return false;
-    caretValid_ = false;
 
     PendingEdit pe;
     pe.op = op;
@@ -757,18 +815,33 @@ void WubiTextService::setSelectionAtRangeEnd(TfEditCookie ec, ITfContext* ctx, I
     ctx->SetSelection(ec, 1, &ts);
 }
 
-void WubiTextService::captureCaretFromRange(TfEditCookie ec, ITfContext* ctx, ITfRange* range) {
-    if (!ctx || !range) return;
+bool WubiTextService::captureCaretFromRange(TfEditCookie ec, ITfContext* ctx,
+                                                ITfRange* range, bool endOfRange) {
+    if (!ctx || !range) return false;
     ComPtr<ITfContextView> view;
-    if (FAILED(ctx->GetActiveView(&view)) || !view) return;
+    if (FAILED(ctx->GetActiveView(&view)) || !view) return false;
     RECT rc = {};
     BOOL clipped = FALSE;
-    if (SUCCEEDED(view->GetTextExt(ec, range, &rc, &clipped))) {
-        caretValid_ = true;
-        caretX_ = rc.left;
-        caretTop_ = rc.top;
-        caretBottom_ = rc.bottom > rc.top ? rc.bottom : rc.top + 20;
-    }
+    if (FAILED(view->GetTextExt(ec, range, &rc, &clipped))) return false;
+    if (rc.bottom <= rc.top) return false;
+    const int x = endOfRange ? rc.right : rc.left;
+    const int cy = (rc.top + rc.bottom) / 2;
+    RECT vr = {
+        GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
+        GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN),
+        GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN)
+    };
+    POINT center = { x, cy };
+    if (!PtInRect(&vr, center)) return false;   // 忽略滚出屏幕/空矩形
+
+    caretValid_ = true;
+    caretCtx_ = ctx;
+    caretX_ = x;
+    caretTop_ = rc.top;
+    caretBottom_ = rc.bottom;
+    // 异步编辑会话里候选窗可能已先用窗口兜底显示过：拿到真实光标后立刻贴回去
+    candWnd_.updateAnchor(caretX_, caretTop_, caretBottom_);
+    return true;
 }
 
 void WubiTextService::captureCaretFromSelection(TfEditCookie ec, ITfContext* ctx) {
@@ -806,7 +879,10 @@ void WubiTextService::doUpdatePreedit(TfEditCookie ec, ITfContext* ctx, const st
             ts.range = endR.get();
             ts.style.ase = TF_AE_END;
             ctx->SetSelection(ec, 1, &ts);
-            captureCaretFromRange(ec, ctx, endR.get());   // 光标在预编辑文本末尾
+            // 优先取折叠到末尾的光标矩形；部分 Chromium/Electron 宿主对折叠
+            // range 返回 E_FAIL，退而取整段预编辑矩形并用右边界作为光标 x。
+            if (!captureCaretFromRange(ec, ctx, endR.get()))
+                captureCaretFromRange(ec, ctx, compRange_.get(), true);
         } else {
             captureCaretFromSelection(ec, ctx);
         }

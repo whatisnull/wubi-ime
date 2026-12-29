@@ -89,6 +89,7 @@ private:
 
     void ensureEditQueueHealthy();   // 异步编辑会话长期未执行时的兜底
     void showCandidateWindow(const wubi_ipc::KeyReply& r);
+    bool focusedFallbackAnchor(int& x, int& top, int& bottom);
     // 外观设置（字号/配色）热加载：settings.ini 一变，下一次按键就应用
     void refreshUiSettings();
 
@@ -105,7 +106,8 @@ private:
     void applyDisplayAttr(TfEditCookie ec, ITfContext* ctx, ITfRange* range);
     void clearDisplayAttr(TfEditCookie ec, ITfContext* ctx, ITfRange* range);
     void setSelectionAtRangeEnd(TfEditCookie ec, ITfContext* ctx, ITfRange* range);
-    void captureCaretFromRange(TfEditCookie ec, ITfContext* ctx, ITfRange* range);
+    bool captureCaretFromRange(TfEditCookie ec, ITfContext* ctx, ITfRange* range,
+                               bool endOfRange = false);
     void captureCaretFromSelection(TfEditCookie ec, ITfContext* ctx);
     ComPtr<ITfContext> focusContext();
 
@@ -135,6 +137,7 @@ private:
     uint64_t             asyncStarted_ = 0;
     bool                 caretValid_ = false;
     int                  caretX_ = 0, caretTop_ = 0, caretBottom_ = 0;
+    ComPtr<ITfContext>   caretCtx_;   // 上述光标所属的编辑上下文，换输入框即失效
 
     // 最近一次引擎裁决（供候选窗点击回填）
     wubi_ipc::KeyReply   lastReply_;

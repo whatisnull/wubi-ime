@@ -15,5 +15,7 @@
     NSUInteger _droppedStrikes; // 空闲时连续检测不到预编辑的次数（防抖，避免连打中误判）
     NSTimeInterval _lastKeyTime;// 最近一次按键时间戳
     NSTimer *_watchdog;         // 候选窗自愈校验（发现客户端已丢弃预编辑就收起）
+    NSRect _lastCaretRect;      // 最近一次可信的输入光标矩形（屏幕坐标）
+    __weak id _lastCaretClient; // 上述矩形所属的文本客户端
 }
 @end

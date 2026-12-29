@@ -644,7 +644,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
         self.prevArrowRect = CGRectMake(prevX, by, box, box);
     }
 
-    // ---- 屏幕定位：光标下方，放不下则翻到上方 ----
+    // ---- 屏幕定位：默认贴光标下方；同屏内依次尝试上方、右侧、左侧 ----
     NSScreen *screen = nil;
     const NSPoint caretPoint = NSMakePoint(NSMidX(self.anchorCaret), NSMidY(self.anchorCaret));
     for (NSScreen *s in [NSScreen screens]) {
@@ -654,28 +654,47 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     const NSRect visible = screen.visibleFrame;
 
     const CGFloat gap = R(4 * m.s);
-    CGFloat x, bottom;
+    const CGFloat minX = NSMinX(visible), maxX = NSMaxX(visible);
+    const CGFloat minY = NSMinY(visible), maxY = NSMaxY(visible);
+    CGFloat x = 0, bottom = 0;
 
     if (self.userMoved) {
         x = self.cardOriginScreen.x;
         bottom = self.cardOriginScreen.y;
-        if (x + self.cardW > NSMaxX(visible)) x = NSMaxX(visible) - self.cardW;
-        if (x < NSMinX(visible)) x = NSMinX(visible);
-        if (bottom + self.cardH > NSMaxY(visible)) bottom = NSMaxY(visible) - self.cardH;
-        if (bottom < NSMinY(visible)) bottom = NSMinY(visible);
     } else {
-        x = self.anchorCaret.origin.x;
-        // 卡片顶边 = 光标底边 - gap（左下原点下「往下」即 y 减小）
-        CGFloat top = self.anchorCaret.origin.y - gap;
-        bottom = top - self.cardH;
-        if (bottom < NSMinY(visible)) {
-            // 下方放不下：翻到光标上方
-            bottom = NSMaxY(self.anchorCaret) + gap;
+        const CGFloat caretLeft = NSMinX(self.anchorCaret);
+        const CGFloat caretRight = NSMaxX(self.anchorCaret);
+        const CGFloat caretBottom = NSMinY(self.anchorCaret);   // 左下原点：底边即 y
+        const CGFloat caretTop = NSMaxY(self.anchorCaret);
+        const BOOL fitsBelow = (caretBottom - gap - self.cardH >= minY);
+        const BOOL fitsAbove = (caretTop + gap + self.cardH <= maxY);
+
+        if (fitsBelow) {
+            x = caretLeft;
+            bottom = caretBottom - gap - self.cardH;
+        } else if (fitsAbove) {
+            x = caretLeft;
+            bottom = caretTop + gap;
+        } else {
+            // 上下都放不下：右侧优先，其次左侧，垂直方向对齐光标中线
+            bottom = NSMidY(self.anchorCaret) - self.cardH / 2.0;
+            if (bottom + self.cardH > maxY) bottom = maxY - self.cardH;
+            if (bottom < minY) bottom = minY;
+            if (caretRight + gap + self.cardW <= maxX) {
+                x = caretRight + gap;
+            } else if (caretLeft - gap - self.cardW >= minX) {
+                x = caretLeft - gap - self.cardW;
+            } else {
+                x = caretLeft;   // 四周都不够：贴光标左边界，后面统一裁剪
+            }
         }
-        if (bottom < NSMinY(visible)) bottom = NSMinY(visible);
-        if (x + self.cardW > NSMaxX(visible)) x = NSMaxX(visible) - self.cardW;
-        if (x < NSMinX(visible)) x = NSMinX(visible);
     }
+
+    // 最终限制在当前显示器工作区（排除菜单栏/Dock/任务栏），避免跨屏
+    if (x + self.cardW > maxX) x = maxX - self.cardW;
+    if (x < minX) x = minX;
+    if (bottom + self.cardH > maxY) bottom = maxY - self.cardH;
+    if (bottom < minY) bottom = minY;
     self.cardOriginScreen = NSMakePoint(x, bottom);
 }
 

@@ -63,6 +63,8 @@ public:
     // 返回 true 表示「同一编码的刷新」，调用方据此决定是否覆盖选中位置。
     bool show(int x, int caretTop, int caretBottom, const std::string& code,
               const std::vector<Candidate>& items);
+    // 光标矩形稍后才拿到（异步编辑会话）：更新锚点并在未手动拖动时重新贴光标定位
+    void updateAnchor(int x, int caretTop, int caretBottom);
 
     void hide();
     void refresh();                 // 设置/主题变化后重绘

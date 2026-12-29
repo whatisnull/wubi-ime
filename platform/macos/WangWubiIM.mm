@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 #include <Carbon/Carbon.h>
+#import <ApplicationServices/ApplicationServices.h>
 
 #pragma mark - 引擎单例
 
@@ -679,42 +680,134 @@ static BOOL WubiCaretRectUsable(NSRect r) {
     return NO;
 }
 
-// 光标矩形（屏幕坐标，左下原点）—— 候选窗据此贴到光标下方
+// 辅助功能 API 返回左上原点（主屏左上为 0,0），Cocoa 是左下原点，这里统一换算。
+static NSRect WubiCocoaRectFromCG(CGRect b) {
+    const CGRect primary = CGDisplayBounds(CGMainDisplayID());
+    return NSMakeRect(b.origin.x, primary.size.height - (b.origin.y + b.size.height),
+                      b.size.width, b.size.height);
+}
+
+// 兜底时拿到的是整个输入框/窗口矩形：收成靠左下角的“插入点锚点”，
+// 候选窗再按 this anchor 的下方/上方/右侧/左侧找空位。
+static NSRect WubiAnchorFromBox(NSRect box) {
+    if (box.size.width < 1.0 || box.size.height < 1.0) return NSZeroRect;
+    const CGFloat h = MIN((CGFloat)22.0, MAX((CGFloat)12.0, box.size.height));
+    return NSMakeRect(box.origin.x + 8.0, box.origin.y + 4.0, 1.0, h);
+}
+
+// 兜底 1：辅助功能焦点元素（真正的输入框/文本区）；没有辅助功能权限时直接跳过。
+static NSRect WubiAccessibilityFocusRect(void) {
+    if (!AXIsProcessTrusted()) return NSZeroRect;
+    AXUIElementRef sys = AXUIElementCreateSystemWide();
+    if (!sys) return NSZeroRect;
+    CFTypeRef foc = nullptr;
+    NSRect out = NSZeroRect;
+    if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess && foc) {
+        CFTypeRef posVal = nullptr, sizeVal = nullptr;
+        CGPoint p = CGPointZero;
+        CGSize s = CGSizeZero;
+        if (AXUIElementCopyAttributeValue((AXUIElementRef)foc, kAXPositionAttribute, &posVal) == kAXErrorSuccess && posVal &&
+            AXUIElementCopyAttributeValue((AXUIElementRef)foc, kAXSizeAttribute, &sizeVal) == kAXErrorSuccess && sizeVal &&
+            AXValueGetValue((AXValueRef)posVal, (AXValueType)kAXValueCGPointType, &p) &&
+            AXValueGetValue((AXValueRef)sizeVal, (AXValueType)kAXValueCGSizeType, &s) &&
+            s.width >= 1.0 && s.height >= 1.0) {
+            out = WubiAnchorFromBox(WubiCocoaRectFromCG(CGRectMake(p.x, p.y, s.width, s.height)));
+        }
+        if (posVal) CFRelease(posVal);
+        if (sizeVal) CFRelease(sizeVal);
+        CFRelease(foc);
+    }
+    CFRelease(sys);
+    return out;
+}
+
+// 兜底 2：当前前台应用的最大可见窗口（无辅助功能权限时至少别跟鼠标跑）。
+static NSRect WubiFrontWindowAnchorRect(void) {
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    if (!front) return NSZeroRect;
+    const pid_t pid = front.processIdentifier;
+    CFArrayRef arr = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly |
+                                                kCGWindowListExcludeDesktopElements,
+                                                kCGNullWindowID);
+    if (!arr) return NSZeroRect;
+    NSArray *wins = CFBridgingRelease(arr);
+    NSRect best = NSZeroRect;
+    CGFloat bestArea = 0;
+    for (NSDictionary *d in wins) {
+        if ([d[(id)kCGWindowLayer] intValue] != 0) continue;
+        if ([d[(id)kCGWindowOwnerPID] intValue] != pid) continue;
+        CGRect b = CGRectZero;
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)d[(id)kCGWindowBounds], &b)) continue;
+        if (b.size.width < 120.0 || b.size.height < 80.0) continue;
+        const CGFloat area = b.size.width * b.size.height;
+        if (area > bestArea) {
+            bestArea = area;
+            best = WubiCocoaRectFromCG(b);
+        }
+    }
+    if (bestArea <= 0) return NSZeroRect;
+    return WubiAnchorFromBox(best);
+}
+
+// 光标矩形（屏幕坐标，左下原点）—— 候选窗据此贴着输入光标定位。
+// 优先级：客户端实时插入点 → 预编辑 range → 同客户端上次可信光标
+//        → 辅助功能焦点输入框 → 前台窗口左下角 → 主屏工作区固定锚点。
+// 任何一步都不使用鼠标位置。
 - (NSRect)caretRectForClient:(id)client {
-    if (!client) {
-        const NSPoint m = [NSEvent mouseLocation];
-        return NSMakeRect(m.x, m.y - 20, 2, 20);
-    }
-    // 一、优先按「当前插入点」取，而不是文档第 0 个字符。
-    // 索引 0 是文档开头，长文档里它常常在屏幕外，取到的矩形会把候选窗
-    // 拉到别的显示器底部，这就是双屏下候选窗跑错屏的根因。
-    NSRange sel = NSMakeRange(NSNotFound, 0);
-    if ([client respondsToSelector:@selector(selectedRange)]) {
-        sel = [client selectedRange];
-    }
-    if (sel.location != NSNotFound) {
-        if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
-            NSRect lineRect = NSZeroRect;
-            [client attributesForCharacterIndex:(NSInteger)sel.location lineHeightRectangle:&lineRect];
-            if (WubiCaretRectUsable(lineRect)) return lineRect;
+    if (client) {
+        // 一、优先按「当前插入点」取，而不是文档第 0 个字符。
+        // 索引 0 是文档开头，长文档里它常常在屏幕外，取到的矩形会把候选窗
+        // 拉到别的显示器底部，这就是双屏下候选窗跑错屏的根因。
+        NSRange sel = NSMakeRange(NSNotFound, 0);
+        if ([client respondsToSelector:@selector(selectedRange)]) {
+            sel = [client selectedRange];
         }
-        if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
-            const NSRect r = [client firstRectForCharacterRange:NSMakeRange(sel.location, 0) actualRange:NULL];
-            if (WubiCaretRectUsable(r)) return r;
+        if (sel.location != NSNotFound) {
+            if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
+                NSRect lineRect = NSZeroRect;
+                [client attributesForCharacterIndex:(NSInteger)sel.location lineHeightRectangle:&lineRect];
+                if (WubiCaretRectUsable(lineRect)) {
+                    _lastCaretRect = lineRect;
+                    _lastCaretClient = client;
+                    return lineRect;
+                }
+            }
+            if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+                const NSRect r = [client firstRectForCharacterRange:NSMakeRange(sel.location, 0) actualRange:NULL];
+                if (WubiCaretRectUsable(r)) {
+                    _lastCaretRect = r;
+                    _lastCaretClient = client;
+                    return r;
+                }
+            }
+        }
+        // 二、退一步：用正在标记的文本 range 取矩形
+        if ([client respondsToSelector:@selector(markedRange)] &&
+            [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+            const NSRange probe = [client markedRange];
+            if (probe.location != NSNotFound && probe.length > 0) {
+                const NSRect r = [client firstRectForCharacterRange:probe actualRange:NULL];
+                if (WubiCaretRectUsable(r)) {
+                    _lastCaretRect = r;
+                    _lastCaretClient = client;
+                    return r;
+                }
+            }
+        }
+        // 三、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）
+        if (client == _lastCaretClient && WubiCaretRectUsable(_lastCaretRect)) {
+            return _lastCaretRect;
         }
     }
-    // 二、退一步：用正在标记的文本 range 取矩形
-    if ([client respondsToSelector:@selector(markedRange)] &&
-        [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
-        const NSRange probe = [client markedRange];
-        if (probe.location != NSNotFound && probe.length > 0) {
-            const NSRect r = [client firstRectForCharacterRange:probe actualRange:NULL];
-            if (WubiCaretRectUsable(r)) return r;
-        }
-    }
-    // 三、最后退回鼠标位置，保证候选窗至少可见
-    const NSPoint m = [NSEvent mouseLocation];
-    return NSMakeRect(m.x, m.y - 20, 2, 20);
+    // 四、辅助功能焦点元素 = 输入框；五、前台窗口左下角
+    NSRect fb = WubiAccessibilityFocusRect();
+    if (WubiCaretRectUsable(fb)) return fb;
+    fb = WubiFrontWindowAnchorRect();
+    if (WubiCaretRectUsable(fb)) return fb;
+    // 六、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
+    NSScreen *s = [NSScreen mainScreen];
+    const NSRect vf = s ? s.visibleFrame : NSMakeRect(0, 0, 1024, 768);
+    return NSMakeRect(NSMinX(vf) + 20.0, NSMinY(vf) + 20.0, 1.0, 20.0);
 }
 
 #pragma mark - 候选窗归属与自愈

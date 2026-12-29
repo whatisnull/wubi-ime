@@ -395,6 +395,14 @@ bool CandidateWindow::show(int x, int caretTop, int caretBottom,
     return sameCode;
 }
 
+void CandidateWindow::updateAnchor(int x, int caretTop, int caretBottom) {
+    if (anchorX_ == x && anchorTop_ == caretTop && anchorBottom_ == caretBottom) return;
+    anchorX_ = x;
+    anchorTop_ = caretTop;
+    anchorBottom_ = caretBottom;
+    if (visible_ && !userMoved_ && !dragging_) render();
+}
+
 void CandidateWindow::hide() {
     visible_ = false;
     tracking_ = false;
@@ -563,30 +571,48 @@ void CandidateWindow::computeLayout() {
     winW_ = cardW_ + margin_ * 2;
     winH_ = cardH_ + margin_ * 2;
 
-    // 屏幕工作区定位：光标下方，放不下则翻到上方
+    // 屏幕工作区定位：默认贴光标下方；同屏内依次尝试上方、右侧、左侧。
     RECT wa = { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) };
-    POINT pt = { anchorX_, anchorBottom_ };
+    POINT pt = { anchorX_, (anchorTop_ + anchorBottom_) / 2 };
     HMONITOR mon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
     MONITORINFO mi = { sizeof(mi) };
     if (mon && GetMonitorInfoW(mon, &mi)) wa = mi.rcWork;
 
-    int gap = R(4 * m.s);
+    const int gap = R(4 * m.s);
     int x = anchorX_;
     int y = anchorBottom_ + gap;
+
     if (userMoved_) {
         // 用户手动拖过：沿用拖后的位置，只做越界纠正
         x = cardX_;
         y = cardY_;
+    } else {
+        const bool fitsBelow = (anchorBottom_ + gap + cardH_ <= wa.bottom);
+        const bool fitsAbove = (anchorTop_ - gap - cardH_ >= wa.top);
+        if (fitsBelow) {
+            x = anchorX_;
+            y = anchorBottom_ + gap;
+        } else if (fitsAbove) {
+            x = anchorX_;
+            y = anchorTop_ - gap - cardH_;
+        } else {
+            // 上下都放不下：右侧优先，其次左侧；垂直方向对齐光标中线
+            y = anchorTop_ + (anchorBottom_ - anchorTop_ - cardH_) / 2;
+            if (anchorX_ + gap + cardW_ <= wa.right) {
+                x = anchorX_ + gap;
+            } else if (anchorX_ - gap - cardW_ >= wa.left) {
+                x = anchorX_ - gap - cardW_;
+            } else {
+                x = anchorX_;   // 四周都不够：贴光标左边界，后面统一裁剪
+            }
+        }
     }
+
+    // 最终限制在当前显示器工作区，保证不越界、不跨屏
     if (x + cardW_ > wa.right) x = wa.right - cardW_;
     if (x < wa.left) x = wa.left;
-    if (userMoved_) {
-        if (y + cardH_ > wa.bottom) y = wa.bottom - cardH_;
-        if (y < wa.top) y = wa.top;
-    } else {
-        if (y + cardH_ > wa.bottom) y = anchorTop_ - cardH_ - gap;
-        if (y < wa.top) y = wa.top;
-    }
+    if (y + cardH_ > wa.bottom) y = wa.bottom - cardH_;
+    if (y < wa.top) y = wa.top;
     cardX_ = x;
     cardY_ = y;
 
