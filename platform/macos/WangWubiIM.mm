@@ -197,7 +197,6 @@ static BOOL clientHasMarkedText(id client) {
 - (void)startWatchdog;
 - (void)stopWatchdog;
 - (void)validateComposition;
-- (BOOL)clientDroppedMarkedText;
 - (void)resetForDroppedComposition;
 - (void)handlePolledShift:(BOOL)pressed flags:(NSEventModifierFlags)flags;
 @end
@@ -310,19 +309,26 @@ static void startShiftMonitorIfNeeded(void) {
 
 - (void)activateServer:(id)sender {
     const BOOL wasActive = (gActiveController == self);
-    const BOOL sameClient = (sender == _currentClient);
+    const BOOL sameClient = (sender == nil) || (sender == _currentClient);
+    const BOOL composing = _hasMarked || _panel.isPanelVisible;
     _currentClient = sender ?: _currentClient;
 
-    // 新焦点（或换了客户端）一定从空组合开始：清掉共享引擎里上一个控制器
-    // 遗留的编码，并收起其它控制器可能还留在屏幕上的候选窗。
-    // 同一控制器、同一客户端重复激活时不动当前组合，避免误清正在输入的编码。
-    if (!wasActive || !sameClient) {
+    // 新焦点从空组合开始；但 Chromium/Electron 会在编码过程中重复发
+    // activateServer（有时 sender 还是新的代理对象）。组合尚未上屏时绝不能
+    // 因为一次重复激活就把共享引擎里的编码清掉，否则前几个字母会被吃掉，
+    // 出现「输入 tdut 却只剩 ut」这种候选与预编辑对不上的情况。
+    if (!wasActive || (!sameClient && !composing)) {
         [self hideOtherControllers];
         resetSharedEngineState();
         _hasMarked = NO;
         _clientSawMarked = NO;
+        _droppedStrikes = 0;
+        _lastKeyTime = 0;
         [self stopWatchdog];
         [_panel hidePanel];
+    } else if (!sameClient) {
+        [self hideOtherControllers];
+        NSLog(@"[WangWubi] activateServer 换了 sender 但仍在组合中，保留当前编码 (%p)", self);
     }
     gActiveController = self;
     [self refreshUiStyle];
@@ -387,15 +393,18 @@ static void startShiftMonitorIfNeeded(void) {
         NSLog(@"[WangWubi] 接管活动控制器 (%p)", self);
     }
 
-    // 客户端（典型如 Chromium/Electron 的输入框被页面重渲染或清空）可能已经
-    // 悄悄丢掉了预编辑却不再通知输入法；每个按键前核对一次，避免拿旧编码继续拼。
-    if ([self clientDroppedMarkedText]) {
-        [self resetForDroppedComposition];
-    }
+    // 连打期间不在这里核对 markedRange：Chromium/Electron 更新预编辑是异步的，
+    // 按键间隙里 markedRange 可能短暂返回空，按这个信号清引擎会直接吃掉前面的
+    // 编码（例如 tdut 变成 ut）。客户端真正丢预编辑的情况交给空闲后的 watchdog。
 
     // 外观设置热加载：Windows 版每次按键都检查 settings.ini 有没有变，改完下一次按键就生效；
     // macOS 版原来只在切换到本输入法时读一次，用户在设置里改了配色或字号看不到变化。
     [self refreshUiStyleIfChanged];
+
+    if (event.type == NSEventTypeKeyDown) {
+        _lastKeyTime = CFAbsoluteTimeGetCurrent();
+        _droppedStrikes = 0;
+    }
 
     switch (event.type) {
         case NSEventTypeFlagsChanged:
@@ -592,6 +601,7 @@ static void startShiftMonitorIfNeeded(void) {
         }
         _hasMarked = NO;
         _clientSawMarked = NO;
+        _droppedStrikes = 0;
         [self stopWatchdog];
     } else if (r.cancelPreedit) {
         if (_hasMarked && client) {
@@ -601,6 +611,7 @@ static void startShiftMonitorIfNeeded(void) {
         }
         _hasMarked = NO;
         _clientSawMarked = NO;
+        _droppedStrikes = 0;
         [self stopWatchdog];
     } else if (!r.preedit.empty()) {
         NSString *pre = W2NS(r.preedit);
@@ -615,7 +626,10 @@ static void startShiftMonitorIfNeeded(void) {
                    selectionRange:NSMakeRange(pre.length, 0)
                 replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
             _hasMarked = YES;
-            _clientSawMarked = clientHasMarkedText(client) ? YES : NO;
+            // 组合期间只要客户端报告过一次有预编辑，就保持为 YES，不能因为
+            // 快速连打时某次 markedRange 查询暂时为空而把它降回 NO。
+            if (clientHasMarkedText(client)) _clientSawMarked = YES;
+            _droppedStrikes = 0;
             [self startWatchdog];
         }
     }
@@ -758,26 +772,41 @@ static BOOL WubiCaretRectUsable(NSRect r) {
         id client = _currentClient;
         if (!_hasMarked || !client) return;
         if (![client respondsToSelector:@selector(markedRange)]) return;
+
+        // 只有停手一段时间（至少 0.9 秒没有按键）仍然连续查不到预编辑，
+        // 才认定客户端真的丢掉了预编辑；连打过程中的异步刷新一律不打断。
+        const NSTimeInterval now = CFAbsoluteTimeGetCurrent();
+        if (_lastKeyTime > 0 && now - _lastKeyTime < 0.9) {
+            _droppedStrikes = 0;
+            return;
+        }
         if (clientHasMarkedText(client)) {
             _clientSawMarked = YES;
+            _droppedStrikes = 0;
         } else if (_clientSawMarked) {
-            [self resetForDroppedComposition];
+            if (++_droppedStrikes >= 3) {
+                _droppedStrikes = 0;
+                [self resetForDroppedComposition];
+            }
         }
     }
 }
 
 // 客户端曾经报告过预编辑、现在却没有了 → 说明它没通知输入法就自己清掉了组合
-- (BOOL)clientDroppedMarkedText {
-    if (!_panel.isPanelVisible || !_hasMarked || !_clientSawMarked) return NO;
-    id client = _currentClient;
-    if (!client || ![client respondsToSelector:@selector(markedRange)]) return NO;
-    return !clientHasMarkedText(client);
-}
-
 - (void)resetForDroppedComposition {
+    id client = _currentClient;
+    if (_hasMarked && client) {
+        // 无论客户端是否还肯报告 markedRange，都先把可能残留的预编辑清掉，
+        // 避免引擎已清空但输入框里还留着旧字母。
+        [client setMarkedText:@""
+               selectionRange:NSMakeRange(0, 0)
+            replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
+    }
     resetSharedEngineState();
     _hasMarked = NO;
     _clientSawMarked = NO;
+    _droppedStrikes = 0;
+    _lastKeyTime = 0;
     [self stopWatchdog];
     [_panel hidePanel];
     NSLog(@"[WangWubi] 自愈：客户端已丢弃预编辑，取消残留编码并收起候选窗 (%p)", self);
