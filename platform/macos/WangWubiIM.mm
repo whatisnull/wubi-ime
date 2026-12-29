@@ -709,6 +709,16 @@ static BOOL WubiCaretRectLooksLikeGlyph(NSRect r) {
     return r.size.width <= h * 3.0;
 }
 
+// 客户端 attributesForCharacterIndex:lineHeightRectangle: 返回的“字符行高矩形”：
+// 宽度可能是预编辑文本或整行文字的宽度（不是 1pt 光标），但左上角就是
+// 当前预编辑字符所在位置；只排除整框/整窗级别的假矩形。
+static BOOL WubiCaretRectLooksLikeTextAnchor(NSRect r) {
+    if (!WubiCaretRectUsable(r)) return NO;
+    const CGFloat h = r.size.height;
+    if (h < 4.0 || h > 96.0) return NO;
+    return r.size.width <= 600.0;
+}
+
 // 辅助功能 API 返回左上原点（主屏左上为 0,0），Cocoa 是左下原点，这里统一换算。
 static NSRect WubiCocoaRectFromCG(CGRect b) {
     const CGRect primary = CGDisplayBounds(CGMainDisplayID());
@@ -854,31 +864,49 @@ static NSRect WubiFrontWindowAnchorRect(void) {
         if ([client respondsToSelector:@selector(markedRange)]) {
             marked = [client markedRange];
         }
-
-        // 一、优先用预编辑范围。微信/豆包的 selectedRange 可能返回 0 或整行，
-        // 但 markedRange 指向正在组合的编码，起点正好是候选条该贴的位置。
-        if (marked.location != NSNotFound && marked.length > 0 &&
-            [client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
-            NSRect r = [client firstRectForCharacterRange:marked actualRange:NULL];
-            if (WubiCaretRectLooksLikeMarked(r)) {
-                _lastCaretRect = r;
-                _lastCaretClient = client;
-                return r;
-            }
-            // 有的 Chromium 客户端对多字符 markedRange 返回整行；改取预编辑首字符。
-            r = [client firstRectForCharacterRange:NSMakeRange(marked.location, 1) actualRange:NULL];
-            if (WubiCaretRectLooksLikeGlyph(r)) {
-                _lastCaretRect = r;
-                _lastCaretClient = client;
-                return r;
-            }
-        }
-
-        // 二、当前插入点：索引 0 是文档开头，长文档里常常在屏幕外，不能当作光标。
         NSRange sel = NSMakeRange(NSNotFound, 0);
         if ([client respondsToSelector:@selector(selectedRange)]) {
             sel = [client selectedRange];
         }
+
+        // 一、优先用预编辑范围。微信/豆包的 selectedRange 可能返回 0 或整行，
+        // 但 markedRange 指向正在组合的编码，起点正好是候选条该贴的位置。
+        if (marked.location != NSNotFound && marked.length > 0) {
+            NSRect firstMarked = NSZeroRect;
+            NSRect firstChar = NSZeroRect;
+            NSRect attrMarked = NSZeroRect;
+            if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
+                firstMarked = [client firstRectForCharacterRange:marked actualRange:NULL];
+                // 有的 Chromium 客户端对多字符 markedRange 返回整行；改取预编辑首字符。
+                firstChar = [client firstRectForCharacterRange:NSMakeRange(marked.location, 1) actualRange:NULL];
+            }
+            if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
+                [client attributesForCharacterIndex:(NSInteger)marked.location lineHeightRectangle:&attrMarked];
+            }
+            NSLog(@"[WWrect] marked={%ld,%ld} sel={%ld,%ld} firstMarked=%@ firstChar=%@ attrMarked=%@",
+                  (long)marked.location, (long)marked.length, (long)sel.location, (long)sel.length,
+                  NSStringFromRect(firstMarked), NSStringFromRect(firstChar), NSStringFromRect(attrMarked));
+            if (WubiCaretRectLooksLikeMarked(firstMarked)) {
+                _lastCaretRect = firstMarked;
+                _lastCaretClient = client;
+                return firstMarked;
+            }
+            if (WubiCaretRectLooksLikeGlyph(firstChar)) {
+                _lastCaretRect = firstChar;
+                _lastCaretClient = client;
+                return firstChar;
+            }
+            // Electron/Chromium 客户端的 firstRect 常给整行/整框，
+            // 但 attributesForCharacterIndex 按 markedRange 起点能取到预编辑字符的矩形。
+            if (WubiCaretRectLooksLikeTextAnchor(attrMarked)) {
+                const NSRect anchor = NSMakeRect(NSMinX(attrMarked), NSMinY(attrMarked), 1.0, attrMarked.size.height);
+                _lastCaretRect = anchor;
+                _lastCaretClient = client;
+                return anchor;
+            }
+        }
+
+        // 二、当前插入点：索引 0 是文档开头，长文档里常常在屏幕外，不能当作光标。
         // 组合期间 selectedRange 应落在 markedRange 内；落到 0 说明客户端给了假值。
         BOOL selTrusted = (sel.location != NSNotFound);
         if (selTrusted && marked.location != NSNotFound && marked.length > 0) {
@@ -894,6 +922,7 @@ static NSRect WubiFrontWindowAnchorRect(void) {
                     _lastCaretClient = client;
                     return lineRect;
                 }
+                NSLog(@"[WWrect] sel=%ld lineRect=%@", (long)sel.location, NSStringFromRect(lineRect));
             }
             if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
                 const NSRect r = [client firstRectForCharacterRange:NSMakeRange(sel.location, 0) actualRange:NULL];
