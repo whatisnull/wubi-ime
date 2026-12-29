@@ -542,6 +542,56 @@ int main(int argc, char** argv) {
         }
     }
 
+    // ---- 用例 13：拼音/混输选词后，再次输入同码应前移 ----
+    std::printf("\n[用例13] 拼音/混输选词后学习排序\n");
+    for (int mode : {1, 2}) {
+        const char* label = mode == 1 ? "混合" : "纯拼音";
+        char tmpl[] = "/tmp/wubi_test_learn_XXXXXX";
+        char* home = mkdtemp(tmpl);
+        if (!home) { std::printf("  !! 无法创建临时 HOME\n"); return 1; }
+        setenv("WUBI_HOME", home, 1);
+        UiSettings us;
+        us.inputMode = mode;
+        saveUiSettings(userSettingsPath(), us);
+
+        InputCore pc;
+        if (!pc.init(dataDir, nullptr)) {
+            std::printf("  !! 用例13(%s) init 失败\n", label);
+            return 1;
+        }
+        auto typeAndFind = [&](const wchar_t* want) -> std::pair<int, size_t> {
+            wubi_ipc::KeyReply r;
+            for (uint32_t k : { 'S', 'Y', 'S' }) {
+                wubi_ipc::KeyReply t;
+                press(pc, k, t);
+                r = t;
+            }
+            int idx = -1;
+            for (size_t i = 0; i < r.candidates.size(); ++i) {
+                if (r.candidates[i] == want) { idx = (int)i; break; }
+            }
+            return { idx, r.candidates.size() };
+        };
+
+        auto [before, total] = typeAndFind(L"试一试");
+        std::printf("  [%s] 选择前 试一试 位置=%d/%zu (%s)\n", label, before + 1, total,
+                    before > 0 ? "OK" : "!! BAD");
+        int fail = 0;
+        if (before <= 0) fail++;
+        if (before >= 0) {
+            wubi_ipc::KeyReply picked;
+            pc.pick(before, picked);
+            const bool committed = (picked.commit == L"试一试");
+            auto [after, total2] = typeAndFind(L"试一试");
+            const bool movedTop = (after == 0);
+            std::printf("  [%s] 上屏=试一试:%d 再次输入位置=%d/%zu (%s)\n", label,
+                        committed ? 1 : 0, after + 1, total2,
+                        (committed && movedTop) ? "移到首位 OK" : "!! BAD");
+            if (!committed || !movedTop) fail++;
+        }
+        if (fail) { std::printf("  !! 用例13(%s) 失败 %d 项\n", label, fail); return 1; }
+    }
+
     std::printf("\n===== 冒烟测试结束 =====\n");
     return 0;
 }

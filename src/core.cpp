@@ -239,16 +239,23 @@ void InputCore::refreshPinyinCandidates() {
             }
         }
         if (pyLex_) {
+            if (!pyLearnerLoaded_) {
+                pyLearner_.load(pinyinUserDictPath());
+                pyLearnerLoaded_ = true;
+            }
             std::vector<PinyinLexicon::Match> matches;
             pyLex_->lookup(code_, 240, matches);
             for (auto& m : matches) {
                 Candidate c;
                 c.text = m.word;
-                c.weight = m.score;
+                // 拼音静态分是「字频*10 + 词频」的万级分值，Wubi Learner 的一次
+                // 选词加成只有约 10 分，直接相加几乎看不出变化；按同一量级放大后，
+                // 选过的词才会真正前移，选得越多越靠前。
+                c.weight = (double)m.score + pyLearner_.bonus(code_, m.word) * 10000.0;
                 c.custom = false;
                 pinyin.push_back(std::move(c));
             }
-            // 组内仍按拼音自身常用度排序；但不再让它越过完整五笔码。
+            // 组内仍按拼音自身常用度 + 用户选词学习排序；但不再让它越过完整五笔码。
             std::stable_sort(pinyin.begin(), pinyin.end(),
                              [](const Candidate& a, const Candidate& b) {
                                  return a.weight > b.weight;
