@@ -417,6 +417,102 @@ int main(int argc, char** argv) {
         if (!ok) return 1;
     }
 
+    // ---- 用例 12：Shift 按下放行，Ctrl+Shift 不被误吞 / 不误切中英 ----
+    // Windows 上 TSF 的 Ctrl+Shift 输入法切换依赖原生 Shift 按下事件；若输入法在
+    // OnTestKeyDown 吞掉 Shift，先按 Shift 再按 Ctrl 时系统就切不动输入法。
+    std::printf("\n[用例12] Shift 按下放行，Ctrl+Shift 任意顺序都不误切中英\n");
+    for (int mode = 0; mode <= 1; ++mode) {
+        UiSettings us;
+        us.inputMode = mode;   // 0 纯五笔，1 混合
+        saveUiSettings(userSettingsPath(), us);
+        InputCore pc;
+        if (!pc.init(dataDir, nullptr)) { std::printf("  !! mode=%d init 失败\n", mode); return 1; }
+        int fail = 0;
+        const char* label = mode == 0 ? "纯五笔" : "混合";
+
+        // 先 Shift 后 Ctrl：Shift TEST 必须放行；Ctrl 按下后 Shift 抬起不能切中英
+        {
+            wubi_ipc::KeyRequest s;
+            s.vk = VK_LSHIFT; s.mods = 0; s.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply st;
+            pc.handleKey(s, st);
+            if (st.eaten) {
+                std::printf("  [%s] Shift TEST eaten=1 (!! 应放行)\n", label);
+                fail++;
+            }
+            wubi_ipc::KeyRequest c;
+            c.vk = VK_CONTROL; c.mods = wubi_ipc::kModShift; c.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply ct;
+            pc.handleKey(c, ct);
+            s.phase = wubi_ipc::PHASE_UP;
+            s.mods = wubi_ipc::kModCtrl;
+            wubi_ipc::KeyReply su;
+            pc.handleKey(s, su);
+            if (su.setConversion != 0 || su.zhMode != 1) {
+                std::printf("  [%s] 先 Shift 后 Ctrl → setConversion=%u zhMode=%u (!! 误切)\n",
+                            label, su.setConversion, su.zhMode);
+                fail++;
+            }
+        }
+
+        // 先 Ctrl 后 Shift，且先松 Ctrl 再松 Shift：仍不能切中英
+        {
+            wubi_ipc::KeyRequest c;
+            c.vk = VK_CONTROL; c.mods = wubi_ipc::kModCtrl; c.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply ct;
+            pc.handleKey(c, ct);
+            wubi_ipc::KeyRequest s;
+            s.vk = VK_LSHIFT; s.mods = wubi_ipc::kModCtrl; s.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply st;
+            pc.handleKey(s, st);
+            if (st.eaten) {
+                std::printf("  [%s] Ctrl 已按下时 Shift TEST eaten=1 (!! 应放行)\n", label);
+                fail++;
+            }
+            s.phase = wubi_ipc::PHASE_UP; s.mods = 0;
+            wubi_ipc::KeyReply su;
+            pc.handleKey(s, su);
+            if (su.setConversion != 0 || su.zhMode != 1) {
+                std::printf("  [%s] 先 Ctrl 后 Shift → setConversion=%u zhMode=%u (!! 误切)\n",
+                            label, su.setConversion, su.zhMode);
+                fail++;
+            }
+        }
+
+        // 单独单击 Shift：按下放行，抬起仍应切到英文；再次单击切回中文
+        {
+            wubi_ipc::KeyRequest s;
+            s.vk = VK_LSHIFT; s.mods = 0; s.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply st;
+            pc.handleKey(s, st);
+            if (st.eaten) fail++;
+            s.phase = wubi_ipc::PHASE_UP;
+            wubi_ipc::KeyReply su;
+            pc.handleKey(s, su);
+            const bool toEn = (su.setConversion == 1 && su.zhMode == 0);
+            std::printf("  [%s] 单击 Shift → 放行=%d setConversion=%u zhMode=%u (%s)\n",
+                        label, st.eaten ? 1 : 0, su.setConversion, su.zhMode,
+                        toEn ? "OK" : "!! BAD");
+            if (!toEn) fail++;
+            s.phase = wubi_ipc::PHASE_TEST;
+            wubi_ipc::KeyReply st2;
+            pc.handleKey(s, st2);
+            if (st2.eaten) fail++;
+            s.phase = wubi_ipc::PHASE_UP;
+            wubi_ipc::KeyReply su2;
+            pc.handleKey(s, su2);
+            const bool backZh = (su2.setConversion == 1 && su2.zhMode == 1);
+            if (!backZh) fail++;
+            std::printf("  [%s] 再单击 Shift → zhMode=%u (%s)\n", label, su2.zhMode,
+                        backZh ? "切回中文 OK" : "!! BAD");
+        }
+
+        if (fail) {
+            std::printf("  !! 用例12(%s) 失败 %d 项\n", label, fail);
+            return 1;
+        }
+    }
+
     std::printf("\n===== 冒烟测试结束 =====\n");
     return 0;
 }

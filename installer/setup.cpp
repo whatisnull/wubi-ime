@@ -430,6 +430,52 @@ static void removeOldWubiUserEntries() {
     if (m) FreeLibrary(m);
 }
 
+// Windows 把用户选择的默认输入法记在 User Profile\InputMethodOverride（形如 0804:{CLSID}{Profile}）。
+// 旧版安装器换了 CLSID/Profile 却没维护这个值，升级后会一直指着一个已删除的旧版 GUID，
+// 默认输入法与 Ctrl+Shift 切换因此异常。安装时更新成当前版本，卸载时清掉自家条目。
+static const wchar_t* PROFILE_ROOT_KEY = L"Control Panel\\International\\User Profile";
+static bool isWubiClsidForOverride(const std::wstring& c) {
+    if (_wcsicmp(c.c_str(), CLSID_STR) == 0) return true;
+    if (isKnownHistoricalWubiClsid(c)) return true;
+    return clsidInprocIsWubi(c);
+}
+static void refreshWubiInputMethodOverride() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, PROFILE_ROOT_KEY, 0, KEY_READ | KEY_SET_VALUE, &k) != ERROR_SUCCESS)
+        return;
+    wchar_t buf[300] = {};
+    DWORD cb = sizeof(buf), typ = 0;
+    if (RegQueryValueExW(k, L"InputMethodOverride", nullptr, &typ, (LPBYTE)buf, &cb) == ERROR_SUCCESS &&
+        typ == REG_SZ) {
+        std::wstring ov(buf);
+        if (ov.size() >= 43 && ov.compare(0, 5, L"0804:") == 0) {
+            std::wstring c = ov.substr(5, 38);
+            if (isWubiClsidForOverride(c) && _wcsicmp(ov.c_str(), IME_PROFILE_ID) != 0) {
+                DWORD bytes = (DWORD)((wcslen(IME_PROFILE_ID) + 1) * sizeof(wchar_t));
+                RegSetValueExW(k, L"InputMethodOverride", 0, REG_SZ,
+                               (const BYTE*)IME_PROFILE_ID, bytes);
+            }
+        }
+    }
+    RegCloseKey(k);
+}
+static void removeWubiInputMethodOverride() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, PROFILE_ROOT_KEY, 0, KEY_READ | KEY_SET_VALUE, &k) != ERROR_SUCCESS)
+        return;
+    wchar_t buf[300] = {};
+    DWORD cb = sizeof(buf), typ = 0;
+    if (RegQueryValueExW(k, L"InputMethodOverride", nullptr, &typ, (LPBYTE)buf, &cb) == ERROR_SUCCESS &&
+        typ == REG_SZ) {
+        std::wstring ov(buf);
+        if (ov.size() >= 43 && ov.compare(0, 5, L"0804:") == 0 &&
+            isWubiClsidForOverride(ov.substr(5, 38))) {
+            RegDeleteValueW(k, L"InputMethodOverride");
+        }
+    }
+    RegCloseKey(k);
+}
+
 static bool inUserLanguageList() {
     return regValueExists(HKEY_CURRENT_USER, USER_PROFILE_KEY, IME_PROFILE_ID);
 }
@@ -514,6 +560,7 @@ static void removeFromUserLanguageList() {
     }
     // 换 GUID 升级后，旧 CLSID 的条目也一并从列表里摘掉
     removeOldWubiUserEntries();
+    removeWubiInputMethodOverride();
 }
 // 管理员辅助进程：写入系统级注册（HKLM）
 static bool doMachineRegister(const std::wstring& dir) {
@@ -899,6 +946,7 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
             err = L"未能把「王的五笔」加入系统输入法列表（安装后可在「王的五笔设置」点「添加到输入法列表」重试）";
             return false;
         }
+        refreshWubiInputMethodOverride();
         return true;
     }
     case 5: {

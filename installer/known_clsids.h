@@ -4,6 +4,7 @@
 // 首项为启用按版本生成 GUID 之前各版本共用的静态 CLSID。
 static const wchar_t* const kKnownWubiClsids[] = {
     L"{5BA8DF07-08DC-4C6B-B4C9-10F301590C57}", // 旧版静态 CLSID
+    L"{7A3D5E21-9B84-4C6F-A1D2-3E8F5B6C9A70}", // 早期测试版静态 CLSID（v1.5.x 之前）
     L"{06E59F25-A2D0-F7F6-46BA-B5970E8E7A64}", // v1.7.26
     L"{100E564B-AD35-FC48-61A9-7BC1E474BA0E}", // v1.7.27
     L"{E4A9A41A-3AB8-C385-C142-12AA54F164DA}", // v1.7.28
@@ -46,4 +47,5 @@ static const wchar_t* const kKnownWubiClsids[] = {
     L"{1CA677D4-578D-6F1F-2182-BB6523D334A6}", // v1.7.80
     L"{B31D0272-D127-9389-5C25-A62B2921AF5A}", // v1.7.81
     L"{096D8E71-ADC7-AE18-213E-9E9263A214F8}", // v1.7.82
+    L"{CE6ECCD8-9E4A-D661-33C7-4EF56707752E}", // v1.7.83
 };

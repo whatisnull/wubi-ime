@@ -398,9 +398,12 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
             out.showCand = 0;
         };
         if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+            if (!shiftDown_) shiftUsed_ = cmdMod;
             shiftDown_ = true;
-            shiftUsed_ = false;
-            replyTest(!cmdMod);
+            // Shift 按下必须放行：系统 Ctrl+Shift 切换输入法要靠原生 Shift 按下事件。
+            // 若这里吞掉，先按 Shift 再按 Ctrl 时系统就看不到完整的 Ctrl+Shift，
+            // 表现为要按好几次才切得动。单击 Shift 切中英仍由 OnTestKeyUp / OnKeyUp 接管抬起。
+            replyTest(false);
             return;
         }
         // 带 Shift 的普通按键一定是组合使用（Shift+字母/数字），必须记成「已用」，
@@ -449,9 +452,9 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
 
     // ---------------- 按下阶段 ----------------
     if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+        if (!shiftDown_) shiftUsed_ = cmdMod;
         shiftDown_ = true;
-        shiftUsed_ = false;
-        fillReply(out, !cmdMod);
+        fillReply(out, false);
         return;
     }
     if (shiftDown_ || shift) shiftUsed_ = true;
@@ -671,9 +674,12 @@ void InputCore::handlePinyinKey(const KeyRequest& req, KeyReply& out) {
     // ---------------- 测试阶段 ----------------
     if (req.phase == PHASE_TEST) {
         if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+            if (!shiftDown_) shiftUsed_ = cmdMod;
             shiftDown_ = true;
-            shiftUsed_ = false;
-            replyTest(!cmdMod);
+            // Shift 按下必须放行：系统 Ctrl+Shift 切换输入法要靠原生 Shift 按下事件。
+            // 若这里吞掉，先按 Shift 再按 Ctrl 时系统就看不到完整的 Ctrl+Shift，
+            // 表现为要按好几次才切得动。单击 Shift 切中英仍由 OnTestKeyUp / OnKeyUp 接管抬起。
+            replyTest(false);
             return;
         }
         if ((shiftDown_ || shift) && vk != VK_PROCESSKEY) shiftUsed_ = true;
@@ -717,9 +723,9 @@ void InputCore::handlePinyinKey(const KeyRequest& req, KeyReply& out) {
 
     // ---------------- 按下阶段 ----------------
     if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+        if (!shiftDown_) shiftUsed_ = cmdMod;
         shiftDown_ = true;
-        shiftUsed_ = false;
-        fillReply(out, !cmdMod);
+        fillReply(out, false);
         return;
     }
     if (shiftDown_ || shift) shiftUsed_ = true;
