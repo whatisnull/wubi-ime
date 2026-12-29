@@ -25,6 +25,7 @@
 #include <vector>
 #include <Carbon/Carbon.h>
 #import <ApplicationServices/ApplicationServices.h>
+#import <CoreText/CoreText.h>
 
 #pragma mark - 引擎单例
 
@@ -783,44 +784,195 @@ static NSRect WubiAXInsertionCaretRect(AXUIElementRef el) {
     return NSZeroRect;
 }
 
-// 辅助功能取真正插入点（需系统设置里给王的五笔开启辅助功能权限）。
-static NSRect WubiAccessibilityCaretRect(void) {
-    if (!AXIsProcessTrusted()) return NSZeroRect;
+// 一个进程只弹一次辅助功能授权提示（系统设置里打开后立即生效）。
+static void WubiPromptAccessibilityOnce(void) {
+    if (AXIsProcessTrusted()) return;
+    static BOOL prompted = NO;
+    if (prompted) return;
+    prompted = YES;
+    NSDictionary *opts = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @YES};
+    AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opts);
+}
+
+// 取当前聚焦的辅助功能元素：先系统级，再当前前台应用级。
+// Chromium/Electron 应用（豆包等）需要先打开 AXEnhancedUserInterface 才会建无障碍树。
+static AXUIElementRef WubiCopyFocusedAXElement(void) {
     AXUIElementRef sys = AXUIElementCreateSystemWide();
-    if (!sys) return NSZeroRect;
-    CFTypeRef foc = nullptr;
-    NSRect out = NSZeroRect;
-    if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess && foc) {
-        out = WubiAXInsertionCaretRect((AXUIElementRef)foc);
-        CFRelease(foc);
+    if (sys) {
+        CFTypeRef foc = nullptr;
+        if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
+            foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
+            CFRelease(sys);
+            return (AXUIElementRef)foc;
+        }
+        if (foc) CFRelease(foc);
+        CFRelease(sys);
     }
-    CFRelease(sys);
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    if (!front) return nullptr;
+    AXUIElementRef app = AXUIElementCreateApplication(front.processIdentifier);
+    if (!app) return nullptr;
+    AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+    AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+    CFTypeRef foc = nullptr;
+    if (AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
+        foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
+        CFRelease(app);
+        return (AXUIElementRef)foc;
+    }
+    if (foc) CFRelease(foc);
+    CFRelease(app);
+    return nullptr;
+}
+
+// 从输入框的辅助功能属性（文本、选中范围、字体、输入框位置）重算插入点/预编辑起点。
+// 豆包这类 Chromium 客户端的 AXBoundsForRange 只返回 0x0 或整行矩形，但 AXValue、
+// AXSelectedTextRange、AXFrame、AXAttributedStringForRange 都是准确的，用 CoreText
+// 按同一字体排版就能得到真实字符位置。
+static NSRect WubiAXTextLayoutCaretRect(AXUIElementRef el, NSUInteger preferredIndex) {
+    if (!el) return NSZeroRect;
+    CFTypeRef v = nullptr;
+    if (AXUIElementCopyAttributeValue(el, kAXPositionAttribute, &v) != kAXErrorSuccess || !v) {
+        return NSZeroRect;
+    }
+    CGPoint pos = CGPointZero;
+    const BOOL okPos = AXValueGetValue((AXValueRef)v, (AXValueType)kAXValueCGPointType, &pos);
+    CFRelease(v);
+    v = nullptr;
+    if (!okPos || AXUIElementCopyAttributeValue(el, kAXSizeAttribute, &v) != kAXErrorSuccess || !v) {
+        return NSZeroRect;
+    }
+    CGSize sz = CGSizeZero;
+    const BOOL okSz = AXValueGetValue((AXValueRef)v, (AXValueType)kAXValueCGSizeType, &sz);
+    CFRelease(v);
+    v = nullptr;
+    if (!okSz || sz.width < 8.0 || sz.height < 4.0) return NSZeroRect;
+
+    if (AXUIElementCopyAttributeValue(el, kAXValueAttribute, &v) != kAXErrorSuccess || !v) {
+        return NSZeroRect;
+    }
+    NSString *text = nil;
+    if (CFGetTypeID(v) == CFStringGetTypeID()) text = (__bridge_transfer NSString *)v;
+    else { CFRelease(v); return NSZeroRect; }
+    if (text.length == 0) return NSZeroRect;
+
+    NSUInteger idx = preferredIndex;
+    if (idx == NSNotFound || idx > text.length) {
+        CFRange sel = {0, 0};
+        CFTypeRef selVal = nullptr;
+        if (AXUIElementCopyAttributeValue(el, kAXSelectedTextRangeAttribute, &selVal) == kAXErrorSuccess && selVal) {
+            AXValueGetValue((AXValueRef)selVal, (AXValueType)kAXValueCFRangeType, &sel);
+            CFRelease(selVal);
+        }
+        idx = (sel.location >= 0) ? MIN((NSUInteger)sel.location, text.length) : text.length;
+    }
+
+    // 取光标附近的字体大小（Chromium 在 AXAttributedStringForRange 里给出 AXFontSize）。
+    CGFloat fontSize = 16.0;
+    NSUInteger rloc = (idx < text.length) ? idx : (text.length > 0 ? text.length - 1 : 0);
+    CFRange cr = CFRangeMake((CFIndex)rloc, 1);
+    AXValueRef rv = AXValueCreate((AXValueType)kAXValueCFRangeType, &cr);
+    if (rv) {
+        CFTypeRef abox = nullptr;
+        if (AXUIElementCopyParameterizedAttributeValue(el, CFSTR("AXAttributedStringForRange"), rv, &abox) == kAXErrorSuccess && abox) {
+            if (CFGetTypeID(abox) == CFAttributedStringGetTypeID()) {
+                NSAttributedString *as = (__bridge NSAttributedString *)abox;
+                if (as.length > 0) {
+                    NSDictionary *attrs = [as attributesAtIndex:0 effectiveRange:NULL];
+                    id f = attrs[@"AXFont"];
+                    if ([f isKindOfClass:[NSDictionary class]]) {
+                        NSNumber *n = ((NSDictionary *)f)[@"AXFontSize"];
+                        if ([n isKindOfClass:[NSNumber class]]) fontSize = n.doubleValue;
+                    }
+                }
+            }
+            CFRelease(abox);
+        }
+        CFRelease(rv);
+    }
+    if (fontSize < 6.0 || fontSize > 72.0) fontSize = 16.0;
+
+    NSFont *font = [NSFont systemFontOfSize:fontSize];
+    NSAttributedString *mas = [[NSAttributedString alloc] initWithString:text
+                                                              attributes:@{NSFontAttributeName: font}];
+    CTFramesetterRef fs = CTFramesetterCreateWithAttributedString((__bridge CFAttributedStringRef)mas);
+    if (!fs) return NSZeroRect;
+    CGSize fit = CTFramesetterSuggestFrameSizeWithConstraints(fs, CFRangeMake(0, 0), NULL,
+                                                              CGSizeMake(sz.width, CGFLOAT_MAX), NULL);
+    const CGFloat frameH = MAX(sz.height, ceil(fit.height) + 2.0);
+    const CGRect pathRect = CGRectMake(0, 0, sz.width, frameH);
+    CGPathRef path = CGPathCreateWithRect(pathRect, NULL);
+    CTFrameRef frame = CTFramesetterCreateFrame(fs, CFRangeMake(0, 0), path, NULL);
+    CGPathRelease(path);
+    CFRelease(fs);
+    if (!frame) return NSZeroRect;
+
+    CFArrayRef lines = CTFrameGetLines(frame);
+    const CFIndex nLines = lines ? CFArrayGetCount(lines) : 0;
+    if (nLines <= 0) { CFRelease(frame); return NSZeroRect; }
+    CGPoint *origins = (CGPoint *)calloc((size_t)nLines, sizeof(CGPoint));
+    if (!origins) { CFRelease(frame); return NSZeroRect; }
+    CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
+
+    // 找光标所在行；恰好在行尾时优先落到下一行行首。
+    CFIndex chosen = -1;
+    for (CFIndex i = 0; i < nLines; ++i) {
+        CTLineRef ln = (CTLineRef)CFArrayGetValueAtIndex(lines, i);
+        CFRange lr = CTLineGetStringRange(ln);
+        if ((CFIndex)idx >= lr.location && (CFIndex)idx < lr.location + lr.length) { chosen = i; break; }
+        if ((CFIndex)idx == lr.location + lr.length && i == nLines - 1) { chosen = i; break; }
+    }
+    if (chosen < 0) chosen = nLines - 1;
+    CTLineRef line = (CTLineRef)CFArrayGetValueAtIndex(lines, chosen);
+    CFRange lr = CTLineGetStringRange(line);
+    CFIndex lineIdx = (CFIndex)idx;
+    if (lineIdx < lr.location) lineIdx = lr.location;
+    if (lineIdx > lr.location + lr.length) lineIdx = lr.location + lr.length;
+
+    CGFloat ascent = 0, descent = 0, leading = 0;
+    CTLineGetTypographicBounds(line, &ascent, &descent, &leading);
+    const CGFloat offX = (CGFloat)CTLineGetOffsetForStringIndex(line, lineIdx, NULL);
+    const CGFloat fromTop = frameH - (origins[chosen].y + ascent);
+    const CGFloat lineH = MAX(12.0, ascent + descent + leading);
+    const NSRect cg = NSMakeRect(pos.x + origins[chosen].x + offX, pos.y + fromTop, 1.0, lineH);
+    free(origins);
+    CFRelease(frame);
+    return WubiCocoaRectFromCG(cg);
+}
+
+// 辅助功能取真正插入点（需系统设置里给王的五笔开启辅助功能权限）。
+// preferredIndex 为预编辑文本在输入框里的字符下标（NSNotFound 表示按当前选区取）。
+static NSRect WubiAccessibilityCaretRect(NSUInteger preferredIndex) {
+    if (!AXIsProcessTrusted()) return NSZeroRect;
+    AXUIElementRef el = WubiCopyFocusedAXElement();
+    if (!el) return NSZeroRect;
+    NSRect out = WubiAXInsertionCaretRect(el);
+    if (!WubiCaretRectLooksLikeInsertion(out)) {
+        out = WubiAXTextLayoutCaretRect(el, preferredIndex);
+    }
+    CFRelease(el);
     return out;
 }
 
 // 兜底 1：辅助功能焦点元素（真正的输入框/文本区）；没有辅助功能权限时直接跳过。
 static NSRect WubiAccessibilityFocusRect(void) {
     if (!AXIsProcessTrusted()) return NSZeroRect;
-    AXUIElementRef sys = AXUIElementCreateSystemWide();
-    if (!sys) return NSZeroRect;
-    CFTypeRef foc = nullptr;
+    AXUIElementRef foc = WubiCopyFocusedAXElement();
+    if (!foc) return NSZeroRect;
     NSRect out = NSZeroRect;
-    if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess && foc) {
-        CFTypeRef posVal = nullptr, sizeVal = nullptr;
-        CGPoint p = CGPointZero;
-        CGSize s = CGSizeZero;
-        if (AXUIElementCopyAttributeValue((AXUIElementRef)foc, kAXPositionAttribute, &posVal) == kAXErrorSuccess && posVal &&
-            AXUIElementCopyAttributeValue((AXUIElementRef)foc, kAXSizeAttribute, &sizeVal) == kAXErrorSuccess && sizeVal &&
-            AXValueGetValue((AXValueRef)posVal, (AXValueType)kAXValueCGPointType, &p) &&
-            AXValueGetValue((AXValueRef)sizeVal, (AXValueType)kAXValueCGSizeType, &s) &&
-            s.width >= 1.0 && s.height >= 1.0) {
-            out = WubiAnchorFromBox(WubiCocoaRectFromCG(CGRectMake(p.x, p.y, s.width, s.height)));
-        }
-        if (posVal) CFRelease(posVal);
-        if (sizeVal) CFRelease(sizeVal);
-        CFRelease(foc);
+    CFTypeRef posVal = nullptr, sizeVal = nullptr;
+    CGPoint p = CGPointZero;
+    CGSize s = CGSizeZero;
+    if (AXUIElementCopyAttributeValue(foc, kAXPositionAttribute, &posVal) == kAXErrorSuccess && posVal &&
+        AXUIElementCopyAttributeValue(foc, kAXSizeAttribute, &sizeVal) == kAXErrorSuccess && sizeVal &&
+        AXValueGetValue((AXValueRef)posVal, (AXValueType)kAXValueCGPointType, &p) &&
+        AXValueGetValue((AXValueRef)sizeVal, (AXValueType)kAXValueCGSizeType, &s) &&
+        s.width >= 1.0 && s.height >= 1.0) {
+        out = WubiAnchorFromBox(WubiCocoaRectFromCG(CGRectMake(p.x, p.y, s.width, s.height)));
     }
-    CFRelease(sys);
+    if (posVal) CFRelease(posVal);
+    if (sizeVal) CFRelease(sizeVal);
+    CFRelease(foc);
     return out;
 }
 
@@ -852,12 +1004,6 @@ static NSRect WubiFrontWindowAnchorRect(void) {
     return WubiAnchorFromBox(best);
 }
 
-// 光标矩形（屏幕坐标，左下原点）—— 候选窗据此贴着输入光标定位。
-// 优先级：预编辑 markedRange（与百度/苹果输入法一致，候选条跟组合文本走）
-//        → 客户端当前插入点（校验为窄光标，拒绝整行/整框假光标）
-//        → 辅助功能 AXBoundsForRange 真插入点 → 同客户端上次可信光标
-//        → 辅助功能焦点输入框 → 前台窗口左下角 → 主屏工作区固定锚点。
-// 任何一步都不使用鼠标位置。
 - (NSRect)caretRectForClient:(id)client {
     if (client) {
         NSRange marked = NSMakeRange(NSNotFound, 0);
@@ -867,6 +1013,24 @@ static NSRect WubiFrontWindowAnchorRect(void) {
         NSRange sel = NSMakeRange(NSNotFound, 0);
         if ([client respondsToSelector:@selector(selectedRange)]) {
             sel = [client selectedRange];
+        }
+
+        // 零、有辅助功能权限时优先走 AX：直接问系统输入框里的真实字符位置。
+        if (AXIsProcessTrusted()) {
+            const NSUInteger pref = (marked.location != NSNotFound && marked.length > 0)
+                                        ? marked.location : NSNotFound;
+            NSRect axCaret = WubiAccessibilityCaretRect(pref);
+            NSLog(@"[WWax] m=%ld,%ld s=%ld,%ld pref=%ld ax=%.1f,%.1f %.1fx%.1f",
+                  (long)marked.location, (long)marked.length, (long)sel.location, (long)sel.length,
+                  (long)pref, axCaret.origin.x, axCaret.origin.y, axCaret.size.width, axCaret.size.height);
+            if (WubiCaretRectLooksLikeInsertion(axCaret)) {
+                _lastCaretRect = axCaret;
+                _lastCaretClient = client;
+                return axCaret;
+            }
+        } else {
+            // 没权限时提示一次，用户到系统设置里打开后立即生效。
+            WubiPromptAccessibilityOnce();
         }
 
         // 一、优先用预编辑范围。微信/豆包的 selectedRange 可能返回 0 或整行，
@@ -883,9 +1047,11 @@ static NSRect WubiFrontWindowAnchorRect(void) {
             if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
                 [client attributesForCharacterIndex:(NSInteger)marked.location lineHeightRectangle:&attrMarked];
             }
-            NSLog(@"[WWrect] marked={%ld,%ld} sel={%ld,%ld} firstMarked=%@ firstChar=%@ attrMarked=%@",
+            NSLog(@"[WWrect] m=%ld,%ld s=%ld,%ld fm=%.1f,%.1f %.1fx%.1f fc=%.1f,%.1f %.1fx%.1f am=%.1f,%.1f %.1fx%.1f",
                   (long)marked.location, (long)marked.length, (long)sel.location, (long)sel.length,
-                  NSStringFromRect(firstMarked), NSStringFromRect(firstChar), NSStringFromRect(attrMarked));
+                  firstMarked.origin.x, firstMarked.origin.y, firstMarked.size.width, firstMarked.size.height,
+                  firstChar.origin.x, firstChar.origin.y, firstChar.size.width, firstChar.size.height,
+                  attrMarked.origin.x, attrMarked.origin.y, attrMarked.size.width, attrMarked.size.height);
             if (WubiCaretRectLooksLikeMarked(firstMarked)) {
                 _lastCaretRect = firstMarked;
                 _lastCaretClient = client;
@@ -922,7 +1088,6 @@ static NSRect WubiFrontWindowAnchorRect(void) {
                     _lastCaretClient = client;
                     return lineRect;
                 }
-                NSLog(@"[WWrect] sel=%ld lineRect=%@", (long)sel.location, NSStringFromRect(lineRect));
             }
             if ([client respondsToSelector:@selector(firstRectForCharacterRange:actualRange:)]) {
                 const NSRect r = [client firstRectForCharacterRange:NSMakeRange(sel.location, 0) actualRange:NULL];
@@ -934,25 +1099,17 @@ static NSRect WubiFrontWindowAnchorRect(void) {
             }
         }
 
-        // 三、辅助功能真实插入点（有权限时）
-        NSRect axCaret = WubiAccessibilityCaretRect();
-        if (WubiCaretRectLooksLikeInsertion(axCaret)) {
-            _lastCaretRect = axCaret;
-            _lastCaretClient = client;
-            return axCaret;
-        }
-
-        // 四、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）
+        // 三、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）
         if (client == _lastCaretClient && WubiCaretRectUsable(_lastCaretRect)) {
             return _lastCaretRect;
         }
     }
-    // 五、辅助功能焦点元素 = 输入框；六、前台窗口左下角
+    // 四、辅助功能焦点元素 = 输入框；五、前台窗口左下角
     NSRect fb = WubiAccessibilityFocusRect();
     if (WubiCaretRectUsable(fb)) return fb;
     fb = WubiFrontWindowAnchorRect();
     if (WubiCaretRectUsable(fb)) return fb;
-    // 七、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
+    // 六、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标
     NSScreen *s = [NSScreen mainScreen];
     const NSRect vf = s ? s.visibleFrame : NSMakeRect(0, 0, 1024, 768);
     return NSMakeRect(NSMinX(vf) + 20.0, NSMinY(vf) + 20.0, 1.0, 20.0);

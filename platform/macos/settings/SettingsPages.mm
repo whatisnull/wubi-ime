@@ -426,6 +426,12 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
 
 - (void)refresh { [self rebuild]; }
 
+- (void)openAccessibilitySettings:(id)sender {
+    (void)sender;
+    NSURL *u = [NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"];
+    if (u) [[NSWorkspace sharedWorkspace] openURL:u];
+}
+
 - (void)rebuild {
     [_outer reset];
     const CGFloat inner = _outer.frame.size.width;
@@ -518,6 +524,26 @@ static NSTextField *PathLabel(NSString *s, CGFloat width, CGFloat size) {
         bUn.target = self;
         bUn.action = @selector(uninstallIM:);
         [_outer addRow:@[bEnable, bSys, bRe, bData, bUn] gap:14 spacing:8];
+    }
+
+    // 辅助功能权限：用于在 Electron/Chromium 应用里读取输入框真实光标位置
+    {
+        SXStack *ca = [[SXStack alloc] initWithWidth:inner];
+        ca.pad = 16;
+        ca.soft = YES;
+        ca.card = YES;
+        [ca add:Label(@"辅助功能权限", 11.5, YES, [SXTheme text]) gap:0];
+        [ca add:WrapLabel(@"在豆包、微信等应用里，开启辅助功能权限后可直接读取输入框的真实光标位置，候选窗会更贴合光标。到 系统设置 → 隐私与安全性 → 辅助功能，打开「王的五笔」。",
+                          11, [SXTheme textMuted], cw) gap:5];
+        SXButton *bA11y = [[SXButton alloc] initWithFrame:NSMakeRect(0, 0, 140, 30)];
+        bA11y.compact = YES;
+        bA11y.primary = NO;
+        bA11y.title = @"打开辅助功能设置";
+        bA11y.target = self;
+        bA11y.action = @selector(openAccessibilitySettings:);
+        [ca addRow:@[bA11y] gap:10 spacing:0];
+        [ca finish];
+        [_outer add:ca gap:12];
     }
 
     // 二、三步开始使用（数字圆点，与 Windows 版同款）
