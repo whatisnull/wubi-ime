@@ -23,6 +23,7 @@
 #include <cwchar>
 #include <cwctype>
 #include "../src/settings.h"
+#include "known_clsids.h"
 #include "../src/brand.h"
 #include "../src/common.h"   // CLSID_WubiIME / GUID_WubiProfile —— GUID 的唯一权威来源
 
@@ -358,6 +359,13 @@ static void removeTipValueFromKey(HKEY hk, const wchar_t* key, const std::wstrin
     }
 }
 
+static bool isKnownHistoricalWubiClsid(const std::wstring& c) {
+    for (const wchar_t* k : kKnownWubiClsids) {
+        if (_wcsicmp(c.c_str(), k) == 0) return true;
+    }
+    return false;
+}
+
 // 从当前用户的输入法列表 / 排序项中移除所有非当前 CLSID 的自家旧条目
 static std::vector<std::wstring> g_oldWubiCls;
 static void removeOldWubiUserEntries() {
@@ -373,6 +381,7 @@ static void removeOldWubiUserEntries() {
     }
     auto isOld = [&](const std::wstring& c) -> bool {
         for (const auto& x : oldCls) if (_wcsicmp(x.c_str(), c.c_str()) == 0) return true;
+        if (isKnownHistoricalWubiClsid(c)) return true;
         return clsidInprocIsWubi(c);
     };
 
@@ -844,6 +853,10 @@ static bool runInstallStep(const std::wstring& dir, int step, std::wstring& err)
         // 重新加载新版 DLL，不需要重启程序或注销。
         g_oldWubiCls.clear();
         collectOtherWubiClsids(g_oldWubiCls);
+        // 必须在提权清理旧系统登记之前先清用户输入法列表：旧 CLSID 还在注册表里时
+        // 才能通过 InprocServer32 认出它们，否则删完系统登记后用户列表里就会留下
+        // 没有 CLSID/TIP 的死条目（Ctrl+Shift 要按多次才能跨过）。
+        removeOldWubiUserEntries();
         std::wstring dllPath = dir + L"\\WubiIME.dll";
         std::wstring dllX86 = dir + L"\\WubiIME_x86.dll";
         bool need64 = !machineRegisteredTo(dllPath);
