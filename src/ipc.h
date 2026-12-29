@@ -9,6 +9,9 @@
 namespace wubi_ipc {
 
 constexpr uint32_t kProtoVersion = 1;
+// HELLO 请求在 proto 之后可选附带的能力位：旧版壳只发 proto，
+// 引擎识别到没有能力位时按旧壳的 200 条候选上限回包。
+constexpr uint32_t kClientCapLargeReply = 1u << 0;
 constexpr wchar_t  kPipeName[]   = L"\\\\.\\pipe\\WubiEngine_v1";
 constexpr wchar_t  kEngineExe[]  = L"WubiEngine.exe";
 

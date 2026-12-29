@@ -147,6 +147,18 @@ static bool writeFrame(HANDLE h, uint32_t type, const std::string& payload) {
     return writeAll(h, f.data(), f.size());
 }
 
+// 旧版壳（v1.7.80 及更早）的 decodeKeyReply 把候选数 > 200 当解码失败，
+// 而混合输入 td 会有 281 条候选，导致壳误以为管道断开并重连，当前编码丢失。
+// 对面 HELLO 没带能力位时就是旧壳：回包时把候选截到 200 条，让它也能正常连打。
+static const size_t kLegacyMaxCandidates = 200;
+static bool writeKeyReply(HANDLE h, const KeyReply& rep, bool legacyCandLimit) {
+    if (!legacyCandLimit || rep.candidates.size() <= kLegacyMaxCandidates)
+        return writeFrame(h, MSG_ACK_KEY, encodeKeyReply(rep));
+    KeyReply trimmed = rep;
+    trimmed.candidates.resize(kLegacyMaxCandidates);
+    return writeFrame(h, MSG_ACK_KEY, encodeKeyReply(trimmed));
+}
+
 static void clientThread(HANDLE h, std::wstring dataDir) {
     // 等后台预热完成再建 Core：这条连接的用户按键会稍等一下（首次约 1~3 秒），
     // 但词库只解析这一次，后续所有宿主程序都是秒开。
@@ -156,6 +168,7 @@ static void clientThread(HANDLE h, std::wstring dataDir) {
     }
     InputCore core;
     core.init(dataDir, &g_warm);
+    bool legacyCandLimit = true;   // 没收到新版能力位之前按旧壳处理
 
     for (;;) {
         uint32_t type = 0;
@@ -164,6 +177,10 @@ static void clientThread(HANDLE h, std::wstring dataDir) {
 
         switch (type) {
         case MSG_HELLO: {
+            uint32_t proto = 0, caps = 0;
+            Reader hr(payload.data(), payload.size());
+            if (hr.u32(proto) && hr.u32(caps) && (caps & kClientCapLargeReply))
+                legacyCandLimit = false;
             core.ensureFresh();
             std::string rep;
             putU32(rep, kProtoVersion);
@@ -181,7 +198,7 @@ static void clientThread(HANDLE h, std::wstring dataDir) {
             req.phase = phase;
             KeyReply rep;
             core.handleKey(req, rep);
-            if (!writeFrame(h, MSG_ACK_KEY, encodeKeyReply(rep))) goto done;
+            if (!writeKeyReply(h, rep, legacyCandLimit)) goto done;
             break;
         }
         case MSG_FOCUS: {
@@ -195,7 +212,7 @@ static void clientThread(HANDLE h, std::wstring dataDir) {
                 // 于是出现「失焦后按退格，候选窗又冒出来」）。
                 core.onFocusLost(rep);
             }
-            if (!writeFrame(h, MSG_ACK_KEY, encodeKeyReply(rep))) goto done;
+            if (!writeKeyReply(h, rep, legacyCandLimit)) goto done;
             break;
         }
         case MSG_PICK: {
@@ -204,7 +221,7 @@ static void clientThread(HANDLE h, std::wstring dataDir) {
             if (!rd.u32(idx)) break;
             KeyReply rep;
             core.pick((int)idx, rep);
-            if (!writeFrame(h, MSG_ACK_KEY, encodeKeyReply(rep))) goto done;
+            if (!writeKeyReply(h, rep, legacyCandLimit)) goto done;
             break;
         }
         case MSG_PING: {

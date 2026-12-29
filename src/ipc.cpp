@@ -201,6 +201,7 @@ bool PipeClient::call(uint32_t type, const std::string& payload, uint32_t expect
 bool PipeClient::hello(uint32_t* dictEntries) {
     std::string payload;
     putU32(payload, kProtoVersion);
+    putU32(payload, kClientCapLargeReply);
     std::string rep;
     if (!call(MSG_HELLO, payload, MSG_ACK_HELLO, rep)) return false;
     Reader rd(rep.data(), rep.size());
