@@ -56,7 +56,10 @@ bool decodeKeyReply(const char* p, size_t n, KeyReply& r) {
         !rd.u32(r.zhMode) || !rd.wstr(r.commit) || !rd.wstr(r.preedit) ||
         !rd.wstr(r.code) || !rd.u32(cnt))
         return false;
-    if (cnt > 200) return false;
+    // 候选总数上限是 CAND_STORE_MAX=300；协议侧必须留足空间，
+    // 否则候选较多（如混合输入 td 有 281 条）时解码失败会被当成管道断开，
+    // 输入内核重连后丢掉当前编码。这里只做防御性上限，不再按 200 截断。
+    if (cnt > 1024) return false;
     r.candidates.clear();
     r.candidates.reserve(cnt);
     for (uint32_t i = 0; i < cnt; ++i) {
