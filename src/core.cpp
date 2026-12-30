@@ -218,8 +218,8 @@ void InputCore::refreshCandidates() {
     model_.reset(list, 0);
 }
 
-// 拼音/混输候选：混输严格按「五笔候选（完整码 + 2/3 码前缀）→ 拼音（全拼/简拼/全简混合/多段组合）」
-// 分段排序，不跨组混排；同词去重后保留先出现的组。纯拼音模式只走拼音。
+// 拼音/混输候选：完整五笔码排最前；2/3 码五笔前缀与拼音按各自组内名次融合排序，
+// 避免整组五笔压死拼音或整组拼音压死五笔；同词去重保留先出现的一方。纯拼音只走拼音。
 // 第 5 个字母起五笔侧自然退出，不会自动上屏或顶字。
 void InputCore::refreshPinyinCandidates() {
     std::vector<Candidate> list;
@@ -255,12 +255,32 @@ void InputCore::refreshPinyinCandidates() {
                 c.custom = false;
                 pinyin.push_back(std::move(c));
             }
-            // 组内仍按拼音自身常用度 + 用户选词学习排序；但不再让它越过完整五笔码。
             std::stable_sort(pinyin.begin(), pinyin.end(),
                              [](const Candidate& a, const Candidate& b) {
                                  return a.weight > b.weight;
                              });
         }
+
+        // 名次融合：两组分数量纲不同（五笔词库只有 4~30 的粗权重，拼音是万级常用度分），
+        // 直接比原始分不可比。改为按组内名次打分：五笔前缀 1.25/(6+名次)，拼音 1/(6+名次)，
+        // 五笔仍占优，但常用拼音词能自然混入前几位，不会被整组压到后面。
+        constexpr double kRankOffset = 6.0;
+        constexpr double kWubiPrefixBias = 1.25;
+        for (size_t i = 0; i < wubiPrefix.size(); ++i) {
+            wubiPrefix[i].weight = kWubiPrefixBias / (kRankOffset + (double)i);
+        }
+        for (size_t i = 0; i < pinyin.size(); ++i) {
+            pinyin[i].weight = 1.0 / (kRankOffset + (double)i);
+        }
+        std::vector<Candidate> merged;
+        merged.reserve(wubiPrefix.size() + pinyin.size());
+        for (auto& c : wubiPrefix) merged.push_back(std::move(c));
+        for (auto& c : pinyin)      merged.push_back(std::move(c));
+        std::stable_sort(merged.begin(), merged.end(),
+                         [](const Candidate& a, const Candidate& b) {
+                             return a.weight > b.weight;
+                         });
+
         auto appendGroup = [&](std::vector<Candidate>& group) {
             for (auto& c : group) {
                 if (list.size() >= (size_t)CAND_STORE_MAX) break;
@@ -269,8 +289,7 @@ void InputCore::refreshPinyinCandidates() {
             }
         };
         appendGroup(wubiExact);
-        appendGroup(wubiPrefix);
-        appendGroup(pinyin);
+        appendGroup(merged);
     }
     model_.reset(list, 0);
 }
