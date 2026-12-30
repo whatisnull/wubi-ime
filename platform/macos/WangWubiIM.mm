@@ -794,41 +794,70 @@ static void WubiPromptAccessibilityOnce(void) {
     AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opts);
 }
 
-// 取当前聚焦的辅助功能元素：先系统级，再当前前台应用级。
-// Chromium/Electron 应用（豆包等）需要先打开 AXEnhancedUserInterface 才会建无障碍树。
+// 校验 AX 聚焦元素确实是文本输入框。Chromium（豆包等）在没有打开
+// AXEnhancedUserInterface 时会返回 AXWebArea 整页节点，拿它算光标只会得到 0。
+static BOOL WubiAXElementLooksLikeTextInput(AXUIElementRef el) {
+    if (!el) return NO;
+    CFTypeRef roleVal = nullptr;
+    const AXError err = AXUIElementCopyAttributeValue(el, kAXRoleAttribute, &roleVal);
+    BOOL ok = NO;
+    if (err == kAXErrorSuccess && roleVal && CFGetTypeID(roleVal) == CFStringGetTypeID()) {
+        NSString *role = (__bridge NSString *)roleVal;
+        ok = [role isEqualToString:@"AXTextArea"] ||
+             [role isEqualToString:@"AXTextField"] ||
+             [role isEqualToString:@"AXComboBox"];
+    }
+    if (roleVal) CFRelease(roleVal);
+    return ok;
+}
+
+// 取当前聚焦的辅助功能元素：先给前台应用打开无障碍树，再查系统级/应用级聚焦元素。
+// Chromium/Electron 应用（豆包等）必须先设置 AXEnhancedUserInterface 才会建文本输入框节点。
 static AXUIElementRef WubiCopyFocusedAXElement(void) {
     // AX 调用默认超时约 6 秒：微信等不响应辅助功能的应用会把输入法主线程
     // 卡住，表现为整台电脑输入卡死。所有查询先压到极短超时，拿不到就立刻退回。
     const float axTimeout = 0.15f;
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    AXUIElementRef app = nullptr;
+    if (front) {
+        app = AXUIElementCreateApplication(front.processIdentifier);
+        if (app) {
+            AXUIElementSetMessagingTimeout(app, axTimeout);
+            AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+            AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+        }
+    }
+
     AXUIElementRef sys = AXUIElementCreateSystemWide();
     if (sys) {
         AXUIElementSetMessagingTimeout(sys, axTimeout);
         CFTypeRef foc = nullptr;
         if (AXUIElementCopyAttributeValue(sys, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
             foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
-            CFRelease(sys);
             AXUIElementSetMessagingTimeout((AXUIElementRef)foc, axTimeout);
-            return (AXUIElementRef)foc;
+            if (WubiAXElementLooksLikeTextInput((AXUIElementRef)foc)) {
+                if (app) CFRelease(app);
+                CFRelease(sys);
+                return (AXUIElementRef)foc;
+            }
         }
         if (foc) CFRelease(foc);
         CFRelease(sys);
     }
-    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
-    if (!front) return nullptr;
-    AXUIElementRef app = AXUIElementCreateApplication(front.processIdentifier);
-    if (!app) return nullptr;
-    AXUIElementSetMessagingTimeout(app, axTimeout);
-    AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
-    AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
-    CFTypeRef foc = nullptr;
-    if (AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
-        foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
+
+    if (app) {
+        CFTypeRef foc = nullptr;
+        if (AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute, &foc) == kAXErrorSuccess &&
+            foc && CFGetTypeID(foc) == AXUIElementGetTypeID()) {
+            AXUIElementSetMessagingTimeout((AXUIElementRef)foc, axTimeout);
+            if (WubiAXElementLooksLikeTextInput((AXUIElementRef)foc)) {
+                CFRelease(app);
+                return (AXUIElementRef)foc;
+            }
+        }
+        if (foc) CFRelease(foc);
         CFRelease(app);
-        AXUIElementSetMessagingTimeout((AXUIElementRef)foc, axTimeout);
-        return (AXUIElementRef)foc;
     }
-    if (foc) CFRelease(foc);
-    CFRelease(app);
     return nullptr;
 }
 
