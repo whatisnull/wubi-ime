@@ -306,7 +306,6 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
 @property (nonatomic) NSInteger sel;
 @property (nonatomic) NSInteger page;
 @property (nonatomic) BOOL expanded;
-@property (nonatomic) BOOL compact;   // 贴近屏幕底部时的单行紧凑条（5 个候选、无头部）
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *pageStarts;
 @property (nonatomic) NSInteger shownCount;
 
@@ -403,7 +402,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
 }
 
 // ---------------- 分页/选择 ----------------
-- (NSInteger)rows { return self.compact ? 1 : (self.expanded ? kRowsExpanded : kRowsCollapsed); }
+- (NSInteger)rows { return self.expanded ? kRowsExpanded : kRowsCollapsed; }
 - (NSInteger)pageSize { return kCols * self.rows; }
 - (NSInteger)itemCount { return (NSInteger)self.items.count; }
 - (NSInteger)pageCount {
@@ -461,7 +460,6 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
 }
 
 - (BOOL)toggleExpand {
-    if (self.compact) return NO;
     if ((NSInteger)self.items.count <= kCollapsedMax) return NO;
     self.expanded = !self.expanded;
     [self rebuildPageStarts];
@@ -608,34 +606,6 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     [self clamp];
 }
 
-- (NSScreen *)screenForCaretRect:(NSRect)caretRect {
-    const NSPoint caretPoint = NSMakePoint(NSMidX(caretRect), NSMidY(caretRect));
-    for (NSScreen *s in [NSScreen screens]) {
-        if (NSPointInRect(caretPoint, s.frame)) return s;
-    }
-    return [NSScreen mainScreen];
-}
-
-// 光标在屏幕底部、两行候选窗放不下但单行紧凑条放得下时，切到单行并留在下方，
-// 不把整块候选窗翻到输入框上方盖住聊天内容。
-- (void)updateCompactForCaret:(NSRect)caretRect {
-    BOOL want = NO;
-    if (!self.expanded) {
-        NSScreen *screen = [self screenForCaretRect:caretRect];
-        const NSRect vf = screen ? screen.visibleFrame : NSMakeRect(0, 0, 1024, 768);
-        const WubiMetrics m = [self metrics];
-        const CGFloat gap = R(4 * m.s);
-        const CGFloat fullH = m.headerH + kRowsCollapsed * m.itemH + m.padB;
-        const CGFloat compactH = m.itemH + m.padB;
-        const CGFloat below = NSMinY(caretRect) - gap - NSMinY(vf);
-        if (below < fullH && below >= compactH) want = YES;
-    }
-    if (want != self.compact) {
-        self.compact = want;
-        [self rebuildPageStarts];
-    }
-}
-
 - (void)computeLayout {
     const WubiMetrics m = [self metrics];
     self.margin = m.margin;
@@ -650,9 +620,8 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
         realRows = self.cellRow.lastObject.integerValue + 1;
     if (realRows > [self rows]) realRows = [self rows];
 
-    const CGFloat headerH = self.compact ? 0.0 : m.headerH;
     self.cardW = m.padX * 2 + kCols * m.colW;
-    self.cardH = headerH + realRows * m.itemH + m.padB;
+    self.cardH = m.headerH + realRows * m.itemH + m.padB;
     self.winW = self.cardW + self.margin * 2;
     self.winH = self.cardH + self.margin * 2;
     self.cardRect = CGRectMake(0, 0, self.cardW, self.cardH);
@@ -660,9 +629,9 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     // 页码导航（靠最右）
     self.prevArrowRect = CGRectZero;
     self.nextArrowRect = CGRectZero;
-    if (!self.compact && [self pageCount] > 1) {
+    if ([self pageCount] > 1) {
         const CGFloat box = m.navBox;
-        const CGFloat by = (headerH - box) / 2.0;
+        const CGFloat by = (m.headerH - box) / 2.0;
         const CGFloat nextX = self.cardW - m.padX - box;
         self.nextArrowRect = CGRectMake(nextX, by, box, box);
         // 页码文字宽度按实际位数算：固定宽度会裁掉「4 / 14」的末位
@@ -676,7 +645,11 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     }
 
     // ---- 屏幕定位：默认贴光标下方；同屏内依次尝试上方、右侧、左侧 ----
-    NSScreen *screen = [self screenForCaretRect:self.anchorCaret];
+    NSScreen *screen = nil;
+    const NSPoint caretPoint = NSMakePoint(NSMidX(self.anchorCaret), NSMidY(self.anchorCaret));
+    for (NSScreen *s in [NSScreen screens]) {
+        if (NSPointInRect(caretPoint, s.frame)) { screen = s; break; }
+    }
     if (!screen) screen = [NSScreen mainScreen];
     const NSRect visible = screen.visibleFrame;
 
@@ -744,7 +717,6 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
                           self.items.count > 0;
     self.code = code ?: @"";
     self.anchorCaret = caretRect;
-    [self updateCompactForCaret:caretRect];
 
     NSMutableArray<NSString *> *list = [candidates mutableCopy];
     if ((NSInteger)list.count > kStoreMax) {
@@ -782,7 +754,6 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
 - (void)updateCaretAnchor:(NSRect)caretRect {
     if (!self.isVisible || self.userMoved) return;
     self.anchorCaret = caretRect;
-    [self updateCompactForCaret:caretRect];
     [self computeLayout];
     [self applyFrameAndRedraw];
 }
@@ -809,7 +780,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     }
 
     const CGFloat relX = p.x - m.padX;
-    const CGFloat relY = p.y - (self.compact ? 0.0 : m.headerH);
+    const CGFloat relY = p.y - m.headerH;
     if (relX < 0 || relY < 0) return 0;
 
     for (NSInteger k = 0; k < self.shownCount; ++k) {
@@ -851,7 +822,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     const WubiMetrics m = [self metrics];
     const NSPoint p = NSMakePoint(viewPoint.x - self.margin,
                                   self.winH - viewPoint.y - self.margin);
-    if (p.x >= 0 && p.x < self.cardW && p.y >= 0 && p.y < (self.compact ? 0.0 : m.headerH)) {
+    if (p.x >= 0 && p.x < self.cardW && p.y >= 0 && p.y < m.headerH) {
         self.dragging = YES;
         NSPoint mouseScreen = [NSEvent mouseLocation];
         self.dragOffset = NSMakePoint(mouseScreen.x - self.cardOriginScreen.x,
@@ -911,15 +882,15 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     strokeRoundRect(cg, CGRectMake(0.5, 0.5, self.cardW - 1, self.cardH - 1),
                     m.radius, pal.border, 1.0);
 
-    // ---- 顶栏：只有编码（品牌徽标已按用户要求去掉；紧凑单行条省略顶栏） ----
-    if (!self.compact && self.code.length > 0) {
+    // ---- 顶栏：只有编码（品牌徽标已按用户要求去掉） ----
+    if (self.code.length > 0) {
         drawTextInRect(cg, self.code, m.codePx, YES, pal.code,
                        CGRectMake(m.padX, -1.0 * s, 160.0 * s, m.headerH),
                        NSTextAlignmentLeft);
     }
 
     // ---- 页码导航 ----
-    if (!self.compact && [self pageCount] > 1) {
+    if ([self pageCount] > 1) {
         if (self.hoverKind == 2 && self.page > 0) {
             fillRoundRect(cg, self.prevArrowRect, m.navBox * 0.5, pal.arrowHoverBg);
         }
@@ -942,7 +913,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     }
 
     // 顶栏分隔线：编码行与候选区之间一道极淡的分隔线
-    if (!self.compact && [self visibleCount] > 0) {
+    if ([self visibleCount] > 0) {
         CGContextSetFillColorWithColor(cg, pal.border.CGColor);
         CGContextFillRect(cg, CGRectMake(m.padX, m.headerH - 1,
                                          self.cardW - m.padX * 2, 1.0));
@@ -963,8 +934,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
 
         const CGFloat cellX = m.padX + self.cellX[(NSUInteger)i].doubleValue;
         const CGFloat cellW = self.cellW[(NSUInteger)i].doubleValue;
-        const CGFloat cellY = (self.compact ? 0.0 : m.headerH) +
-                              self.cellRow[(NSUInteger)i].doubleValue * m.itemH;
+        const CGFloat cellY = m.headerH + self.cellRow[(NSUInteger)i].doubleValue * m.itemH;
 
         const BOOL selected = (gi == self.sel);
         const BOOL hovered = (self.hoverKind == 4 && self.hoverIdx == gi);
