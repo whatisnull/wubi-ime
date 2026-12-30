@@ -651,8 +651,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     if (realRows > [self rows]) realRows = [self rows];
 
     const CGFloat headerH = self.compact ? 0.0 : m.headerH;
-    const CGFloat compactNavW = (self.compact && [self pageCount] > 1) ? R(104 * m.s) : 0.0;
-    self.cardW = m.padX * 2 + kCols * m.colW + compactNavW;
+    self.cardW = m.padX * 2 + kCols * m.colW;
     self.cardH = headerH + realRows * m.itemH + m.padB;
     self.winW = self.cardW + self.margin * 2;
     self.winH = self.cardH + self.margin * 2;
@@ -661,10 +660,9 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     // 页码导航（靠最右）
     self.prevArrowRect = CGRectZero;
     self.nextArrowRect = CGRectZero;
-    if ([self pageCount] > 1) {
+    if (!self.compact && [self pageCount] > 1) {
         const CGFloat box = m.navBox;
-        const CGFloat navH = self.compact ? self.cardH : headerH;
-        const CGFloat by = (navH - box) / 2.0;
+        const CGFloat by = (headerH - box) / 2.0;
         const CGFloat nextX = self.cardW - m.padX - box;
         self.nextArrowRect = CGRectMake(nextX, by, box, box);
         // 页码文字宽度按实际位数算：固定宽度会裁掉「4 / 14」的末位
@@ -921,7 +919,7 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     }
 
     // ---- 页码导航 ----
-    if ([self pageCount] > 1) {
+    if (!self.compact && [self pageCount] > 1) {
         if (self.hoverKind == 2 && self.page > 0) {
             fillRoundRect(cg, self.prevArrowRect, m.navBox * 0.5, pal.arrowHoverBg);
         }
