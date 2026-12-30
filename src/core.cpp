@@ -218,8 +218,8 @@ void InputCore::refreshCandidates() {
     model_.reset(list, 0);
 }
 
-// 拼音/混输候选：混输严格按「完整五笔码 → 拼音（全拼/简拼/全简混合/多段组合）→ 五笔前缀」
-// 三组分段排序，不跨组混排；同词去重后保留先出现的组。纯拼音模式只走拼音。
+// 拼音/混输候选：混输严格按「五笔候选（完整码 + 2/3 码前缀）→ 拼音（全拼/简拼/全简混合/多段组合）」
+// 分段排序，不跨组混排；同词去重后保留先出现的组。纯拼音模式只走拼音。
 // 第 5 个字母起五笔侧自然退出，不会自动上屏或顶字。
 void InputCore::refreshPinyinCandidates() {
     std::vector<Candidate> list;
@@ -269,8 +269,8 @@ void InputCore::refreshPinyinCandidates() {
             }
         };
         appendGroup(wubiExact);
-        appendGroup(pinyin);
         appendGroup(wubiPrefix);
+        appendGroup(pinyin);
     }
     model_.reset(list, 0);
 }
