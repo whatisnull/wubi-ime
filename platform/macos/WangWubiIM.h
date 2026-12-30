@@ -17,5 +17,9 @@
     NSTimer *_watchdog;         // 候选窗自愈校验（发现客户端已丢弃预编辑就收起）
     NSRect _lastCaretRect;      // 最近一次可信的输入光标矩形（屏幕坐标）
     __weak id _lastCaretClient; // 上述矩形所属的文本客户端
+    BOOL _needAsyncAX;          // 本次客户端矩形不可用，需要异步查 AX 光标
+    NSUInteger _asyncAXPref;    // 异步 AX 查询使用的预编辑起点
+    NSUInteger _lastAsyncPref;  // 最近一次排队异步查询的预编辑起点
+    NSString *_lastShownCode;   // 最近一次显示候选的编码（异步结果对齐用）
 }
 @end

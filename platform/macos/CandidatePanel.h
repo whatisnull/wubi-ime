@@ -26,6 +26,9 @@ NS_ASSUME_NONNULL_BEGIN
                 code:(NSString *)code
           candidates:(NSArray<NSString *> *)candidates;
 
+// 异步拿到真实光标位置后，只移动已显示的候选窗（用户手动拖过则不打断）
+- (void)updateCaretAnchor:(NSRect)caretRect;
+
 - (void)hidePanel;
 - (BOOL)isPanelVisible;
 

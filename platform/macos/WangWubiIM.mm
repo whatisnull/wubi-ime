@@ -201,6 +201,7 @@ static BOOL clientHasMarkedText(id client) {
 - (void)validateComposition;
 - (void)resetForDroppedComposition;
 - (void)handlePolledShift:(BOOL)pressed flags:(NSEventModifierFlags)flags;
+- (void)requestAsyncAXCaret:(NSUInteger)pref code:(NSString *)code;
 @end
 
 #pragma mark - 系统 Shift 状态轮询（Electron/Chromium 兼容）
@@ -648,6 +649,45 @@ static void startShiftMonitorIfNeeded(void) {
     //    输入法自身维护 zhMode，界面由候选窗/预编辑体现
 }
 
+static BOOL gAsyncAXInFlight = NO;
+
+// 按键事件返回后，在后台线程查真实光标位置，再回主线程移动候选窗。
+// 这样目标应用此时已处理完本次按键、主线程空闲，AX 能正常响应；
+// 同时输入法主线程和按键处理路径永远不会被 AX 阻塞。
+- (void)requestAsyncAXCaret:(NSUInteger)pref code:(NSString *)code {
+    if (gAsyncAXInFlight || !AXIsProcessTrusted() || WubiAXCircuitOpen()) return;
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    const pid_t pid = front ? front.processIdentifier : 0;
+    if (pid <= 0) return;
+    gAsyncAXInFlight = YES;
+    NSString *wantCode = [code copy];
+    __weak WangWubiInputController *weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+        @autoreleasepool {
+            const NSRect ax = WubiAccessibilityCaretRectForPID(pid, pref);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                gAsyncAXInFlight = NO;
+                WangWubiInputController *strongSelf = weakSelf;
+                if (!strongSelf || strongSelf != gActiveController) return;
+                NSLog(@"[WWax] async code=%@ pref=%ld ax=%.1f,%.1f %.1fx%.1f",
+                      wantCode, (long)pref, ax.origin.x, ax.origin.y, ax.size.width, ax.size.height);
+                if (!strongSelf->_hasMarked || !strongSelf->_panel.isPanelVisible) return;
+                if (WubiCaretRectLooksLikeInsertion(ax)) {
+                    strongSelf->_lastCaretRect = ax;
+                    strongSelf->_lastCaretClient = strongSelf->_currentClient;
+                    [strongSelf->_panel updateCaretAnchor:ax];
+                }
+                // 查询期间用户又敲了键：按最新编码再补查一次，不让候选窗停在旧位置。
+                if (strongSelf->_lastShownCode &&
+                    ![strongSelf->_lastShownCode isEqualToString:wantCode]) {
+                    [strongSelf requestAsyncAXCaret:strongSelf->_lastAsyncPref
+                                               code:strongSelf->_lastShownCode];
+                }
+            });
+        }
+    });
+}
+
 - (void)showCandidates:(const wubi_ipc::KeyReply &)r client:(id)client {
     // 全局只允许一个候选窗：显示自己之前，先收起其它控制器可能残留的窗口
     [self hideOtherControllers];
@@ -657,6 +697,7 @@ static void startShiftMonitorIfNeeded(void) {
 
     NSString *code = W2NS(r.code);
     const NSRect caret = [self caretRectForClient:client];
+    _lastShownCode = code;
     const BOOL sameCode = [_panel showForCaret:caret code:code candidates:list];
 
     if (!sameCode) {
@@ -666,6 +707,11 @@ static void startShiftMonitorIfNeeded(void) {
         [_panel selectIndex:local];
     }
     [self startWatchdog];
+    if (_needAsyncAX) {
+        _needAsyncAX = NO;
+        _lastAsyncPref = _asyncAXPref;
+        [self requestAsyncAXCaret:_asyncAXPref code:code];
+    }
     // 同一编码：保留壳自己的页码与展开状态，不再被引擎的 selIndex 拉回第 1 页
 }
 
@@ -811,20 +857,47 @@ static BOOL WubiAXElementLooksLikeTextInput(AXUIElementRef el) {
     return ok;
 }
 
+// AX 熔断保护：某些应用不响应辅助功能查询时，即使单次有 0.15s 超时，
+// 也不该让用户每个按键都等一次。一次查询耗时超过 120ms 就暂停 AX 60 秒，
+// 连续第二次超时就停用到输入法进程重启；退回客户端/窗口锚点，不再反复卡键。
+static CFAbsoluteTime gAxCooldownUntil = 0.0;
+static int gAxSlowStrikes = 0;
+static BOOL WubiAXCircuitOpen(void) {
+    return CFAbsoluteTimeGetCurrent() < gAxCooldownUntil;
+}
+static void WubiAXRecordLatency(CFAbsoluteTime started) {
+    const CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    const CFAbsoluteTime elapsed = now - started;
+    if (elapsed > 0.12) {
+        ++gAxSlowStrikes;
+        const CFAbsoluteTime cooldown = (gAxSlowStrikes >= 2) ? 3600.0 : 60.0;
+        gAxCooldownUntil = now + cooldown;
+        NSLog(@"[WWax] slow %.3fs, circuit open %.0fs (strike=%d)", elapsed, cooldown, gAxSlowStrikes);
+    }
+}
+
 // 取当前聚焦的辅助功能元素：先给前台应用打开无障碍树，再查系统级/应用级聚焦元素。
 // Chromium/Electron 应用（豆包等）必须先设置 AXEnhancedUserInterface 才会建文本输入框节点。
-static AXUIElementRef WubiCopyFocusedAXElement(void) {
+static AXUIElementRef WubiCopyFocusedAXElement(pid_t targetPid) {
     // AX 调用默认超时约 6 秒：微信等不响应辅助功能的应用会把输入法主线程
     // 卡住，表现为整台电脑输入卡死。所有查询先压到极短超时，拿不到就立刻退回。
     const float axTimeout = 0.15f;
-    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    const CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+    auto overBudget = [&](double limit) {
+        return CFAbsoluteTimeGetCurrent() - started > limit;
+    };
+    NSRunningApplication *front = nil;
+    if (targetPid > 0) front = [NSRunningApplication runningApplicationWithProcessIdentifier:targetPid];
+    if (!front) front = [[NSWorkspace sharedWorkspace] frontmostApplication];
     AXUIElementRef app = nullptr;
     if (front) {
         app = AXUIElementCreateApplication(front.processIdentifier);
         if (app) {
             AXUIElementSetMessagingTimeout(app, axTimeout);
             AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+            if (overBudget(0.12)) { CFRelease(app); return nullptr; }
             AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+            if (overBudget(0.20)) { CFRelease(app); return nullptr; }
         }
     }
 
@@ -844,6 +917,7 @@ static AXUIElementRef WubiCopyFocusedAXElement(void) {
         if (foc) CFRelease(foc);
         CFRelease(sys);
     }
+    if (overBudget(0.22)) { if (app) CFRelease(app); return nullptr; }
 
     if (app) {
         CFTypeRef foc = nullptr;
@@ -978,37 +1052,25 @@ static NSRect WubiAXTextLayoutCaretRect(AXUIElementRef el, NSUInteger preferredI
 
 // 辅助功能取真正插入点（需系统设置里给王的五笔开启辅助功能权限）。
 // preferredIndex 为预编辑文本在输入框里的字符下标（NSNotFound 表示按当前选区取）。
-static NSRect WubiAccessibilityCaretRect(NSUInteger preferredIndex) {
-    if (!AXIsProcessTrusted()) return NSZeroRect;
-    AXUIElementRef el = WubiCopyFocusedAXElement();
-    if (!el) return NSZeroRect;
-    NSRect out = WubiAXInsertionCaretRect(el);
-    if (!WubiCaretRectLooksLikeInsertion(out)) {
-        out = WubiAXTextLayoutCaretRect(el, preferredIndex);
+// 必须在按键事件返回之后、在后台线程调用：豆包等应用在等待输入法回复按键事件时
+// 自身主线程被占住，此时同步查 AX 只会超时拿到 0，还会拖慢每个按键。
+static NSRect WubiAccessibilityCaretRectForPID(pid_t targetPid, NSUInteger preferredIndex) {
+    if (!AXIsProcessTrusted() || WubiAXCircuitOpen()) return NSZeroRect;
+    const CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+    AXUIElementRef el = WubiCopyFocusedAXElement(targetPid);
+    if (el && CFAbsoluteTimeGetCurrent() - started > 0.12) {
+        CFRelease(el);
+        el = nullptr;
     }
-    CFRelease(el);
-    return out;
-}
-
-// 兜底 1：辅助功能焦点元素（真正的输入框/文本区）；没有辅助功能权限时直接跳过。
-static NSRect WubiAccessibilityFocusRect(void) {
-    if (!AXIsProcessTrusted()) return NSZeroRect;
-    AXUIElementRef foc = WubiCopyFocusedAXElement();
-    if (!foc) return NSZeroRect;
     NSRect out = NSZeroRect;
-    CFTypeRef posVal = nullptr, sizeVal = nullptr;
-    CGPoint p = CGPointZero;
-    CGSize s = CGSizeZero;
-    if (AXUIElementCopyAttributeValue(foc, kAXPositionAttribute, &posVal) == kAXErrorSuccess && posVal &&
-        AXUIElementCopyAttributeValue(foc, kAXSizeAttribute, &sizeVal) == kAXErrorSuccess && sizeVal &&
-        AXValueGetValue((AXValueRef)posVal, (AXValueType)kAXValueCGPointType, &p) &&
-        AXValueGetValue((AXValueRef)sizeVal, (AXValueType)kAXValueCGSizeType, &s) &&
-        s.width >= 1.0 && s.height >= 1.0) {
-        out = WubiAnchorFromBox(WubiCocoaRectFromCG(CGRectMake(p.x, p.y, s.width, s.height)));
+    if (el) {
+        out = WubiAXInsertionCaretRect(el);
+        if (!WubiCaretRectLooksLikeInsertion(out)) {
+            out = WubiAXTextLayoutCaretRect(el, preferredIndex);
+        }
+        CFRelease(el);
     }
-    if (posVal) CFRelease(posVal);
-    if (sizeVal) CFRelease(sizeVal);
-    CFRelease(foc);
+    WubiAXRecordLatency(started);
     return out;
 }
 
@@ -1041,7 +1103,7 @@ static NSRect WubiFrontWindowAnchorRect(void) {
 }
 
 - (NSRect)caretRectForClient:(id)client {
-    BOOL axTried = NO;
+    _needAsyncAX = NO;
     if (client) {
         NSRange marked = NSMakeRange(NSNotFound, 0);
         if ([client respondsToSelector:@selector(markedRange)]) {
@@ -1118,35 +1180,29 @@ static NSRect WubiFrontWindowAnchorRect(void) {
             }
         }
 
-        // 三、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）
+        // 三、同一客户端上次可信的光标位置（输入框没变时比跳到窗口边缘更准）。
+        // 同时仍排队一次异步 AX 查询，让候选窗继续跟着光标前进。
         if (client == _lastCaretClient && WubiCaretRectUsable(_lastCaretRect)) {
+            if (AXIsProcessTrusted()) {
+                _needAsyncAX = YES;
+                _asyncAXPref = (marked.location != NSNotFound && marked.length > 0)
+                                   ? marked.location : NSNotFound;
+            }
             return _lastCaretRect;
         }
 
-        // 四、客户端矩形都不可用时才走 AX（带 0.15s 超时，拿不到立即退回）。
+        // 四、客户端矩形都不可用：先返回已有锚点，AX 放到按键事件返回后的后台线程查。
+        // 不能在 handleEvent 里同步查 AX：目标应用正等输入法回复，AX 不会响应。
         if (AXIsProcessTrusted()) {
-            axTried = YES;
-            const NSUInteger pref = (marked.location != NSNotFound && marked.length > 0)
-                                        ? marked.location : NSNotFound;
-            NSRect axCaret = WubiAccessibilityCaretRect(pref);
-            NSLog(@"[WWax] m=%ld,%ld s=%ld,%ld pref=%ld ax=%.1f,%.1f %.1fx%.1f",
-                  (long)marked.location, (long)marked.length, (long)sel.location, (long)sel.length,
-                  (long)pref, axCaret.origin.x, axCaret.origin.y, axCaret.size.width, axCaret.size.height);
-            if (WubiCaretRectLooksLikeInsertion(axCaret)) {
-                _lastCaretRect = axCaret;
-                _lastCaretClient = client;
-                return axCaret;
-            }
+            _needAsyncAX = YES;
+            _asyncAXPref = (marked.location != NSNotFound && marked.length > 0)
+                               ? marked.location : NSNotFound;
         } else {
             // 没权限时提示一次，用户到系统设置里打开后立即生效。
             WubiPromptAccessibilityOnce();
         }
     }
-    // 五、辅助功能焦点元素 = 输入框；六、前台窗口左下角
-    if (!axTried && AXIsProcessTrusted()) {
-        NSRect fb = WubiAccessibilityFocusRect();
-        if (WubiCaretRectUsable(fb)) return fb;
-    }
+    // 五、前台窗口左下角（异步 AX 结果到达后会把候选窗移到真实输入光标）
     NSRect fb = WubiFrontWindowAnchorRect();
     if (WubiCaretRectUsable(fb)) return fb;
     // 七、最后兜底：主屏工作区左下角固定锚点，绝不退回鼠标

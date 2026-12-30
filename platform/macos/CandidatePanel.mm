@@ -751,6 +751,13 @@ static void drawChevron(CGContextRef cg, CGRect box, BOOL left, NSColor *color, 
     return sameCode;
 }
 
+- (void)updateCaretAnchor:(NSRect)caretRect {
+    if (!self.isVisible || self.userMoved) return;
+    self.anchorCaret = caretRect;
+    [self computeLayout];
+    [self applyFrameAndRedraw];
+}
+
 - (void)hidePanel {
     self.userMoved = NO;
     self.dragging = NO;
