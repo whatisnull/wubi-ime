@@ -55,11 +55,13 @@ const wchar_t* InputCore::punctFor(uint32_t vk, bool shift) {
     case VK_OEM_COMMA:  return shift ? L"《" : L"，";
     case VK_OEM_PERIOD: return shift ? L"》" : L"。";
     case VK_OEM_1:      return shift ? L"：" : L"；";
-    case VK_OEM_2:      return shift ? L"？" : L"／";
+    // 顿号兼容键位：反斜杠 \、斜杠 /（搜狗等中文 IME 常用）、以及 ISO 键盘的 OEM_102
+    case VK_OEM_2:      return shift ? L"？" : L"、";
     case VK_OEM_4:      return shift ? L"『" : L"【";
     case VK_OEM_5:      return shift ? L"｜" : L"、";
     case VK_OEM_6:      return shift ? L"』" : L"】";
     case VK_OEM_7:      return shift ? L"“" : L"‘";
+    case 0xE2:          return shift ? L"｜" : L"、";   // VK_OEM_102（ISO 反斜杠键）
     default:            return nullptr;
     }
 }
