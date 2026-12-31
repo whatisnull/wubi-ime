@@ -1,6 +1,6 @@
 # 王的五笔 · WANG'S WUBI 86
 
-**从零自研的五笔86 输入法｜Windows（TSF）+ macOS（InputMethodKit）双平台｜20.7 万词条｜五笔拼音混输 · 点击调权 · 新词发现 · 词库热更新**
+**从零自研的五笔86 输入法｜Windows（TSF）+ macOS（InputMethodKit）双平台｜21 万词条｜五笔拼音混输 · 点击调权 · 新词发现 · 词库热更新**
 
 [![release](https://img.shields.io/github/v/release/whatisnull/wubi-ime?label=release&color=2563eb)](https://github.com/whatisnull/wubi-ime/releases)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](https://github.com/whatisnull/wubi-ime/releases)
@@ -56,7 +56,7 @@
 
 | 常见的别扭 | 本项目的做法 |
 |---|---|
-| 词库偏旧，专业词与古诗词基本没有 | 207,537 条，含唐诗三百首、千家诗、宋词拆句共 5932 条；四种方式随时换词库 |
+| 词库偏旧，专业词与古诗词基本没有 | 215,045 条，含 7,509 条现代常用/网络热词与古诗词 5932 条；四种方式随时换词库 |
 | 候选窗小、样式单一，长时间盯着累 | GDI+ / Cocoa 自绘：圆角卡片、深浅主题、字号三档、悬停高亮、页码导航 |
 | 词序固定，打久了也不顺手 | 点击调权：选中一次约 +10 分，越用越靠前，久不用自动衰减 |
 | 云同步、账号、后台常驻 | 全本地：无账号、无联网依赖（只有你主动点「检查更新」时才联网） |
@@ -71,7 +71,7 @@
 | **内嵌预编辑** | 编码以蓝色下划线显示在光标处（`ITfDisplayAttributeProvider` + `ITfComposition`），应用不支持时回退到候选窗顶栏 |
 | **候选窗** | 折叠 2×5=10 个一页 / 最多 50 个候选；页码 `‹ 1/5 ›` 翻页、滚轮滚动翻页、自造词绿色「新」徽标、鼠标点击直接上屏 |
 | **五笔拼音三模式** | 设置 → 外观设置可选 **纯五笔（默认）/ 五笔拼音混合 / 纯拼音**；支持全拼、首字母简拼、全简混合、多段组合与整句切分（`nhzg`→你好中国、`woxiangxuehao`→我想学好） |
-| **同源双词库** | 拼音词库由同一份 `data/wubi86.txt` 派生（202,458 词条），头部带五笔源哈希；纯五笔模式不加载拼音索引，缺失或不同源自动回退纯五笔；在线更新时五笔/拼音成对校验、成对写入 |
+| **同源双词库** | 拼音词库由同一份 `data/wubi86.txt` 派生（209,967 词条），头部带五笔源哈希；纯五笔模式不加载拼音索引，缺失或不同源自动回退纯五笔；在线更新时五笔/拼音成对校验、成对写入 |
 | **跨平台** | Windows 用 GDI+，macOS 用 Cocoa + CoreText，几何与配色常量逐值对齐；两平台都出通用/双架构包 |
 
 <details>
@@ -144,8 +144,8 @@ WangWubi86-<版本>-setup.exe --uninstall
 
 ## 词库
 
-- **规模**：五笔 207,537 条（单字 26,809 + 词组 180,728），去重后 202,458 词条；拼音词库与五笔逐词条同源（201,636 条有拼音，822 条非汉字/无读音词条保留占位）
-- **来源**：极点五笔86 开源码表作编码骨架 + Rime / jieba 词表合成扩容 + 古诗词整句；拼音编码由 `tools/build_pinyin_dict.py` 从同一份 `data/wubi86.txt` 生成（`pypinyin==0.55.0`，声调去除、ü 写 v）
+- **规模**：五笔 215,045 条（单字 26,809 + 词组 188,236），去重后 209,967 词条；拼音词库与五笔逐词条同源（209,145 条有拼音，822 条非汉字/无读音词条保留占位）
+- **来源**：极点五笔86 开源码表作编码骨架 + 古诗词整句 + **现代常用词补充表**（`data/wubi86_modern.txt`，7,509 条，含“傲娇/摆烂/社牛/显眼包/松弛感/情绪价值”等；由 `tools/build_modern_dict.py` 从白霜拼音 rime-frost 词频表结合 jieba 词性过滤与人工种子表生成，并按五笔86 词组规则编码；`tools/build_dict.py` 重建时自动合并，`update_dict.py` 不会覆盖丢失）；拼音编码由 `tools/build_pinyin_dict.py` 从同一份 `data/wubi86.txt` 生成（`pypinyin==0.55.0`，声调去除、ü 写 v）
 - **格式**：五笔 `文本<TAB>编码<TAB>权重`；拼音 `文本<TAB>音节空格分隔<TAB>权重`，首行头含 `source_fnv1a64` 与 `entries` 用于运行时同源校验
 - **位置**：源码 `data/wubi86.txt` / `data/pinyin86.txt`；安装后 `%LOCALAPPDATA%\WubiIME\data\`（macOS 在输入法包内 `Resources/data/` 或用户目录 `~/Library/Application Support/WubiIME/data/`）
 

@@ -1,4 +1,4 @@
-# wubi86 pinyin dict | text<TAB>syllables<TAB>weight | source_sha256=82328d2726e2f893413cebbe23a6f8fe23f0a0069e76c6b2487fc689beb6be2f | source_fnv1a64=9babadfb2eb708e8 | entries=202459 | supported=201637
+# wubi86 pinyin dict | text<TAB>syllables<TAB>weight | source_sha256=26190ed069ae7a7429879ff7f32c0358f09e888df641ff024f5a6844a0912c42 | source_fnv1a64=acc73bad98b3df02 | entries=209967 | supported=209145
 工	gong	20
 戈	ge	20
 式	shi	20
@@ -109337,7 +109337,6 @@ WebStorm	w e b s t o r m	10
 倒不如	dao bu ru	6
 俨如	yan ru	6
 拿刀	na dao	6
-傲娇	ao jiao	20
 合群	he qun	10
 使君	shi jun	6
 鸽群	ge qun	6
@@ -202458,3 +202457,7512 @@ YouTube	y o u t u b e	10
 家祭无忘告乃翁	jia ji wu wang gao nai weng	7
 雄关漫道真如铁	xiong guan man dao zhen ru tie	55
 而今迈步从头越	er jin mai bu cong tou yue	55
+芙莉莲	fu li lian	15
+苦茶子	ku cha zi	14
+医药卫生	yi yao wei sheng	11
+茫茫大海	mang mang da hai	11
+劳苦大众	lao ku da zhong	11
+牙菌斑	ya jun ban	13
+工艺水平	gong yi shui ping	11
+蔬菜水果	shu cai shui guo	13
+东欧国家	dong ou guo jia	12
+草草收场	cao cao shou chang	11
+葡萄籽	pu tao zi	11
+蔬菜类	shu cai lei	11
+莞莞类卿	wan wan lei qing	14
+芭芭拉	ba ba la	12
+东邪西毒	dong xie xi du	13
+葫芦娃	hu lu wa	12
+茉莉奶绿	mo li nai lv	14
+医药公司	yi yao gong si	12
+医药企业	yi yao qi ye	11
+某某人	mou mou ren	11
+葫芦丝	hu lu si	11
+苦苦哀求	ku ku ai qiu	11
+草薙京	cao ti jing	11
+切出来	qie chu lai	12
+攻防战	gong fang zhan	11
+期限内	qi xian nei	12
+获取数据	huo qu shu ju	12
+英勇无畏	ying yong wu wei	11
+功能型	gong neng xing	11
+草台班子	cao tai ban zi	11
+功能测试	gong neng ce shi	13
+荷马史诗	he ma shi shi	12
+共通性	gong tong xing	11
+功能完善	gong neng wan shan	11
+七圣召唤	qi sheng zhao huan	13
+功能化	gong neng hua	11
+功能设计	gong neng she ji	12
+基础医学	ji chu yi xue	12
+菅原孝支	jian yuan xiao zhi	14
+基础教程	ji chu jiao cheng	12
+英雄救美	ying xiong jiu mei	12
+英雄形象	ying xiong xing xiang	11
+七龙珠	qi long zhu	12
+藏海	cang hai	14
+基础学科	ji chu xue ke	13
+基础架构	ji chu jia gou	12
+节奏快	jie zou kuai	12
+巨大损失	ju da sun shi	11
+英雄气概	ying xiong qi gai	11
+斯泰拉	si tai la	14
+东成西就	dong cheng xi jiu	11
+勤奋好学	qin fen hao xue	11
+勤奋努力	qin fen nu li	12
+巨大作用	ju da zuo yong	12
+英雄人物	ying xiong ren wu	12
+菲伦	fei lun	13
+基础代谢	ji chu dai xie	13
+基础训练	ji chu xun lian	12
+臣服于	chen fu yu	12
+尧舜禹	yao shun yu	11
+药用价值	yao yong jia zhi	11
+劳动成果	lao dong cheng guo	13
+划过去	hua guo qu	11
+莫过于此	mo guo yu ci	12
+薅起来	hao qi lai	14
+翘起来	qiao qi lai	11
+攻击速度	gong ji su du	11
+草地上	cao di shang	12
+攻城战	gong cheng zhan	11
+贡献力量	gong xian li liang	11
+邪教徒	xie jiao tu	11
+攻击行为	gong ji xing wei	11
+期刊杂志	qi kan za zhi	11
+攻击方式	gong ji fang shi	12
+花卉市场	hua hui shi chang	11
+落地扇	luo di shan	12
+期刊论文	qi kan lun wen	12
+荞麦面	qiao mai mian	12
+落下去	la xia qu	11
+切下来	qie xia lai	12
+落下来	la xia lai	12
+邪恶势力	xie e shi li	11
+燕麦片	yan mai pian	12
+或事物	huo shi wu	11
+药理作用	yao li zuo yong	11
+藏不住	cang bu zhu	12
+某一方面	mou yi fang mian	13
+卧草	wo cao	15
+黄皮肤	huang pi fu	11
+蓝眼睛	lan yan jing	11
+萝卜快跑	luo bo kuai pao	14
+牙龈炎	ya yin yan	12
+项目名称	xiang mu ming cheng	12
+莱温斯基	lai wen si ji	11
+医学博士	yi xue bo shi	12
+医学专业	yi xue zhuan ye	12
+节省下来	jie sheng xia lai	11
+东汉时期	dong han shi qi	11
+巨省电	ju sheng dian	13
+节省时间	jie sheng shi jian	14
+医学影像	yi xue ying xiang	12
+医学中心	yi xue zhong xin	11
+划清界限	hua qing jie xian	12
+警觉性	jing jue xing	11
+勤洗手	qin xi shou	11
+荧光棒	ying guang bang	12
+蒸汽机车	zheng qi ji che	11
+荧光笔	ying guang bi	12
+医学知识	yi xue zhi shi	12
+医学杂志	yi xue za zhi	11
+苦日子	ku ri zi	12
+草蛇灰线	cao she hui xian	11
+草神	cao shen	15
+苹果香	ping guo xiang	14
+萌妹	meng mei	18
+落日余晖	luo ri yu hui	11
+区别对待	qu bie dui dai	13
+期中考试	qi zhong kao shi	12
+巨噬细胞	ju shi xi bao	12
+基因工程	ji yin gong cheng	12
+基因芯片	ji yin xin pian	11
+世界大同	shi jie da tong	11
+世界大赛	shi jie da sai	12
+世界地图	shi jie di tu	12
+基因型	ji yin xing	12
+基因治疗	ji yin zhi liao	12
+世界足坛	shi jie zu tan	12
+基因突变	ji yin tu bian	13
+世界名著	shi jie ming zhu	12
+茄皇	jia huang	13
+世界闻名	shi jie wen ming	11
+花边新闻	hua bian xin wen	12
+英国女王	ying guo nv wang	11
+世界领先	shi jie ling xian	12
+基因组学	ji yin zu xue	11
+勤加练习	qin jia lian xi	11
+共同爱好	gong tong ai hao	11
+共同进步	gong tong jin bu	13
+共同开发	gong tong kai fa	12
+共同财产	gong tong cai chan	11
+牙髓炎	ya sui yan	11
+共同完成	gong tong wan cheng	12
+黄宣	huang xuan	14
+共同之处	gong tong zhi chu	12
+共同犯罪	gong tong fan zui	11
+黄版	huang ban	14
+共同利益	gong tong li yi	12
+共同话题	gong tong hua ti	12
+基层工作	ji ceng gong zuo	11
+鸢尾花	yuan wei hua	11
+恐怖电影	kong bu dian ying	12
+恐惧心理	kong ju xin li	11
+蒸发掉	zheng fa diao	11
+巨香	ju xiang	14
+工业原料	gong ye yuan liao	11
+营业时间	ying ye shi jian	13
+工业产值	gong ye chan zhi	11
+警察故事	jing cha gu shi	11
+切割成	qie ge cheng	12
+菅原	jian yuan	14
+警视厅	jing shi ting	11
+东突厥	dong tu jue	12
+东安湖	dong an hu	14
+警察局长	jing cha ju zhang	11
+蒙格	meng ge	15
+巨额利润	ju e li run	11
+艾莲	ai lian	13
+著名画家	zhu ming hua jia	11
+著名演员	zhu ming yan yuan	11
+黄金搭档	huang jin da dang	11
+黄金微针	huang jin wei zhen	13
+著名诗人	zhu ming shi ren	11
+共振频率	gong zhen pin lv	11
+节气门	jie qi men	11
+菈妮	la ni	16
+东校区	dong xiao qu	11
+艺术院校	yi shu yuan xiao	12
+基本参数	ji ben can shu	11
+艺术大师	yi shu da shi	12
+基本规律	ji ben gui lv	12
+艺术形象	yi shu xing xiang	11
+基本素质	ji ben su zhi	12
+艺术水平	yi shu shui ping	11
+花样滑冰	hua yang hua bing	12
+基本常识	ji ben chang shi	13
+基本思路	ji ben si lu	12
+牙槽骨	ya cao gu	11
+艺术风格	yi shu feng ge	13
+基本技能	ji ben ji neng	13
+其本质	qi ben zhi	13
+牙本质	ya ben zhi	12
+基本要素	ji ben yao su	12
+艺术歌曲	yi shu ge qu	12
+花样繁多	hua yang fan duo	11
+艺术总监	yi shu zong jian	12
+基本准则	ji ben zhun ze	11
+基本资料	ji ben zi liao	11
+基本保障	ji ben bao zhang	11
+艺术修养	yi shu xiu yang	11
+医科大	yi ke da	11
+切身感受	qie shen gan shou	11
+工科大学	gong ke da xue	11
+某种原因	mou zhong yuan yin	11
+获得胜利	huo de sheng li	12
+蔓延到	man yan dao	13
+划得来	hua de lai	11
+划等号	hua deng hao	12
+切入口	qie ru kou	11
+工程力学	gong cheng li xue	11
+牙釉质	ya you zhi	13
+节选自	jie xuan zi	13
+草稿箱	cao gao xiang	11
+翘舌音	qiao she yin	11
+某种意义	mou zhong yi yi	12
+期待值	qi dai zhi	12
+共生体	gong sheng ti	11
+黄种人	huang zhong ren	14
+工程化	gong cheng hua	12
+功利化	gong li hua	11
+草稿纸	cao gao zhi	13
+东北菜	dong bei cai	11
+医疗险	yi liao xian	14
+营养餐	ying yang can	11
+翘首以盼	qiao shou yi pan	11
+工资福利	gong zi fu li	11
+工装裤	gong zhuang ku	11
+工资标准	gong zi biao zhun	11
+工资条	gong zi tiao	12
+医疗系统	yi liao xi tong	12
+莫问前程	mo wen qian cheng	11
+营养状况	ying yang zhuang kuang	11
+工商登记	gong shang deng ji	11
+基准线	ji zhun xian	12
+医疗纠纷	yi liao jiu fen	11
+东北方向	dong bei fang xiang	11
+其妙的	qi miao de	14
+工人工资	gong ren gong zi	11
+黄段子	huang duan zi	12
+荤段子	hun duan zi	11
+工作进度	gong zuo jin du	11
+某件事	mou jian shi	12
+工作频率	gong zuo pin lv	11
+草丛里	cao cong li	12
+其他软件	qi ta ruan jian	13
+其他同学	qi ta tong xue	14
+七位数	qi wei shu	11
+切合实际	qie he shi ji	11
+工作失误	gong zuo shi wu	11
+黄体酮	huang ti tong	11
+蕴含着	yun han zhe	13
+其余部分	qi yu bu fen	12
+其他费用	qi ta fei yong	12
+工作记忆	gong zuo ji yi	12
+藏红花	zang hong hua	11
+牙结石	ya jie shi	13
+萦绕在	ying rao zai	12
+节约用水	jie yue yong shui	11
+牙缝里	ya feng li	11
+敬请期待	jing qing qi dai	12
+英文原版	ying wen yuan ban	12
+艺文志	yi wen zhi	11
+英语考试	ying yu kao shi	13
+英语教育	ying yu jiao yu	12
+英语听力	ying yu ting li	13
+菜就多练	cai jiu duo lian	14
+英译本	ying yi ben	11
+英语六级	ying yu liu ji	12
+英语单词	ying yu dan ci	13
+世说新语	shi shuo xin yu	12
+英语语法	ying yu yu fa	13
+英语词汇	ying yu ci hui	12
+英语词典	ying yu ci dian	11
+英语课程	ying yu ke cheng	11
+东方文化	dong fang wen hua	12
+隐藏式	yin cang shi	12
+坠落在	zhui luo zai	11
+取其精华	qu qi jing hua	12
+防卫过当	fang wei guo dang	11
+出了名	chu le ming	14
+出了门	chu le men	12
+孤对电子	gu dui dian zi	12
+聚在一起	ju zai yi qi	14
+附面层	fu mian ceng	11
+出成绩啦	chu cheng ji la	14
+承受不住	cheng shou bu zhu	12
+承载能力	cheng zai neng li	11
+聊起来	liao qi lai	12
+阮梅	ruan mei	16
+出远门	chu yuan men	12
+出场费	chu chang fei	12
+陆放	lu fang	13
+聊天工具	liao tian gong ju	11
+出不去	chu bu qu	12
+降下去	jiang xia qu	11
+出不起	chu bu qi	11
+降下来	jiang xia lai	13
+出现异常	chu xian yi chang	12
+职责所在	zhi ze suo zai	11
+娶妻生子	qu qi sheng zi	12
+出现意外	chu xian yi wai	12
+出现分歧	chu xian fen qi	11
+阻止不了	zu zhi bu liao	12
+阳光灿烂	yang guang can lan	12
+防潮垫	fang chao dian	12
+防潮箱	fang chao xiang	11
+随时欢迎	sui shi huan ying	11
+降临到	jiang lin dao	11
+卫星电话	wei xing dian hua	11
+取暖器	qu nuan qi	11
+随申办	sui shen ban	14
+取景框	qu jing kuang	11
+取暖费	qu nuan fei	11
+聪明绝顶	cong ming jue ding	11
+出口贸易	chu kou mao yi	11
+出品人	chu pin ren	12
+出国深造	chu guo shen zao	12
+除甲醛	chu jia quan	12
+附加条件	fu jia tiao jian	12
+出国前	chu guo qian	12
+阿贝贝	a bei bei	14
+隔壁家	ge bi jia	11
+随心推	sui xin tui	14
+隔壁邻居	ge bi lin ju	11
+职业联赛	zhi ye lian sai	13
+职业资格	zhi ye zi ge	12
+职业女性	zhi ye nv xing	11
+聚类分析	ju lei fen xi	11
+函数调用	han shu diao yong	12
+防守型	fang shou xing	11
+防守反击	fang shou fan ji	13
+限定版	xian ding ban	11
+限定词	xian ding ci	11
+耶稣基督	ye su ji du	11
+出钱出力	chu qian chu li	11
+出金了	chu jin le	13
+了然于心	liao ran yu xin	11
+联名卡	lian ming ka	11
+取名字	qu ming zi	12
+孤独寂寞	gu du ji mo	11
+孤独摇滚	gu du yao gun	15
+取名为	qu ming wei	12
+出错率	chu cuo lv	11
+防护服	fang hu fu	12
+防护罩	fang hu zhao	11
+承担风险	cheng dan feng xian	13
+孤雏	gu chu	14
+限制住	xian zhi zhu	12
+限制级	xian zhi ji	11
+联想起	lian xiang qi	12
+阶梯教室	jie ti jiao shi	11
+取材于	qu cai yu	12
+取材自	qu cai zi	11
+随机化	sui ji hua	11
+聚酯纤维	ju zhi xian wei	12
+随机变量	sui ji bian liang	13
+防御能力	fang yu neng li	12
+取得胜利	qu de sheng li	13
+出自于	chu zi yu	13
+随身带	sui shen dai	12
+卫生死角	wei sheng si jiao	11
+耳鼻喉	er bi hou	11
+陷入困境	xian ru kun jing	12
+防御力	fang yu li	13
+联系实际	lian xi shi ji	11
+防御机制	fang yu ji zhi	12
+卫生条件	wei sheng tiao jian	12
+出版单位	chu ban dan wei	11
+陌生化	mo sheng hua	11
+隐身衣	yin shen yi	11
+职称评定	zhi cheng ping ding	11
+出资者	chu zi zhe	11
+职前教育	zhi qian jiao yu	11
+承兑汇票	cheng dui hui piao	11
+防冻液	fang dong ye	11
+出道时	chu dao shi	12
+出门时	chu men shi	12
+出差错	chu cha cuo	11
+隔音材料	ge yin cai liao	11
+隔音棉	ge yin mian	12
+阴凉处	yin liang chu	11
+子女教育	zi nv jiao yu	13
+聚集区	ju ji qu	11
+联合声明	lian he sheng ming	11
+陪你玩	pei ni wan	11
+除个别	chu ge bie	11
+联合推出	lian he tui chu	11
+聚合酶	ju he mei	11
+降低标准	jiang di biao zhun	11
+联合利华	lian he li hua	12
+降低利率	jiang di li lv	11
+陪伴着	pei ban zhe	12
+随便说说	sui bian shuo shuo	12
+阶级矛盾	jie ji mao dun	12
+耽误时间	dan wu shi jian	12
+承认错误	cheng ren cuo wu	12
+聚变反应	ju bian fan ying	11
+出庭作证	chu ting zuo zheng	11
+预瞄	yu miao	16
+予你	yu ni	15
+预组	yu zu	14
+预充	yu chong	14
+叠戴	die dai	14
+骑驴找马	qi lv zhao ma	12
+双减	shuang jian	17
+桑文	sang wen	13
+能克服	neng ke fu	11
+马太效应	ma tai xiao ying	13
+鸡胸肉	ji xiong rou	14
+鸡腿肉	ji tui rou	12
+勇士队	yong shi dui	13
+骑士队	qi shi dui	11
+通过观察	tong guo guan cha	13
+颈动脉	jing dong mai	11
+叠起来	die qi lai	12
+参考点	can kao dian	11
+参考书目	can kao shu mu	14
+参考答案	can kao da an	13
+对伐	dui fa	15
+参考价值	can kao jia zhi	14
+双下巴	shuang xia ba	11
+能不能够	neng bu neng gou	11
+参与感	can yu gan	13
+通不过	tong bu guo	12
+双目失明	shuang mu shi ming	11
+双皮奶	shuang pi nai	12
+叠满了	die man le	15
+验光师	yan guang shi	11
+能源危机	neng yuan wei ji	11
+柔光板	rou guang ban	14
+能源价格	neng yuan jia ge	11
+能源供应	neng yuan gong ying	11
+观景台	guan jing tai	12
+能量消耗	neng liang xiao hao	13
+观影团	guan ying tuan	14
+能量代谢	neng liang dai xie	11
+难易度	nan yi du	12
+戏中戏	xi zhong xi	11
+马路上	ma lu shang	13
+骑车去	qi che qu	11
+参加考试	can jia kao shi	14
+柔软度	rou ruan du	11
+难以获得	nan yi huo de	12
+难以承受	nan yi cheng shou	12
+难以预测	nan yi yu ce	12
+又快又好	you kuai you hao	12
+难以达到	nan yi da dao	12
+难以确定	nan yi que ding	11
+难以形容	nan yi xing rong	11
+勇敢一次	yong gan yi ci	14
+难以避免	nan yi bi mian	13
+难以实现	nan yi shi xian	12
+难以解决	nan yi jie jue	12
+勇敢牛牛	yong gan niu niu	14
+难以捉摸	nan yi zhuo mo	12
+难以描述	nan yi miao shu	11
+勇敢的人	yong gan de ren	12
+难以相信	nan yi xiang xin	11
+难以自拔	nan yi zi ba	11
+难以逾越	nan yi yu yue	11
+预料到	yu liao dao	13
+预料之中	yu liao zhi zhong	12
+参数估计	can shu gu ji	11
+参数设置	can shu she zhi	12
+预定单	yu ding dan	14
+欢乐颂	huan le song	12
+难免会	nan mian hui	14
+欢迎您	huan ying nin	12
+对外经贸	dui wai jing mao	13
+预制菜	yu zhi cai	16
+双后腰	shuang hou yao	12
+矛盾激化	mao dun ji hua	12
+骚扰电话	sao rao dian hua	11
+能看懂	neng kan dong	14
+勇气可嘉	yong qi ke jia	11
+矛盾重重	mao dun chong chong	11
+矛盾体	mao dun ti	11
+马桶盖	ma tong gai	11
+双生子	shuang sheng zi	11
+又臭又长	you chou you zhang	12
+预算员	yu suan yuan	11
+通透性	tong tou xing	12
+双重标准	shuang chong biao zhun	12
+双向选择	shuang xiang xuan ze	12
+双重身份	shuang chong shen fen	11
+双系统	shuang xi tong	11
+观音菩萨	guan yin pu sa	12
+骑着马	qi zhe ma	11
+骑单车	qi dan che	12
+对半分	dui ban fen	11
+难如登天	nan ru deng tian	11
+双保险	shuang bao xian	11
+又会有	you hui you	12
+骄傲地	jiao ao di	12
+通俗小说	tong su xiao shuo	12
+难蚌	nan bang	14
+难崩	nan beng	13
+通假字	tong jia zi	12
+验货宝	yan huo bao	13
+难分伯仲	nan fen bo zhong	11
+通俗文学	tong su wen xue	12
+对比性	dui bi xing	11
+对比色	dui bi se	12
+难度很大	nan du hen da	13
+预设立场	yu she li chang	11
+通话录音	tong hua lu yin	11
+通讯设备	tong xun she bei	11
+通话记录	tong hua ji lu	11
+大菠萝	da bo luo	12
+春熙路	chun xi lu	12
+成功之路	cheng gong zhi lu	11
+大芯板	da xin ban	11
+春节假期	chun jie jia qi	11
+三节课	san jie ke	12
+太荒谬	tai huang miu	14
+太阳活动	tai yang huo dong	11
+太子党	tai zi dang	11
+大陆法系	da lu fa xi	12
+在职员工	zai zhi yuan gong	11
+太阳辐射	tai yang fu she	12
+太阳风暴	tai yang feng bao	12
+非职业	fei zhi ye	11
+而出名	er chu ming	12
+太阳系外	tai yang xi wai	11
+在职人员	zai zhi ren yuan	12
+大阳线	da yang xian	11
+大骗子	da pian zi	11
+太难受	tai nan shou	11
+面对现实	mian dui xian shi	13
+压马路	ya ma lu	11
+大马力	da ma li	11
+万能钥匙	wan neng yao shi	11
+大马丁	da ma ding	14
+碳原子	tan yuan zi	12
+太爽了	tai shuang le	12
+破大防	po da fang	18
+磕磕巴巴	ke ke ba ba	12
+有大有小	you da you xiao	12
+郁郁而终	yu yu er zhong	11
+万万不能	wan wan bu neng	11
+万万不可	wan wan bu ke	12
+大肆宣传	da si xuan chuan	12
+左右摇摆	zuo you yao bai	11
+耍大牌	shua da pai	12
+帮帮我	bang bang wo	11
+大而全	da er quan	13
+灰原哀	hui yuan ai	13
+感受一下	gan shou yi xia	15
+感受力	gan shou li	11
+耐受力	nai shou li	11
+耐用性	nai yong xing	13
+胡塞	hu sai	14
+耐用度	nai yong du	11
+硅基	gui ji	16
+耕地面积	geng di mian ji	12
+原地封神	yuan di feng shen	18
+原地不动	yuan di bu dong	12
+有声电影	you sheng dian ying	11
+有远见	you yuan jian	12
+大坏蛋	da huai dan	11
+有声书	you sheng shu	12
+太过完美	tai guo wan mei	15
+有起色	you qi se	11
+原地打转	yuan di da zhuan	11
+有志气	you zhi qi	11
+百夫长	bai fu zhang	12
+大运会	da yun hui	11
+太过分	tai guo fen	12
+奉献给	feng xian gei	12
+硕士文凭	shuo shi wen ping	11
+硕士论文	shuo shi lun wen	12
+大型项目	da xing xiang mu	12
+感到恐惧	gan dao kong ju	12
+太素了	tai su le	14
+碍于面子	ai yu mian zi	11
+厌恶感	yan wu gan	11
+在表面上	zai biao mian shang	11
+成不成	cheng bu cheng	11
+万事达	wan shi da	12
+万事万物	wan shi wan wu	13
+压下去	ya xia qu	12
+爽歪歪	shuang wai wai	12
+压下来	ya xia lai	12
+砍下来	kan xia lai	11
+百毒不侵	bai du bu qin	11
+碎玻璃	sui bo li	11
+帮不上	bang bu shang	12
+帮不上忙	bang bu shang mang	12
+达到目标	da dao mu biao	12
+有事没事	you shi mei shi	13
+在政治上	zai zheng zhi shang	13
+感到遗憾	gan dao yi han	12
+原型车	yuan xing che	12
+厨力	chu li	15
+故事书	gu shi shu	11
+大豆蛋白	da dou dan bai	11
+万恶之源	wan e zhi yuan	12
+大开杀戒	da kai sha jie	12
+有毒气体	you du qi ti	11
+大表哥	da biao ge	13
+故事梗概	gu shi geng gai	11
+咸甜	xian tian	16
+面带笑容	mian dai xiao rong	11
+威逼利诱	wei bi li you	12
+感到痛苦	gan dao tong ku	12
+大型商场	da xing shang chang	11
+碰到问题	peng dao wen ti	11
+大不如前	da bu ru qian	12
+三命	san ming	14
+存不住钱	cun bu zhu qian	14
+压不住	ya bu zhu	12
+太平公主	tai ping gong zhu	12
+感到高兴	gan dao gao xing	12
+在下文	zai xia wen	12
+在此期间	zai ci qi jian	14
+在院	zai yuan	13
+大卡车	da ka che	12
+有点累	you dian lei	13
+有点烦	you dian fan	12
+在此之后	zai ci zhi hou	13
+有点痛	you dian tong	11
+在战前	zai zhan qian	11
+在上文	zai shang wen	12
+非常感激	fei chang gan ji	12
+非常丰富	fei chang feng fu	14
+碱水面包	jian shui mian bao	14
+牵涉到	qian she dao	13
+大小不一	da xiao bu yi	12
+感觉不好	gan jue bu hao	11
+雄激素	xiong ji su	12
+非法占有	fei fa zhan you	11
+大波浪	da bo lang	11
+大法师	da fa shi	12
+大当家	da dang jia	11
+非常容易	fei chang rong yi	15
+石油危机	shi you wei ji	12
+大学排名	da xue pai ming	13
+大学物理	da xue wu li	13
+感觉得到	gan jue de dao	11
+春光乍泄	chun guang zha xie	12
+非常复杂	fei chang fu za	14
+非常适合	fei chang shi he	16
+非常低	fei chang di	15
+非常高兴	fei chang gao xing	13
+感觉良好	gan jue liang hao	12
+大冒险	da mao xian	12
+厚乳	hou ru	14
+原电池	yuan dian chi	11
+厚米	hou mi	13
+厨师长	chu shi zhang	12
+百里香	bai li xiang	12
+耗时间	hao shi jian	12
+太紧张	tai jin zhang	12
+大吼大叫	da hou da jiao	11
+百听不厌	bai ting bu yan	11
+大喝一声	da he yi sheng	12
+大吵一架	da chao yi jia	11
+历史事实	li shi shi shi	12
+历史学者	li shi xue zhe	11
+历史潮流	li shi chao liu	11
+胡吃海喝	hu chi hai he	11
+历史小说	li shi xiao shuo	12
+历史名人	li shi ming ren	11
+历史舞台	li shi wu tai	12
+历史长河	li shi chang he	13
+帮别人	bang bie ren	13
+历史文献	li shi wen xian	12
+有车有房	you che you fang	12
+原因无他	yuan yin wu ta	12
+大连理工	da lian li gong	12
+厚黑学	hou hei xue	11
+有轨电车	you gui dian che	11
+咸鸭蛋	xian ya dan	11
+耐力赛	nai li sai	12
+大力推广	da li tui guang	12
+百转千回	bai zhuan qian hui	11
+三连音	san lian yin	12
+奇思妙想	qi si miao xiang	12
+布置任务	bu zhi ren wu	11
+大转弯	da zhuan wan	11
+太崩溃了	tai beng kui le	14
+大风车	da feng che	11
+大骨架	da gu jia	14
+悲惨世界	bei can shi jie	12
+有情有义	you qing you yi	12
+硬性规定	ying xing gui ding	12
+感悟到	gan wu dao	11
+悲惨遭遇	bei can zao yu	11
+雄性激素	xiong xing ji su	12
+奇异果	qi yi guo	11
+有恒心	you heng xin	11
+万粉	wan fen	16
+碎尸案	sui shi an	11
+奇怪的是	qi guai de shi	14
+三层楼	san ceng lou	11
+磁性材料	ci xing cai liao	11
+非必要	fei bi yao	12
+大展身手	da zhan shen shou	11
+研发部门	yan fa bu men	12
+大发作	da fa zuo	11
+寿司店	shou si dian	11
+太炸裂	tai zha lie	13
+在精神上	zai jing shen shang	12
+垄断市场	long duan shi chang	12
+确凿证据	que zao zheng ju	11
+大灾难	da zai nan	11
+大富大贵	da fu da gui	13
+夺宝奇兵	duo bao qi bing	11
+太空服	tai kong fu	11
+达咩	da mie	15
+三视图	san shi tu	11
+太空舱	tai kong cang	12
+太空行走	tai kong xing zou	11
+泰裤辣	tai ku la	18
+大宅门	da zhai men	11
+大家伙儿	da jia huo er	11
+达线	da xian	15
+面色苍白	mian se cang bai	11
+三角肌	san jiao ji	13
+非金融	fei jin rong	11
+有色眼镜	you se yan jing	12
+面包师	mian bao shi	11
+灰色收入	hui se shou ru	12
+三角钢琴	san jiao gang qin	12
+有句名言	you ju ming yan	11
+有名气	you ming qi	12
+面包机	mian bao ji	13
+古印度	gu yin du	12
+耐久度	nai jiu du	12
+面包店	mian bao dian	13
+砍瓜切菜	kan gua qie cai	11
+有所区别	you suo qu bie	13
+右后卫	you hou wei	12
+太拉了	tai la le	14
+有所增加	you suo zeng jia	12
+大后天	da hou tian	11
+百看不厌	bai kan bu yan	11
+百年一遇	bai nian yi yu	11
+克制不住	ke zhi bu zhu	11
+百年战争	bai nian zhan zheng	11
+大白鲨	da bai sha	12
+大排量	da pai liang	12
+右手边	you shou bian	12
+左手边	zuo shou bian	12
+研招办	yan zhao ban	11
+有所改善	you suo gai shan	13
+有所突破	you suo tu po	12
+太白金星	tai bai jin xing	11
+三年制	san nian zhi	11
+有所提高	you suo ti gao	12
+在技术上	zai ji shu shang	13
+碰撞检测	peng zhuang jian ce	11
+有据可查	you ju ke cha	11
+磁控管	ci kong guan	11
+原箱	yuan xiang	14
+故技重施	gu ji zhong shi	11
+压抑着	ya yi zhe	12
+有所准备	you suo zhun bei	11
+有失公允	you shi gong yun	11
+龙的传人	long de chuan ren	11
+压制住	ya zhi zhu	12
+奇拉比	qi la bi	16
+成反比	cheng fan bi	13
+非柜面	fei gui mian	15
+盛极而衰	sheng ji er shuai	11
+大模型	da mo xing	18
+三要素	san yao su	13
+成本上升	cheng ben shang sheng	12
+有样学样	you yang xue yang	12
+有机溶剂	you ji rong ji	11
+石板路	shi ban lu	11
+原木风	yuan mu feng	15
+原木色	yuan mu se	12
+硝酸钾	xiao suan jia	11
+奇物	qi wu	15
+奇兰	qi lan	13
+非标准	fei biao zhun	11
+成本费用	cheng ben fei yong	12
+在短期内	zai duan qi nei	13
+大箱子	da xiang zi	12
+大盘鸡	da pan ji	11
+面向用户	mian xiang yong hu	11
+面向未来	mian xiang wei lai	12
+大盘走势	da pan zou shi	11
+帮开	bang kai	13
+碳循环	tan xun huan	11
+有条理	you tiao li	13
+在生活上	zai sheng huo shang	12
+感知器	gan zhi qi	11
+成长史	cheng zhang shi	12
+感知力	gan zhi li	12
+大辞典	da ci dian	11
+大篇幅	da pian fu	13
+硬笔书法	ying bi shu fa	11
+在我心中	zai wo xin zhong	14
+原版书	yuan ban shu	12
+万箭穿心	wan jian chuan xin	11
+非生物	fei sheng wu	11
+百科知识	bai ke zhi shi	11
+三重门	san chong men	12
+压箱底	ya xiang di	11
+有益菌	you yi jun	11
+厚着脸皮	hou zhe lian pi	13
+龙头股	long tou gu	12
+有效载荷	you xiao zai he	12
+龙头老大	long tou lao da	11
+有益无害	you yi wu hai	11
+奋斗者	fen dou zhe	11
+太逆天了	tai ni tian le	15
+大差不大	da cha bu da	13
+硬道理	ying dao li	11
+大闹天宫	da nao tian gong	12
+大头照	da tou zhao	11
+奋斗史	fen dou shi	11
+大逆转	da ni zhuan	12
+龙门架	long men jia	11
+面部轮廓	mian bu lun kuo	11
+古装剧	gu zhuang ju	12
+故意犯罪	gu yi fan zui	11
+牵着手	qian zhuo shou	11
+太疲惫了	tai pi bei le	14
+故意伤害	gu yi shang hai	12
+破产倒闭	po chan dao bi	12
+有益健康	you yi jian kang	11
+成交率	cheng jiao lv	12
+太好了	tai hao le	14
+太妙了	tai miao le	11
+有好有坏	you hao you huai	13
+原始股	yuan shi gu	11
+大好事	da hao shi	11
+大好时机	da hao shi ji	11
+大好机会	da hao ji hui	11
+原始部落	yuan shi bu luo	11
+原始凭证	yuan shi ping zheng	11
+大公鸡	da gong ji	11
+三人成虎	san ren cheng hu	11
+大傻春	da sha chun	14
+悲伤地	bei shang di	11
+成倍增长	cheng bei zeng zhang	11
+成人教育	cheng ren jiao yu	12
+有价无市	you jia wu shi	11
+硬件平台	ying jian ping tai	11
+有件事	you jian shi	11
+三分法	san fen fa	11
+古代汉语	gu dai han yu	12
+非会员	fei hui yuan	11
+硬件加速	ying jian jia su	11
+非人类	fei ren lei	12
+三位数	san wei shu	12
+存储容量	cun chu rong liang	11
+在你看来	zai ni kan lai	12
+寿命长	shou ming zhang	12
+万人敌	wan ren di	11
+寿命短	shou ming duan	11
+有创造力	you chuang zao li	12
+硬件资源	ying jian zi yuan	11
+三人间	san ren jian	11
+有何意义	you he yi yi	12
+大众传播	da zhong chuan bo	11
+存储介质	cun chu jie zhi	11
+大众传媒	da zhong chuan mei	11
+成人化	cheng ren hua	11
+故作高深	gu zuo gao shen	11
+大众文化	da zhong wen hua	12
+压缩成	ya suo cheng	12
+三维动画	san wei dong hua	11
+历经沧桑	li jing cang sang	11
+在经济上	zai jing ji shang	12
+压缩器	ya suo qi	11
+在线吃瓜	zai xian chi gua	18
+大费周章	da fei zhou zhang	12
+碳纳米管	tan na mi guan	11
+在线视频	zai xian shi pin	12
+大红包	da hong bao	12
+成绩排名	cheng ji pai ming	12
+在结构上	zai jie gou shang	12
+硬纸板	ying zhi ban	11
+在线音乐	zai xian yin yue	12
+破纪录	po ji lu	12
+非比寻常	fei bi xun chang	11
+有丝分裂	you si fen lie	11
+大比分	da bi fen	12
+有缘分	you yuan fen	11
+压缩比	ya suo bi	12
+古文观止	gu wen guan zhi	11
+龙应台	long ying tai	11
+厨房用具	chu fang yong ju	11
+厨房用品	chu fang yong pin	11
+奉为圭臬	feng wei gui nie	12
+态度恶劣	tai du e lie	11
+面试题	mian shi ti	14
+厨房电器	chu fang dian qi	12
+大词典	da ci dian	12
+石膏板	shi gao ban	12
+有迹可循	you ji ke xun	13
+有话要说	you hua yao shuo	11
+奇迹般地	qi ji ban di	12
+态度端正	tai du duan zheng	11
+大户人家	da hu ren jia	12
+感谢您	gan xie nin	13
+态度强硬	tai du qiang ying	11
+胸式呼吸	xiong shi hu xi	11
+脏东西	zang dong xi	13
+股东权益	gu dong quan yi	12
+受限于	shou xian yu	14
+腾出来	teng chu lai	11
+受了伤	shou le shang	12
+肥鹅	fei e	14
+腓肠肌	fei chang ji	12
+月壤	yue rang	17
+腰腹部	yao fu bu	11
+膀胱经	pang guang jing	11
+脂肪组织	zhi fang zu zhi	12
+爵士鼓	jue shi gu	11
+爵士音乐	jue shi yin yue	11
+受过伤	shou guo shang	12
+受到牵连	shou dao qian lian	11
+脱下来	tuo xia lai	12
+受刺激	shou ci ji	12
+月球车	yue qiu che	12
+爱与恨	ai yu hen	11
+且初	qie chu	13
+甩不掉	shuai bu diao	11
+助播	zhu bo	14
+受到重视	shou dao zhong shi	12
+受到冲击	shou dao chong ji	12
+逐步形成	zhu bu xing cheng	12
+逐步完善	zhu bu wan shan	12
+逐步提高	zhu bu ti gao	12
+脑水肿	nao shui zhong	11
+脑海中	nao hai zhong	15
+月光族	yue guang zu	12
+及时发现	ji shi fa xian	13
+彩虹桥	cai hong qiao	12
+及时处理	ji shi chu li	12
+爱哭鬼	ai ku gui	11
+用力过度	yong li guo du	11
+肠胃炎	chang wei yan	12
+肌肉发达	ji rou fa da	11
+肌肉疲劳	ji rou pi lao	11
+采购价	cai gou jia	11
+肌肉组织	ji rou zu zhi	12
+爱情小说	ai qing xiao shuo	11
+脱裤子	tuo ku zi	12
+脸色苍白	lian se cang bai	12
+受够了	shou gou le	12
+月销量	yue xiao liang	12
+肥皂水	fei zao shui	11
+用手掌	yong shou zhang	11
+甩手掌柜	shuai shou zhang gui	11
+脚指头	jiao zhi tou	11
+脾气好	pi qi hao	12
+脑损伤	nao sun shang	12
+股票走势	gu piao zou shi	11
+采样器	cai yang qi	11
+肺栓塞	fei shuan se	11
+股票指数	gu piao zhi shu	12
+乳酸杆菌	ru suan gan jun	11
+股票代码	gu piao dai ma	12
+胖哥俩	pang ge lia	13
+股票价值	gu piao jia zhi	11
+服务者	fu wu zhe	11
+及物动词	ji wu dong ci	11
+脑科学	nao ke xue	12
+受委屈	shou wei qu	12
+肝移植	gan yi zhi	11
+服务化	fu wu hua	11
+肿瘤医院	zhong liu yi yuan	12
+腕关节	wan guan jie	12
+朊病毒	ruan bing du	11
+腺病毒	xian bing du	11
+服装品牌	fu zhuang pin pai	12
+服装类	fu zhuang lei	11
+服装行业	fu zhuang hang ye	12
+腰背痛	yao bei tong	11
+服装道具	fu zhuang dao ju	11
+貌美如花	mao mei ru hua	11
+服从性	fu cong xing	11
+受伤害	shou shang hai	12
+服从命令	fu cong ming ling	11
+月经期	yue jing qi	11
+肌细胞	ji xi bao	11
+脆弱不堪	cui ruo bu kan	11
+月经不调	yue jing bu diao	12
+月经周期	yue jing zhou qi	12
+悬疑剧	xuan yi ju	11
+肌红蛋白	ji hong dan bai	11
+悬疑片	xuan yi pian	12
+肠绞痛	chang jiao tong	11
+肺纤维化	fei xian wei hua	11
+脱离苦海	tuo li ku hai	11
+孕育出	yun yu chu	12
+用户服务	yong hu fu wu	11
+采访者	cai fang zhe	11
+脱离现实	tuo li xian shi	12
+用户注册	yong hu zhu ce	12
+用户量	yong hu liang	14
+脑卒中	nao zu zhong	11
+腾讯网	teng xun wang	11
+用户数量	yong hu shu liang	13
+脱离实际	tuo li shi ji	12
+股市行情	gu shi hang qing	11
+用户端	yong hu duan	11
+脱离群众	tuo li qun zhong	11
+脸谱化	lian pu hua	13
+塔菲	ta fei	14
+专项基金	zhuan xiang ji jin	11
+十七世纪	shi qi shi ji	12
+老黄历	lao huang li	11
+运营者	yun ying zhe	13
+规划表	gui hua biao	11
+过劳死	guo lao si	11
+规范字	gui fan zi	11
+无节制	wu jie zhi	12
+进项税额	jin xiang shui e	12
+运营部	yun ying bu	11
+示范作用	shi fan zuo yong	11
+过节费	guo jie fei	11
+坏孩子	huai hai zi	12
+露出破绽	lu chu po zhan	11
+地栽	di zai	15
+卖出去	mai chu qu	14
+赶出去	gan chu qu	12
+动了动	dong le dong	11
+考出来	kao chu lai	13
+赶出来	gan chu lai	11
+无限量	wu xian liang	12
+老队员	lao dui yuan	11
+乾隆年间	qian long nian jian	11
+卖出价	mai chu jia	11
+云堇	yun jin	14
+魂三	hun san	15
+云玩	yun wan	15
+云璃	yun li	15
+老戏骨	lao xi gu	12
+魂类	hun lei	15
+二叉树	er cha shu	13
+未能如愿	wei neng ru yuan	11
+云合	yun he	13
+真成了	zhen cheng le	11
+老面孔	lao mian kong	11
+考研班	kao yan ban	11
+老破小	lao po xiao	17
+二三流	er san liu	11
+老套路	lao tao lu	12
+动态图	dong tai tu	12
+直面屏	zhi mian ping	14
+真有实力	zhen you shi li	14
+专有名词	zhuan you ming ci	13
+截面积	jie mian ji	11
+动态效果	dong tai xiao guo	11
+十万人	shi wan ren	12
+动态变化	dong tai bian hua	12
+封面设计	feng mian she ji	12
+动脑子	dong nao zi	13
+求助于	qiu zhu yu	12
+坏脾气	huai pi qi	11
+二月份	er yue fen	12
+专用设备	zhuan yong she bei	11
+无用论	wu yong lun	12
+坦坦荡荡	tan tan dang dang	12
+鼓起勇气	gu qi yong qi	13
+增进感情	zeng jin gan qing	11
+填志愿	tian zhi yuan	13
+十二月份	shi er yue fen	12
+幸运地	xing yun di	12
+赶过去	gan guo qu	11
+专款专用	zhuan kuan zhuan yong	11
+越走越远	yue zou yue yuan	13
+进考场	jin kao chang	12
+填埋场	tian mai chang	11
+干坏事	gan huai shi	12
+堆起来	dui qi lai	12
+鼓起来	gu qi lai	11
+远远不如	yuan yuan bu ru	13
+走起路来	zou qi lu lai	11
+运动器材	yun dong qi cai	11
+无规则	wu gui ze	12
+超声炮	chao sheng pao	16
+真真实实	zhen zhen shi shi	12
+二者之间	er zhe zhi jian	12
+运动裤	yun dong ku	12
+十块钱	shi kuai qian	13
+土土的	tu tu de	15
+动动手	dong dong shou	11
+违规操作	wei gui cao zuo	12
+超越自我	chao yue zi wo	11
+垃圾站	la ji zhan	11
+求救信号	qiu jiu xin hao	11
+过去分词	guo qu fen ci	11
+元老级	yuan lao ji	11
+填线	tian xian	14
+越南语	yue nan yu	12
+需求方	xu qiu fang	13
+卖不出去	mai bu chu qu	14
+地下通道	di xia tong dao	11
+趁现在	chen xian zai	12
+云吞面	yun tun mian	11
+夫妻感情	fu qi gan qing	11
+十一月份	shi yi yue fen	12
+动一动	dong yi dong	12
+走不动	zou bu dong	11
+去一趟	qu yi tang	13
+越来越快	yue lai yue kuai	13
+无一幸免	wu yi xing mian	11
+越来越重	yue lai yue zhong	13
+直来直往	zhi lai zhi wang	11
+越来越低	yue lai yue di	14
+考不到	kao bu dao	12
+地球表面	di qiu biao mian	13
+过不下去	guo bu xia qu	12
+进不来	jin bu lai	12
+塌下来	ta xia lai	11
+救下来	jiu xia lai	11
+霸天虎	ba tian hu	13
+考不上	kao bu shang	14
+远不止	yuan bu zhi	13
+土豆泥	tu dou ni	13
+二游	er you	15
+超一流	chao yi liu	12
+动画电影	dong hua dian ying	14
+震天响	zhen tian xiang	11
+真不愧是	zhen bu kui shi	11
+真不容易	zhen bu rong yi	12
+真不错	zhen bu cuo	13
+二金	er jin	15
+二搭	er da	14
+卖不掉	mai bu diao	12
+无理要求	wu li yao qiu	11
+干一行	gan yi xing	11
+地球物理	di qiu wu li	12
+动画版	dong hua ban	13
+土豆片	tu dou pian	12
+地球科学	di qiu ke xue	12
+趋于稳定	qu yu wen ding	12
+二箱	er xiang	14
+动画短片	dong hua duan pian	12
+过于自信	guo yu zi xin	12
+地理知识	di li zhi shi	11
+夫妻间	fu qi jian	11
+超天酱	chao tian jiang	14
+远不如	yuan bu ru	15
+无副作用	wu fu zuo yong	11
+二命	er ming	14
+夫妻俩	fu qi lia	13
+地理信息	di li xin xi	12
+走一遍	zou yi bian	12
+动画设计	dong hua she ji	11
+考虑一下	kao lv yi xia	14
+走上正轨	zou shang zheng gui	12
+考虑不周	kao lv bu zhou	11
+赶上来	gan shang lai	11
+真皮沙发	zhen pi sha fa	12
+二战时期	er zhan shi qi	13
+起步晚	qi bu wan	12
+真皮层	zhen pi ceng	12
+无止尽	wu zhi jin	11
+颠锅	dian guo	16
+趁此机会	chen ci ji hui	12
+雨具先去	yu ju xian qu	14
+真卷	zhen juan	14
+起步价	qi bu jia	12
+未上市	wei shang shi	11
+教学区	jiao xue qu	11
+老油子	lao you zi	11
+过渡阶段	guo du jie duan	11
+却没能	que mei neng	12
+教学大纲	jiao xue da gang	12
+起源于	qi yuan yu	15
+无法形容	wu fa xing rong	12
+未尝不可	wei chang bu ke	12
+地沟油	di gou you	12
+露水河	lu shui he	11
+过渡时期	guo du shi qi	11
+十小时	shi xiao shi	11
+直流电机	zhi liu dian ji	11
+无法回答	wu fa hui da	12
+未注册	wei zhu ce	11
+过滤网	guo lv wang	11
+教学风格	jiao xue feng ge	11
+超常发挥	chao chang fa hui	12
+二当家	er dang jia	12
+无法解释	wu fa jie shi	13
+无法挽回	wu fa wan hui	12
+真没想到	zhen mei xiang dao	12
+教学科研	jiao xue ke yan	11
+坏消息	huai xiao xi	13
+无法自拔	wu fa zi ba	14
+教学资源	jiao xue zi yuan	12
+需注意	xu zhu yi	12
+教学效果	jiao xue xiao guo	11
+无法忍受	wu fa ren shou	13
+无法估量	wu fa gu liang	11
+无法弥补	wu fa mi bu	12
+无法比拟	wu fa bi ni	13
+教师职业	jiao shi zhi ye	11
+无暇顾及	wu xia gu ji	12
+过早地	guo zao di	12
+老师上课	lao shi shang ke	14
+老电影	lao dian ying	12
+超时空	chao shi kong	12
+韩廷	han ting	14
+教师资格	jiao shi zi ge	11
+塌房	ta fang	18
+直呼其名	zhi hu qi ming	11
+鼓足勇气	gu zu yong qi	11
+嘉然	jia ran	16
+二号机	er hao ji	11
+进口产品	jin kou chan pin	11
+二号线	er hao xian	11
+运输工具	yun shu gong ju	11
+无力感	wu li gan	13
+运输成本	yun shu cheng ben	12
+赶回去	gan hui qu	11
+救回来	jiu hui lai	12
+赶回来	gan hui lai	12
+增加一倍	zeng jia yi bei	11
+土力学	tu li xue	11
+动力电池	dong li dian chi	13
+无国界	wu guo jie	11
+教辅书	jiao fu shu	12
+增加收入	zeng jia shou ru	12
+动力系统	dong li xi tong	13
+无罪释放	wu zui shi fang	11
+雷兹	lei zi	15
+进风口	jin feng kou	11
+十几年来	shi ji nian lai	12
+协同效应	xie tong xiao ying	11
+协同作战	xie tong zuo zhan	11
+场观	chang guan	14
+无情地	wu qing di	12
+专培	zhuan pei	15
+越快越好	yue kuai yue hao	12
+专卡	zhuan ka	13
+坏心眼	huai xin yan	11
+真情流露	zhen qing liu lu	12
+喜剧演员	xi ju yan yuan	12
+喜剧电影	xi ju dian ying	11
+无刷电机	wu shua dian ji	11
+震慑力	zhen she li	11
+真性情	zhen xing qing	13
+喜剧之王	xi ju zhi wang	12
+赤壁之战	chi bi zhi zhan	12
+无心插柳	wu xin cha liu	11
+起飞前	qi fei qian	11
+喜剧效果	xi ju xiao guo	11
+无以为继	wu yi wei ji	11
+无异议	wu yi yi	11
+专业英语	zhuan ye ying yu	11
+专业队	zhuan ye dui	12
+专业型	zhuan ye xing	12
+专精于	zhuan jing yu	11
+专业学位	zhuan ye xue wei	12
+专业名词	zhuan ye ming ci	13
+专业本科	zhuan ye ben ke	11
+专业术语	zhuan ye shu yu	14
+专业科目	zhuan ye ke mu	12
+专业课程	zhuan ye ke cheng	13
+专业训练	zhuan ye xun lian	12
+无字幕	wu zi mu	11
+真实有效	zhen shi you xiao	12
+索博	suo bo	13
+无穷远	wu qiong yuan	11
+专家教授	zhuan jia jiao shou	11
+填空题	tian kong ti	13
+无穷尽	wu qiong jin	11
+超额完成	chao e wan cheng	11
+真空包装	zhen kong bao zhuang	11
+真实可信	zhen shi ke xin	12
+真实自我	zhen shi zi wo	11
+未完待续	wei wan dai xu	14
+索伯	suo bo	15
+专家级	zhuan jia ji	11
+未完结	wei wan jie	11
+真实度	zhen shi du	12
+未免太	wei mian tai	12
+南锣鼓巷	nan luo gu xiang	12
+起名叫	qi ming jiao	12
+运钞车	yun chao che	11
+无料	wu liao	14
+无名的人	wu ming de ren	13
+过饱和	guo bao he	11
+远单	yuan dan	13
+均匀分布	jun yun fen bu	12
+干饭人	gan fan ren	18
+动名词	dong ming ci	11
+直接参与	zhi jie can yu	12
+直接对话	zhi jie dui hua	11
+直接原因	zhi jie yuan yin	13
+替换成	ti huan cheng	13
+元气大伤	yuan qi da shang	12
+鼓舞士气	gu wu shi qi	11
+支撑不了	zhi cheng bu liao	11
+干的事	gan de shi	13
+丧失理智	sang shi li zhi	11
+起搏器	qi bo qi	12
+支持力	zhi chi li	11
+二手书	er shou shu	11
+支持性	zhi chi xing	11
+二手烟	er shou yan	11
+直接插入	zhi jie cha ru	11
+都指挥使	dou zhi hui shi	11
+老年痴呆	lao nian chi dai	12
+动手做	dong shou zuo	12
+地摊货	di tan huo	11
+堆排序	dui pai xu	11
+二手市场	er shou shi chang	12
+坦白讲	tan bai jiang	12
+考的高	kao de gao	15
+零排放	ling pai fang	11
+坦白说	tan bai shuo	13
+进可攻	jin ke gong	11
+走格子	zou ge zi	15
+无可取代	wu ke qu dai	11
+真本事	zhen ben shi	12
+翰林学士	han lin xue shi	11
+教材内容	jiao cai nei rong	12
+考核内容	kao he nei rong	11
+无可避免	wu ke bi mian	12
+颠覆性	dian fu xing	13
+真可怜	zhen ke lian	11
+规模宏大	gui mo hong da	11
+真材实料	zhen cai shi liao	12
+卖西瓜	mai xi gua	15
+需要的话	xu yao de hua	12
+未可知	wei ke zhi	11
+土木系	tu mu xi	11
+走极端	zou ji duan	12
+专栏作家	zhuan lan zuo jia	12
+专科医院	zhuan ke yi yuan	12
+专科医生	zhuan ke yi sheng	12
+求生存	qiu sheng cun	11
+堆积起来	dui ji qi lai	11
+趋向于	qu xiang yu	13
+堪称一绝	kan cheng yi jue	11
+远程桌面	yuan cheng zhuo mian	11
+起征点	qi zheng dian	12
+过敏源	guo min yuan	12
+专利号	zhuan li hao	11
+均衡器	jun heng qi	11
+载入史册	zai ru shi ce	12
+均衡性	jun heng xing	11
+老管家	lao guan jia	11
+十秒钟	shi miao zhong	11
+专利制度	zhuan li zhi du	12
+无处可去	wu chu ke qu	12
+动物模型	dong wu mo xing	11
+无处可逃	wu chu ke tao	11
+进入状态	jin ru zhuang tai	13
+坏毛病	huai mao bing	12
+动物奶	dong wu nai	14
+超乎寻常	chao hu xun chang	11
+未知领域	wei zhi ling yu	11
+求生欲	qiu sheng yu	12
+专科毕业	zhuan ke bi ye	12
+专利证书	zhuan li zheng shu	11
+进行谈判	jin xing tan pan	11
+十六世纪	shi liu shi ji	11
+培养出来	pei yang chu lai	13
+走亲戚	zou qin qi	11
+培养感情	pei yang gan qing	11
+二头肌	er tou ji	11
+协商一致	xie shang yi zhi	11
+培养目标	pei yang mu biao	12
+二次污染	er ci wu ran	11
+超前消费	chao qian xiao fei	12
+地痞流氓	di pi liu mang	11
+声音洪亮	sheng yin hong liang	11
+无差别	wu cha bie	13
+培养皿	pei yang min	12
+过半数	guo ban shu	11
+裁判报告	cai pan bao gao	14
+封闭系统	feng bi xi tong	12
+无症状	wu zheng zhuang	13
+截拳道	jie quan dao	12
+专门人才	zhuan men ren cai	11
+十六强	shi liu qiang	11
+老鼠药	lao shu yao	11
+真好玩	zhen hao wan	11
+雪王	xue wang	15
+朝九晚五	chao jiu wan wu	13
+封建时代	feng jian shi dai	12
+二女儿	er nv er	12
+封建制度	feng jian zhi du	12
+未婚先孕	wei hun xian yun	11
+城建税	cheng jian shui	11
+夫妇俩	fu fu lia	11
+十八世纪	shi ba shi ji	12
+过保了	guo bao le	15
+越做越	yue zuo yue	13
+专任教师	zhuan ren jiao shi	11
+无人直播	wu ren zhi bo	13
+替代者	ti dai zhe	11
+未公开	wei gong kai	11
+老人与海	lao ren yu hai	12
+动作游戏	dong zuo you xi	14
+二分法	er fen fa	12
+十分激烈	shi fen ji lie	11
+十分满意	shi fen man yi	11
+十分明确	shi fen ming que	11
+过段时间	guo duan shi jian	13
+动作电位	dong zuo dian wei	11
+二段跳	er duan tiao	11
+十分困难	shi fen kun nan	12
+救命恩人	jiu ming en ren	11
+赶集网	gan ji wang	11
+十分必要	shi fen bi yao	12
+动作类	dong zuo lei	11
+零糖	ling tang	14
+过人之处	guo ren zhi chu	13
+十分相似	shi fen xiang si	12
+无人知晓	wu ren zhi xiao	12
+十分重视	shi fen zhong shi	12
+替代物	ti dai wu	11
+十分复杂	shi fen fu za	12
+真他妈	zhen ta ma	12
+教你做	jiao ni zuo	11
+零命	ling ming	15
+进货价	jin huo jia	11
+十分高兴	shi fen gao xing	11
+协会主席	xie hui zhu xi	11
+无线耳机	wu xian er ji	11
+无纺布	wu fang bu	11
+直线运动	zhi xian yun dong	11
+无线连接	wu xian lian jie	11
+击弦机	ji xian ji	11
+霰弹枪	xian dan qiang	12
+增强版	zeng qiang ban	12
+增强体质	zeng qiang ti zhi	12
+无语子	wu yu zi	18
+卖房子	mai fang zi	12
+老谋子	lao mou zi	11
+真诚地	zhen cheng di	13
+教育培养	jiao yu pei yang	11
+进度表	jin du biao	11
+协调一致	xie tiao yi zhi	11
+考试内容	kao shi nei rong	14
+需谨慎	xu jin shen	13
+超广角	chao guang jiao	14
+考试制度	kao shi zhi du	11
+干衣机	gan yi ji	12
+元认知	yuan ren zhi	12
+无广告	wu guang gao	13
+无论怎样	wu lun zen yang	13
+起诉状	qi su zhuang	12
+协方差	xie fang cha	11
+无语住了	wu yu zhu le	14
+教育领域	jiao yu ling yu	12
+考试分数	kao shi fen shu	12
+考试合格	kao shi he ge	11
+真让人	zhen rang ren	12
+考试费	kao shi fei	12
+过户费	guo hu fei	11
+卖方市场	mai fang shi chang	11
+正式工	zheng shi gong	11
+一项项	yi xiang xiang	11
+死翘翘	si qiao qiao	12
+不甚了解	bu shen liao jie	12
+理工大	li gong da	11
+带节奏	dai jie zou	18
+一切都在	yi qie dou zai	13
+两荤一素	liang hun yi su	14
+一切正常	yi qie zheng chang	13
+副董事长	fu dong shi zhang	11
+一式两份	yi shi liang fen	11
+一切顺利	yi qie shun li	13
+王熙凤	wang xi feng	12
+理工类	li gong lei	13
+型格	xing ge	14
+不划算	bu hua suan	14
+珍藏版	zhen cang ban	11
+青藏线	qing cang xian	11
+两节课	liang jie ke	12
+环卫工人	huan wei gong ren	12
+一出戏	yi chu xi	11
+再也不能	zai ye bu neng	13
+不逊于	bu xun yu	12
+再也不是	zai ye bu shi	13
+列出来	lie chu lai	14
+弄出来	nong chu lai	13
+再也不会	zai ye bu hui	14
+不降反升	bu jiang fan sheng	11
+一阳指	yi yang zhi	11
+副队长	fu dui zhang	12
+熬出头	ao chu tou	12
+开了门	kai le men	11
+开了个	kai le ge	14
+一通百通	yi tong bai tong	11
+正对面	zheng dui mian	11
+不难理解	bu nan li jie	14
+一巴掌	yi ba zhang	14
+不难看出	bu nan kan chu	14
+不难想象	bu nan xiang xiang	12
+不对称性	bu dui cheng xing	11
+至冬	zhi dong	14
+正对着	zheng dui zhe	12
+不对头	bu dui tou	11
+不骗你	bu pian ni	11
+两大阵营	liang da zhen ying	11
+表达出来	biao da chu lai	14
+不太能	bu tai neng	13
+还原成	huan yuan cheng	12
+互有胜负	hu you sheng fu	12
+表达形式	biao da xing shi	12
+互帮互助	hu bang hu zhu	12
+一砖一瓦	yi zhuan yi wa	11
+正确理解	zheng que li jie	12
+表面现象	biao mian xian xiang	12
+不大一样	bu da yi yang	12
+不破不立	bu po bu li	12
+事故责任	shi gu ze ren	11
+速成班	su cheng ban	11
+正面战场	zheng mian zhan chang	12
+平面波	ping mian bo	12
+青春活力	qing chun huo li	11
+不大清楚	bu da qing chu	11
+表面温度	biao mian wen du	12
+下三路	xia san lu	11
+环顾四周	huan gu si zhou	12
+表达思想	biao da si xiang	11
+表达力	biao da li	11
+青春岁月	qing chun sui yue	11
+平面几何	ping mian ji he	12
+副研究员	fu yan jiu yuan	11
+事成之后	shi cheng zhi hou	11
+一面镜子	yi mian jing zi	12
+画面质量	hua mian zhi liang	11
+正确看待	zheng que kan dai	11
+青春年华	qing chun nian hua	11
+不太可能	bu tai ke neng	15
+不大可能	bu da ke neng	13
+不太想	bu tai xiang	13
+天造	tian zao	14
+青春片	qing chun pian	12
+一大笔钱	yi da bi qian	13
+不在意	bu zai yi	14
+不成问题	bu cheng wen ti	14
+正面交锋	zheng mian jiao feng	11
+更有意义	geng you yi yi	13
+不大好	bu da hao	13
+不太会	bu tai hui	14
+一帮人	yi bang ren	13
+两万人	liang wan ren	11
+平面化	ping mian hua	11
+正确引导	zheng que yin dao	11
+不成比例	bu cheng bi li	12
+表达方法	biao da fang fa	11
+正确方向	zheng que fang xiang	11
+事故率	shi gu lv	11
+不成文	bu cheng wen	11
+青甘	qing gan	14
+一脸茫然	yi lian mang ran	12
+弄脏了	nong zang le	11
+一肚子气	yi du zi qi	11
+不服输	bu fu shu	13
+理肤泉	li fu quan	11
+不服气	bu fu qi	13
+不及格	bu ji ge	14
+副县长	fu xian zhang	12
+下腹部	xia fu bu	11
+五脏俱全	wu zang ju quan	12
+不用谢	bu yong xie	12
+还用说	hai yong shuo	11
+下载工具	xia zai gong ju	11
+环境工程	huan jing gong cheng	13
+表露出	biao lu chu	12
+弄坏了	nong huai le	12
+平均寿命	ping jun shou ming	13
+开动脑筋	kai dong nao jin	11
+带进去	dai jin qu	12
+下地干活	xia di gan huo	11
+下雪天	xia xue tian	11
+天塌下来	tian ta xia lai	11
+环境恶劣	huan jing e lie	12
+现场表演	xian chang biao yan	12
+玩起来	wan qi lai	14
+夹起来	jia qi lai	11
+带进来	dai jin lai	11
+平均速度	ping jun su du	12
+球场上	qiu chang shang	14
+正赶上	zheng gan shang	12
+环境治理	huan jing zhi li	11
+环境光	huan jing guang	12
+平均海拔	ping jun hai ba	11
+一壶酒	yi hu jiu	11
+正规渠道	zheng gui qu dao	12
+平均温度	ping jun wen du	12
+下载量	xia zai liang	13
+不堵车	bu du che	11
+表示同意	biao shi tong yi	12
+一击必杀	yi ji bi sha	12
+平均收入	ping jun shou ru	13
+死者家属	si zhe jia shu	12
+两者之间	liang zhe zhi jian	14
+两块钱	liang kuai qian	13
+一无所长	yi wu suo chang	11
+还过得去	hai guo de qu	12
+现场版	xian chang ban	12
+不过关	bu guo guan	13
+下载站	xia zai zhan	11
+互动关系	hu dong guan xi	11
+表示歉意	biao shi qian yi	12
+平均分配	ping jun fen pei	12
+不求人	bu qiu ren	11
+平均线	ping jun xian	12
+下载方式	xia zai fang shi	12
+素未谋面	su wei mou mian	12
+下地库	xia di ku	14
+整形医院	zheng xing yi yuan	11
+玻璃幕墙	bo li mu qiang	11
+一束花	yi shu hua	11
+整顿职场	zheng dun zhi chang	14
+整理出来	zheng li chu lai	14
+表现出色	biao xian chu se	13
+死不承认	si bu cheng ren	11
+一带而过	yi dai er guo	11
+天下大同	tian xia da tong	11
+珠玉在前	zhu yu zai qian	12
+下不去	xia bu qu	12
+吞下去	tun xia qu	11
+一志	yi zhi	14
+熬不过	ao bu guo	11
+平静下来	ping jing xia lai	13
+不理不睬	bu li bu cai	11
+平天下	ping tian xia	11
+带不带	dai bu dai	11
+天天开心	tian tian kai xin	11
+静下来	jing xia lai	13
+互惠互利	hu hui hu li	11
+开开眼	kai kai yan	11
+下班时间	xia ban shi jian	13
+一顿输出	yi dun shu chu	15
+玩不转	wan bu zhuan	12
+一致同意	yi zhi tong yi	11
+静下心来	jing xia xin lai	14
+一盏灯	yi zhan deng	12
+正整数	zheng zheng shu	11
+天天神券	tian tian shen quan	13
+整形外科	zheng xing wai ke	11
+一两句话	yi liang ju hua	12
+不死鸟	bu si niao	12
+一扶	yi fu	14
+一卸	yi xie	14
+整形手术	zheng xing shou shu	11
+还珠格格	huan zhu ge ge	12
+副班长	fu ban zhang	11
+琵琶行	pi pa xing	11
+逼不得已	bi bu de yi	11
+珍珠奶茶	zhen zhu nai cha	11
+弄不好	nong bu hao	12
+武王伐纣	wu wang fa zhou	11
+熬不住	ao bu zhu	11
+一绪	yi xu	13
+五费	wu fei	15
+一再强调	yi zai qiang diao	12
+平整度	ping zheng du	11
+静止不动	jing zhi bu dong	12
+不眠不休	bu mian bu xiu	11
+一眨眼	yi zha yan	12
+开眼界	kai yan jie	11
+一眼看穿	yi yan kan chuan	11
+一步棋	yi bu qi	11
+与此相关	yu ci xiang guan	11
+五虎将	wu hu jiang	11
+到此结束	dao ci jie shu	13
+正肩	zheng jian	13
+下学期	xia xue qi	13
+环游世界	huan you shi jie	12
+表演艺术	biao yan yi shu	11
+一流大学	yi liu da xue	12
+两小无猜	liang xiao wu cai	11
+来源不明	lai yuan bu ming	11
+正当理由	zheng dang li you	12
+更深一层	geng shen yi ceng	12
+不温不火	bu wen bu huo	13
+政治事件	zheng zhi shi jian	11
+政治理念	zheng zhi li nian	11
+五小时	wu xiao shi	11
+恶劣影响	e lie ying xiang	11
+开学典礼	kai xue dian li	12
+不满情绪	bu man qing xu	11
+开小灶	kai xiao zao	11
+不当之处	bu dang zhi chu	12
+政治宣传	zheng zhi xuan chuan	11
+一小包	yi xiao bao	11
+一举多得	yi ju duo de	12
+一水儿	yi shui er	11
+政治势力	zheng zhi shi li	11
+弄清楚	nong qing chu	14
+下水管	xia shui guan	11
+不当得利	bu dang de li	12
+表演系	biao yan xi	11
+政治立场	zheng zhi li chang	12
+刺激作用	ci ji zuo yong	11
+副省级	fu sheng ji	11
+亚洲纪录	ya zhou ji lu	11
+一堂课	yi tang ke	12
+不早了	bu zao le	11
+不是故意	bu shi gu yi	12
+平时成绩	ping shi cheng ji	12
+表明态度	biao ming tai du	11
+一览无遗	yi lan wu yi	11
+不明真相	bu ming zhen xiang	13
+两晚上	liang wan shang	14
+不暧昧	bu ai mei	13
+带电粒子	dai dian li zi	12
+灭蚊灯	mie wen deng	14
+一时之间	yi shi zhi jian	12
+一时冲动	yi shi chong dong	12
+更是如此	geng shi ru ci	14
+正是如此	zheng shi ru ci	12
+下影线	xia ying xian	12
+不明朗	bu ming lang	12
+不中用	bu zhong yong	11
+不吭声	bu keng sheng	11
+不踩坑	bu cai keng	16
+不吃不喝	bu chi bu he	12
+画中画	hua zhong hua	11
+吞口水	tun kou shui	11
+整活	zheng huo	18
+吞咽困难	tun yan kun nan	11
+不顺心	bu shun xin	12
+两只手	liang zhi shou	13
+整板	zheng ban	15
+武器系统	wu qi xi tong	12
+还跟着	hai gen zhe	11
+五味杂陈	wu wei za chen	12
+不听使唤	bu ting shi huan	11
+带编	dai bian	14
+不听话	bu ting hua	13
+珍贵文物	zhen gui wen wu	11
+开国功臣	kai guo gong chen	11
+开胃菜	kai wei cai	11
+一力辽	yi li liao	13
+整车厂	zheng che chang	12
+带回去	dai hui qu	13
+天圆地方	tian yuan di fang	11
+致力于	zhi li yu	15
+下车时	xia che shi	11
+两辆车	liang liang che	12
+一圈圈	yi quan quan	11
+下围棋	xia wei qi	12
+一团乱	yi tuan luan	11
+再回首	zai hui shou	11
+正因如此	zheng yin ru ci	13
+不连贯	bu lian guan	12
+不输给	bu shu gei	12
+一较高下	yi jiao gao xia	12
+现切	xian qie	14
+曹髦	cao mao	16
+不内耗	bu nei hao	14
+不见不散	bu jian bu san	11
+再贴现	zai tie xian	11
+天崩开局	tian beng kai ju	13
+歪曲事实	wai qu shi shi	11
+理财师	li cai shi	12
+不见踪影	bu jian zong ying	12
+现炸	xian zha	15
+两命	liang ming	14
+画册设计	hua ce she ji	12
+不敢恭维	bu gan gong wei	12
+整懵了	zheng meng le	15
+开发阶段	kai fa jie duan	12
+开发成本	kai fa cheng ben	13
+开发进度	kai fa jin du	11
+不惜一切	bu xi yi qie	11
+不屑于	bu xie yu	14
+不懂事	bu dong shi	13
+恶性事件	e xing shi jian	11
+开发软件	kai fa ruan jian	11
+开发周期	kai fa zhou qi	12
+开发技术	kai fa ji shu	11
+不尽相同	bu jin xiang tong	14
+一层楼	yi ceng lou	12
+两层楼	liang ceng lou	11
+副局长	fu ju zhang	12
+不惜牺牲	bu xi xi sheng	11
+正忙着	zheng mang zhe	11
+理性分析	li xing fen xi	12
+不惜代价	bu xi dai jia	11
+殖民统治	zhi min tong zhi	11
+开发方式	kai fa fang shi	12
+开发计划	kai fa ji hua	11
+事业成功	shi ye cheng gong	11
+不断丰富	bu duan feng fu	11
+球类运动	qiu lei yun dong	12
+不断进步	bu duan jin bu	13
+玉米油	yu mi you	12
+不断深入	bu duan shen ru	12
+不断改进	bu duan gai jin	12
+不断前进	bu duan qian jin	12
+不社恐	bu she kong	14
+死定了	si ding le	12
+现实存在	xian shi cun zai	11
+不礼貌	bu li mao	12
+开塞露	kai sai lu	11
+事实真相	shi shi zhen xiang	12
+正字法	zheng zi fa	11
+事实性	shi shi xing	11
+现实情况	xian shi qing kuang	13
+一家之主	yi jia zhi zhu	11
+互补色	hu bu se	12
+珠宝首饰	zhu bao shou shi	11
+一家亲	yi jia qin	11
+现实状况	xian shi zhuang kuang	11
+事实如此	shi shi ru ci	11
+不安分	bu an fen	12
+下馆子	xia guan zi	12
+理解能力	li jie neng li	14
+一饮而尽	yi yin er jin	12
+现金支付	xian jin zhi fu	11
+一错再错	yi cuo zai cuo	11
+环岛路	huan dao lu	11
+一键连招	yi jian lian zhao	13
+不解风情	bu jie feng qing	11
+不多见	bu duo jian	13
+不留情面	bu liu qing mian	11
+不够看	bu gou kan	12
+不争气	bu zheng qi	13
+下象棋	xia xiang qi	12
+正负极	zheng fu ji	11
+不够格	bu gou ge	12
+副镇长	fu zhen zhang	11
+不乐意	bu le yi	13
+现金交易	xian jin jiao yi	11
+五金件	wu jin jian	12
+两句话	liang ju hua	14
+整句话	zheng ju hua	12
+形象设计	xing xiang she ji	11
+环氧彩砂	huan yang cai sha	13
+正反两面	zheng fan liang mian	12
+玩的开心	wan de kai xin	16
+死的死	si de si	11
+不打紧	bu da jin	11
+到的早	dao de zao	13
+天气情况	tian qi qing kuang	11
+天气炎热	tian qi yan re	11
+毒气室	du qi shi	11
+一年多来	yi nian duo lai	11
+正反馈	zheng fan kui	14
+一年制	yi nian zhi	12
+五年制	wu nian zhi	12
+正反手	zheng fan shou	11
+副所长	fu suo zhang	11
+武打片	wu da pian	11
+天气状况	tian qi zhuang kuang	11
+副反应	fu fan ying	12
+平板式	ping ban shi	12
+互相攻击	hu xiang gong ji	11
+一棍子	yi gun zi	11
+互相联系	hu xiang lian xi	11
+互相矛盾	hu xiang mao dun	11
+死要面子	si yao mian zi	11
+下楼去	xia lou qu	11
+互相理解	hu xiang li jie	12
+互相残杀	hu xiang can sha	11
+一概不知	yi gai bu zhi	11
+不可否认	bu ke fou ren	15
+严格来说	yan ge lai shuo	14
+到极点	dao ji dian	13
+互相学习	hu xiang xue xi	12
+互相监督	hu xiang jian du	12
+互相转化	hu xiang zhuan hua	11
+不要内耗	bu yao nei hao	13
+两本书	liang ben shu	15
+整本书	zheng ben shu	14
+武术家	wu shu jia	12
+不相容	bu xiang rong	12
+正相反	zheng xiang fan	12
+武术指导	wu shu zhi dao	12
+理想气体	li xiang qi ti	11
+下楼梯	xia lou ti	11
+互相配合	hu xiang pei he	12
+副校长	fu xiao zhang	13
+不相称	bu xiang chen	11
+青柑普洱	qing gan pu er	14
+互相促进	hu xiang cu jin	11
+不要命	bu yao ming	13
+两极化	liang ji hua	12
+严格说来	yan ge shuo lai	11
+素材库	su cai ku	13
+不称职	bu chen zhi	12
+不得劲	bu de jin	11
+严重威胁	yan zhong wei xie	12
+严重破坏	yan zhong po huai	12
+平衡感	ping heng gan	12
+平躺在	ping tang zai	11
+平衡态	ping heng tai	12
+两条腿	liang tiao tui	13
+带我去	dai wo qu	14
+不得志	bu de zhi	12
+与我无关	yu wo wu guan	12
+不知真假	bu zhi zhen jia	11
+天生一对	tian sheng yi dui	11
+死循环	si xun huan	13
+一等一	yi deng yi	12
+严重不足	yan zhong bu zu	13
+平衡常数	ping heng chang shu	11
+到处跑	dao chu pao	13
+不知足	bu zhi zu	11
+下午喝	xia wu he	13
+一长串	yi chang chuan	12
+两条路线	liang tiao lu xian	11
+玩得转	wan de zhuan	11
+正版软件	zheng ban ruan jian	11
+不知情	bu zhi qing	13
+来得快	lai de kuai	12
+不知悔改	bu zhi hui gai	11
+平衡性	ping heng xing	14
+不算数	bu suan shu	11
+五香粉	wu xiang fen	12
+现役军人	xian yi jun ren	11
+一毛钱	yi mao qian	13
+五毛钱	wu mao qian	12
+一秒钟	yi miao zhong	14
+两秒钟	liang miao zhong	11
+严重危害	yan zhong wei hai	11
+一稿多投	yi gao duo tou	11
+严重错误	yan zhong cuo wu	11
+不升反降	bu sheng fan jiang	11
+一身反骨	yi shen fan gu	13
+不透气	bu tou qi	12
+不知所谓	bu zhi suo wei	12
+事物本质	shi wu ben zhi	11
+副处长	fu chu zhang	12
+副行长	fu hang zhang	12
+一般般	yi ban ban	14
+事务处理	shi wu chu li	11
+事务管理	shi wu guan li	11
+不管怎么	bu guan zen me	13
+王牌竞速	wang pai jing su	14
+不知疲倦	bu zhi pi juan	12
+副科级	fu ke ji	11
+正科级	zheng ke ji	11
+两条线	liang tiao xian	13
+整篇文章	zheng pian wen zhang	13
+再次出现	zai ci chu xian	13
+不美观	bu mei guan	12
+不曾有过	bu ceng you guo	11
+刺痛感	ci tong gan	11
+平头百姓	ping tou bai xing	11
+副总裁	fu zong cai	13
+下着雨	xia zhe yu	11
+开卷考试	kai juan kao shi	11
+不疼不痒	bu teng bu yang	11
+五音不全	wu yin bu quan	12
+开阔眼界	kai kuo yan jie	12
+不单是	bu dan shi	13
+残次品	can ci pin	12
+开瓶器	kai ping qi	11
+开着车	kai zhe che	13
+更新快	geng xin kuai	11
+再次发生	zai ci fa sheng	12
+不间断	bu jian duan	13
+开阔视野	kai kuo shi ye	12
+融资额	rong zi e	11
+不交社保	bu jiao she bao	15
+平打	ping da	13
+开关插座	kai guan cha zuo	11
+整首歌	zheng shou ge	14
+副部长	fu bu zhang	12
+不关我事	bu guan wo shi	11
+至尊版	zhi zun ban	11
+致癌物质	zhi ai wu zhi	12
+副产物	fu chan wu	11
+歪着头	wai zhe tou	11
+不单单是	bu dan dan shi	14
+带状疱疹	dai zhuang pao zhen	11
+副总经理	fu zong jing li	12
+两门课	liang men ke	13
+不好受	bu hao shou	12
+不好玩	bu hao wan	13
+不好不坏	bu hao bu huai	11
+不妨一试	bu fang yi shi	11
+一刀斩	yi dao zhan	11
+不好办	bu hao ban	11
+不忍心	bu ren xin	13
+夹杂着	jia za zhe	13
+两姐妹	liang jie mei	11
+严肃认真	yan su ren zhen	12
+一体式	yi ti shi	12
+整合营销	zheng he ying xiao	11
+再保险	zai bao xian	12
+事件驱动	shi jian qu dong	12
+现代感	xian dai gan	12
+不分胜负	bu fen sheng fu	11
+带你去	dai ni qu	13
+天使城	tian shi cheng	14
+更优越	geng you yue	11
+素食者	su shi zhe	11
+不分场合	bu fen chang he	11
+两件事	liang jian shi	14
+整件事	zheng jian shi	12
+现代战争	xian dai zhan zheng	12
+现代汉语	xian dai han yu	14
+不全是	bu quan shi	13
+一段路	yi duan lu	12
+一个男孩	yi ge nan hai	12
+开货车	kai huo che	15
+不合逻辑	bu he luo ji	12
+武侠剧	wu xia ju	12
+至今已有	zhi jin yi you	12
+不合情理	bu he qing li	11
+不领情	bu ling qing	11
+不分昼夜	bu fen zhou ye	11
+五位数	wu wei shu	12
+一代宗师	yi dai zong shi	14
+整体实力	zheng ti shi li	13
+一念之间	yi nian zhi jian	12
+不会错	bu hui cuo	12
+一分钱	yi fen qian	15
+不值钱	bu zhi qian	14
+不像样	bu xiang yang	11
+副会长	fu hui zhang	12
+正合适	zheng he shi	12
+理化生	li hua sheng	11
+一个箭步	yi ge jian bu	11
+不合算	bu he suan	11
+现代版	xian dai ban	11
+不合身	bu he shen	11
+不含税	bu han shui	11
+整体利益	zheng ti li yi	11
+不介意	bu jie yi	14
+现货交易	xian huo jiao yi	11
+再创新高	zai chuang xin gao	12
+一段段	yi duan duan	12
+不分伯仲	bu fen bo zhong	12
+平仓线	ping cang xian	15
+现代诗	xian dai shi	13
+现代文学	xian dai wen xue	12
+现代诗歌	xian dai shi ge	11
+开会讨论	kai hui tao lun	12
+环绕声	huan rao sheng	11
+副经理	fu jing li	11
+正弦波	zheng xian bo	12
+一统江湖	yi tong jiang hu	11
+蚕丝被	can si bei	11
+一线希望	yi xian xi wang	11
+一张白纸	yi zhang bai zhi	13
+两张牌	liang zhang pai	12
+环绕着	huan rao zhe	12
+一级代理	yi ji dai li	11
+一贯作风	yi guan zuo feng	11
+不设防	bu she fang	11
+死亡威胁	si wang wei xie	11
+速度感	su du gan	11
+不计成本	bu ji cheng ben	12
+豆腐脑	dou fu nao	12
+恶魔城	e mo cheng	13
+不放过	bu fang guo	13
+开放平台	kai fang ping tai	13
+一说到	yi shuo dao	12
+不讲理	bu jiang li	13
+更为严重	geng wei yan zhong	12
+一言不合	yi yan bu he	12
+不高不低	bu gao bu di	11
+不谦虚	bu qian xu	11
+刑诉法	xing su fa	11
+开放注册	kai fang zhu ce	11
+不良少年	bu liang shao nian	12
+班味	ban wei	18
+不良嗜好	bu liang shi hao	11
+不认账	bu ren zhang	11
+不良习惯	bu liang xi guan	12
+死读书	si du shu	11
+不变性	bu bian xing	12
+不良情绪	bu liang qing xu	12
+不诚实	bu cheng shi	11
+互为补充	hu wei bu chong	11
+平底锅	ping di guo	13
+开户银行	kai hu yin hang	11
+下课后	xia ke hou	12
+不良后果	bu liang hou guo	12
+不计后果	bu ji hou guo	11
+理论指导	li lun zhi dao	11
+天府机场	tian fu ji chang	14
+恶语相向	e yu xiang xiang	12
+不请自来	bu qing zi lai	15
+更为重要	geng wei zhong yao	14
+不论怎样	bu lun zen yang	11
+开放系统	kai fang xi tong	12
+不良行为	bu liang xing wei	11
+不讲道理	bu jiang dao li	13
+不计前嫌	bu ji qian xian	11
+不论如何	bu lun ru he	12
+下底传中	xia di chuan zhong	11
+理论依据	li lun yi ju	12
+正方体	zheng fang ti	11
+不论什么	bu lun shen me	12
+更让人	geng rang ren	14
+副主编	fu zhu bian	11
+不良率	bu liang lv	12
+虚功原理	xu gong yuan li	11
+卡通人物	ka tong ren wu	11
+桌面环境	zhuo mian huan jing	11
+桌面上	zhuo mian shang	13
+睁大眼睛	zheng da yan jing	12
+鼎盛时期	ding sheng shi qi	13
+占有优势	zhan you you shi	11
+上百人	shang bai ren	12
+卡脖子	qia bo zi	12
+睡过去	shui guo qu	12
+皮下脂肪	pi xia zhi fang	12
+睁开眼	zheng kai yan	13
+战死沙场	zhan si sha chang	11
+睡一觉	shui yi jiao	13
+上下册	shang xia ce	12
+卤素灯	lu su deng	11
+上下床	shang xia chuang	11
+瞎琢磨	xia zuo mo	11
+卡码	ka ma	13
+上眼皮	shang yan pi	11
+眨眼睛	zha yan jing	11
+餐桌上	can zhuo shang	13
+眯眯眼	mi mi yan	12
+眼眶里	yan kuang li	11
+卡维	ka wei	14
+眼皮底下	yan pi di xia	12
+上学时	shang xue shi	13
+睡觉时	shui jiao shi	13
+睡觉时间	shui jiao shi jian	11
+上涨幅度	shang zhang fu du	11
+凸显出	tu xian chu	12
+此时此地	ci shi ci di	11
+肯吃苦	ken chi ku	11
+战灰	zhan hui	15
+点淘	dian tao	14
+上吊自杀	shang diao zi sha	11
+鼎力支持	ding li zhi chi	11
+战略地位	zhan lve di wei	11
+战略眼光	zhan lve yan guang	12
+战略战术	zhan lve zhan shu	12
+战国时期	zhan guo shi qi	13
+战国时代	zhan guo shi dai	13
+卡车司机	ka che si ji	12
+战略要地	zhan lve yao di	11
+战略部署	zhan lve bu shu	11
+卤货	lu huo	14
+虚惊一场	xu jing yi chang	11
+虚心学习	xu xin xue xi	11
+上层社会	shang ceng she hui	12
+虚心接受	xu xin jie shou	12
+旧书店	jiu shu dian	11
+皮糙肉厚	pi cao rou hou	11
+战争场面	zhan zheng chang mian	11
+占多数	zhan duo shu	12
+餐饮行业	can yin hang ye	13
+皮包公司	pi bao gong si	12
+具象化	ju xiang hua	13
+战争论	zhan zheng lun	11
+瞎折腾	xia zhe teng	12
+虚拟地址	xu ni di zhi	11
+虚拟环境	xu ni huan jing	11
+虚拟现实	xu ni xian shi	13
+虚拟空间	xu ni kong jian	12
+瞎指挥	xia zhi hui	12
+上热门	shang re men	18
+虚拟人	xu ni ren	11
+占据主动	zhan ju zhu dong	11
+虚拟语气	xu ni yu qi	12
+睡梦中	shui meng zhong	11
+目标性	mu biao xing	11
+上述情况	shang shu qing kuang	12
+目标群体	mu biao qun ti	12
+卡片式	ka pian shi	11
+眼科医院	yan ke yi yuan	12
+眼科医生	yan ke yi sheng	12
+步入正轨	bu ru zheng gui	12
+皮条客	pi tiao ke	11
+具身智能	ju shen zhi neng	18
+上千人	shang qian ren	12
+战斗能力	zhan dou neng li	12
+眼前一亮	yan qian yi liang	14
+眯着眼	mi zhuo yan	11
+战斗意志	zhan dou yi zhi	11
+上半部	shang ban bu	11
+上传下达	shang chuan xia da	11
+上传下载	shang chuan xia zai	11
+具体步骤	ju ti bu zhou	12
+具体安排	ju ti an pai	11
+具体做法	ju ti zuo fa	13
+眼保健操	yan bao jian cao	12
+具体分析	ju ti fen xi	14
+占领市场	zhan ling shi chang	12
+紫盖	zi gai	13
+上级部门	shang ji bu men	11
+虔诚地	qian cheng di	11
+上床睡觉	shang chuang shui jiao	12
+虚度光阴	xu du guang yin	11
+上课时	shang ke shi	13
+频率响应	pin lv xiang ying	11
+占为己有	zhan wei ji you	11
+旧唐书	jiu tang shu	13
+盼望着	pan wang zhe	12
+上证综指	shang zheng zong zhi	12
+光荣革命	guang rong ge ming	11
+满阶	man jie	13
+活期存款	huo qi cun kuan	12
+淘工厂	tao gong chang	14
+潜藏在	qian cang zai	11
+没工夫	mei gong fu	11
+小菜一碟	xiao cai yi die	12
+演艺事业	yan yi shi ye	11
+学期末	xue qi mo	12
+满油	man you	15
+小茴香	xiao hui xiang	12
+潜藏着	qian cang zhe	11
+学期结束	xue qi jie shu	11
+清出去	qing chu qu	14
+逃出去	tao chu qu	12
+溜出去	liu chu qu	11
+滚出去	gun chu qu	11
+逃出来	tao chu lai	12
+洗出来	xi chu lai	11
+涌出来	yong chu lai	11
+混出来	hun chu lai	11
+漏出来	lou chu lai	11
+尖子班	jian zi ban	11
+消防员	xiao fang yuan	13
+游戏王	you xi wang	13
+游戏卡	you xi ka	12
+游戏吧	you xi ba	12
+游戏软件	you xi ruan jian	11
+游戏性	you xi xing	14
+流通性	liu tong xing	12
+游戏类	you xi lei	12
+流通盘	liu tong pan	11
+泽禹	ze yu	14
+沟通交流	gou tong jiao liu	13
+游戏音乐	you xi yin yue	11
+温柔体贴	wen rou ti tie	12
+没面子	mei mian zi	11
+没有勇气	mei you yong qi	13
+小有成就	xiao you cheng jiu	11
+潜在用户	qian zai yong hu	12
+没有止境	mei you zhi jing	11
+浓厚兴趣	nong hou xing qu	12
+消耗品	xiao hao pin	13
+深有同感	shen you tong gan	11
+小而精	xiao er jing	12
+小面包	xiao mian bao	11
+浓硫酸	nong liu suan	12
+没成想	mei cheng xiang	12
+洗碗机	xi wan ji	14
+流感疫苗	liu gan yi miao	12
+流感病毒	liu gan bing du	13
+演奏会	yan zou hui	11
+学历证书	xue li zheng shu	12
+小厨房	xiao chu fang	11
+润唇膏	run chun gao	11
+常用工具	chang yong gong ju	11
+没脑子	mei nao zi	12
+光膀子	guang bang zi	11
+油腻感	you ni gan	11
+削韧	xue ren	15
+没用过	mei yong guo	14
+没用到	mei yong dao	11
+沿用至今	yan yong zhi jin	12
+小月卡	xiao yue ka	14
+逍遥游	xiao yao you	11
+常用软件	chang yong ruan jian	11
+滑膜炎	hua mo yan	11
+泡腾片	pao teng pian	11
+水彩笔	shui cai bi	12
+深爱着	shen ai zhe	12
+流露出来	liu lu chu lai	11
+渡过难关	du guo nan guan	12
+酒过三巡	jiu guo san xun	11
+混进去	hun jin qu	11
+洋垃圾	yang la ji	12
+水井坊	shui jing fang	11
+兴趣不大	xing qu bu da	11
+没动静	mei dong jing	12
+逃过一劫	tao guo yi jie	12
+小土豆	xiao tu dou	11
+活过来	huo guo lai	12
+涨起来	zhang qi lai	12
+涌进来	yong jin lai	11
+混进来	hun jin lai	11
+没考上	mei kao shang	13
+没超时	mei chao shi	13
+深远影响	shen yuan ying xiang	12
+没过几天	mo guo ji tian	12
+常规性	chang gui xing	11
+没过多久	mo guo duo jiu	14
+活雷锋	huo lei feng	11
+当过兵	dang guo bing	11
+洗地机	xi di ji	13
+尚未可知	shang wei ke zhi	11
+流动资产	liu dong zi chan	12
+小地主	xiao di zhu	11
+少走弯路	shao zou wan lu	14
+堂吉诃德	tang ji he de	13
+逃不出	tao bu chu	12
+尝到了	chang dao le	12
+活不了	huo bu liao	12
+逃不了	tao bu liao	12
+敞开大门	chang kai da men	11
+小天地	xiao tian di	11
+混下去	hun xia qu	11
+滑下去	hua xia qu	11
+没事干	mei shi gan	13
+浪琴表	lang qin biao	12
+混不下去	hun bu xia qu	12
+流下来	liu xia lai	12
+滑下来	hua xia lai	11
+滚来滚去	gun lai gun qu	11
+激素水平	ji su shui ping	12
+光与影	guang yu ying	11
+小球员	xiao qiu yuan	11
+当一回事	dang yi hui shi	11
+没理由	mei li you	13
+深不见底	shen bu jian di	12
+漫画书	man hua shu	12
+学不完	xue bu wan	12
+逃不掉	tao bu diao	12
+洗不掉	xi bu diao	11
+添可	tian ke	14
+漫画版	man hua ban	12
+清瘟	qing wen	15
+小玩意	xiao wan yi	12
+小玩意儿	xiao wan yi er	12
+治不好	zhi bu hao	13
+小型企业	xiao xing qi ye	11
+沉不住气	chen bu zhu qi	11
+水平线上	shui ping xian shang	12
+派上用场	pai shang yong chang	13
+涌上来	yong shang lai	11
+酒桌上	jiu zhuo shang	13
+波刚	bo gang	13
+小点心	xiao dian xin	11
+浮点数	fu dian shu	11
+小提	xiao ti	15
+小步舞曲	xiao bu wu qu	11
+小夭	xiao yao	16
+油漆工	you qi gong	11
+水陈	shui chen	14
+清洁卫生	qing jie wei sheng	11
+沉溺在	chen ni zai	12
+水滴石穿	shui di shi chuan	11
+水泥砂浆	shui ni sha jiang	11
+激光雷达	ji guang lei da	13
+法学博士	fa xue bo shi	11
+小学老师	xiao xue lao shi	13
+沉浸于	chen jin yu	12
+常温下	chang wen xia	12
+活泼开朗	huo po kai lang	11
+沾染上	zhan ran shang	11
+浣溪沙	huan xi sha	12
+满油满电	man you man dian	13
+光污染	guang wu ran	12
+渲染器	xuan ran qi	12
+小演员	xiao yan yuan	12
+汽油车	qi you che	12
+没当回事	mei dang hui shi	12
+小学同学	xiao xue tong xue	12
+浸润性	jin run xing	11
+法学类	fa xue lei	12
+激光炮	ji guang pao	11
+光波炉	guang bo lu	13
+洪涝灾害	hong lao zai hai	11
+尝尝鲜	chang chang xian	11
+深海鱼	shen hai yu	11
+小酒馆	xiao jiu guan	12
+泡温泉	pao wen quan	12
+江湖气	jiang hu qi	11
+活泼可爱	huo po ke ai	11
+激光枪	ji guang qiang	11
+潮水般	chao shui ban	11
+当学徒	dang xue tu	11
+滚滚向前	gun gun xiang qian	11
+光学系统	guang xue xi tong	12
+漫漫长夜	man man chang ye	11
+漂流瓶	piao liu ping	12
+洋溢着	yang yi zhe	12
+少少冰	shao shao bing	13
+淋浴间	lin yu jian	11
+江湖人称	jiang hu ren cheng	12
+澳洲人	ao zhou ren	12
+滚滚红尘	gun gun hong chen	11
+光泽度	guang ze du	12
+清洁度	qing jie du	11
+学法语	xue fa yu	12
+清洗剂	qing xi ji	11
+小常识	xiao chang shi	11
+淋浴房	lin yu fang	12
+小虫子	xiao chong zi	12
+濒临破产	bin lin po chan	12
+流畅地	liu chang di	12
+濒临灭绝	bin lin mie jue	11
+油电混	you dian hun	13
+省时省力	sheng shi sheng li	13
+清晰明确	qing xi ming que	12
+小蚂蚁	xiao ma yi	11
+流畅性	liu chang xing	13
+水果摊	shui guo tan	11
+漫播	man bo	13
+光明顶	guang ming ding	12
+洗照片	xi zhao pian	11
+水果店	shui guo dian	12
+测量方法	ce liang fang fa	11
+海景房	hai jing fang	11
+演员阵容	yan yuan zhen rong	11
+深中通道	shen zhong tong dao	15
+没吃过	mei chi guo	13
+常听到	chang ting dao	11
+演员表	yan yuan biao	11
+漱口水	shu kou shui	13
+港中深	gang zhong shen	17
+小叮当	xiao ding dang	11
+没啥车	mei sha che	13
+少吃多餐	shao chi duo can	11
+混口饭吃	hun kou fan chi	12
+小吃摊	xiao chi tan	11
+满足要求	man zu yao qiu	12
+流川枫	liu chuan feng	14
+小吃街	xiao chi jie	12
+洋品牌	yang pin pai	11
+活跃度	huo yue du	14
+没听说过	mei ting shuo guo	14
+小鸭子	xiao ya zi	11
+汽车厂家	qi che chang jia	11
+汽车用品	qi che yong pin	11
+滚回去	gun hui qu	11
+汽车玻璃	qi che bo li	11
+当回事	dang hui shi	13
+漆黑一片	qi hei yi pian	12
+小圆点	xiao yuan dian	11
+小黑点	xiao hei dian	11
+举办活动	ju ban huo dong	11
+法国电影	fa guo dian ying	11
+汽车轮胎	qi che lun tai	12
+小圆圈	xiao yuan quan	11
+汽车尾气	qi che wei qi	11
+汽车销量	qi che xiao liang	11
+流转税	liu zhuan shui	11
+光圈值	guang quan zhi	11
+举国体制	ju guo ti zhi	12
+小贴士	xiao tie shi	13
+油混	you hun	15
+注册量	zhu ce liang	11
+没审	mei shen	14
+常见疾病	chang jian ji bing	11
+注册费	zhu ce fei	11
+没见识	mei jian shi	11
+满心欢喜	man xin huan xi	12
+潜心研究	qian xin yan jiu	12
+学习态度	xue xi tai du	12
+光屁股	guang pi gu	11
+激发起	ji fa qi	11
+洗发露	xi fa lu	11
+逃避现实	tao bi xian shi	12
+逃避责任	tao bi ze ren	11
+油性皮肤	you xing pi fu	11
+学习桌	xue xi zhuo	11
+水性漆	shui xing qi	12
+学习曲线	xue xi qu xian	12
+学习心得	xue xi xin de	11
+泌尿外科	mi niao wai ke	11
+学习外语	xue xi wai yu	11
+学习材料	xue xi cai liao	12
+泌尿系统	mi niao xi tong	11
+漏音	lou yin	15
+学习效果	xue xi xiao guo	13
+学业有成	xue ye you cheng	11
+学业成绩	xue ye cheng ji	11
+沉迷于	chen mi yu	14
+小数目	xiao shu mu	12
+小米汽车	xiao mi qi che	14
+小火锅	xiao huo guo	12
+淡人	dan ren	13
+酒精度	jiu jing du	13
+活塞队	huo sai dui	11
+小视频	xiao shi pin	13
+海军上将	hai jun shang jiang	11
+小写字母	xiao xie zi mu	11
+沈金	shen jin	13
+温室效应	wen shi xiao ying	13
+小窍门	xiao qiao men	12
+少儿英语	shao er ying yu	11
+少儿不宜	shao er bu yi	11
+没钱买	mei qian mai	12
+小角色	xiao jiao se	12
+没多久	mei duo jiu	15
+活多久	huo duo jiu	11
+染色质	ran se zhi	11
+小键盘	xiao jian pan	11
+小包装	xiao bao zhuang	11
+光触媒	guang chu mei	12
+光夜	guang ye	13
+淮扬菜	huai yang cai	13
+汇报工作	hui bao gong zuo	12
+小白花	xiao bai hua	11
+小鬼子	xiao gui zi	11
+洗手台	xi shou tai	12
+水兵月	shui bing yue	15
+常看到	chang kan dao	11
+小气泡	xiao qi pao	11
+演技派	yan ji pai	12
+洗手液	xi shou ye	12
+少年时期	shao nian shi qi	12
+小批量	xiao pi liang	12
+小排量	xiao pai liang	12
+少年时代	shao nian shi dai	13
+烫手山芋	tang shou shan yu	11
+掌握情况	zhang wo qing kuang	12
+泡打粉	pao da fen	11
+没把握	mei ba wo	12
+漫反射	man fan she	12
+没指望	mei zhi wang	11
+少年郎	shao nian lang	11
+海报设计	hai bao she ji	12
+光棍节	guang gun jie	11
+学术期刊	xue shu qi kan	13
+学术著作	xue shu zhu zuo	11
+学术观点	xue shu guan dian	11
+沉醉在	chen zui zai	11
+清醒过来	qing xing guo lai	12
+尘歌壶	chen ge hu	14
+沉醉于	chen zui yu	12
+没本事	mei ben shi	13
+学术活动	xue shu huo dong	11
+消极影响	xiao ji ying xiang	12
+小木屋	xiao mu wu	12
+消极情绪	xiao ji qing xu	12
+水木年华	shui mu nian hua	11
+学校食堂	xue xiao shi tang	12
+学术讨论	xue shu tao lun	11
+泛用	fan yong	16
+流利地	liu li di	11
+洋务运动	yang wu yun dong	12
+流行起来	liu xing qi lai	13
+当得起	dang de qi	12
+学科专业	xue ke zhuan ye	12
+少考	shao kao	15
+潜行者	qian xing zhe	11
+浓香型	nong xiang xing	11
+渗透到	shen tou dao	13
+水循环	shui xun huan	11
+消息来源	xiao xi lai yuan	11
+法律事务	fa lv shi wu	11
+浑身上下	hun shen shang xia	12
+小甜水	xiao tian shui	15
+法律常识	fa lv chang shi	11
+海嗣	hai si	13
+敞篷车	chang peng che	11
+流行曲	liu xing qu	12
+漫长岁月	man chang sui yue	11
+深入骨髓	shen ru gu sui	12
+浑身发抖	hun shen fa dou	12
+游牧民族	you mu min zu	14
+流行乐	liu xing le	13
+沉重打击	chen zhong da ji	12
+法律制裁	fa lv zhi cai	11
+光和热	guang he re	11
+法律手段	fa lv shou duan	12
+深入探讨	shen ru tan tao	12
+没等我	mei deng wo	11
+学科知识	xue ke zhi shi	12
+游牧部落	you mu bu luo	11
+小毛病	xiao mao bing	13
+学生公寓	xue sheng gong yu	12
+深入分析	shen ru fen xi	13
+掌舵人	zhang duo ren	11
+流程化	liu cheng hua	12
+法律纠纷	fa lv jiu fen	11
+流行语	liu xing yu	12
+深入调查	shen ru diao cha	11
+波旁王朝	bo pang wang chao	11
+没羞没臊	mei xiu mei sao	11
+溯洄	su hui	14
+消音器	xiao yin qi	11
+洗头发	xi tou fa	12
+满头白发	man tou bai fa	11
+清新自然	qing xin zi ran	12
+没前途	mei qian tu	13
+小商店	xiao shang dian	11
+少女时代	shao nv shi dai	12
+涉嫌犯罪	she xian fan zui	11
+混杂着	hun za zhe	12
+婆媳关系	po xi guan xi	11
+水分子	shui fen zi	13
+演化出	yan hua chu	13
+激化矛盾	ji hua mao dun	11
+演化过程	yan hua guo cheng	12
+没拿到	mei na dao	13
+流传下去	liu chuan xia qu	11
+流传开来	liu chuan kai lai	11
+测体温	ce ti wen	11
+消化液	xiao hua ye	11
+没人接	mei ren jie	12
+没舍得	mei she de	11
+没人管	mei ren guan	13
+澄闪	cheng shan	13
+常住人口	chang zhu ren kou	13
+清偿债务	qing chang zhai wu	12
+雀食	que shi	14
+当代文学	dang dai wen xue	11
+举例说明	ju li shuo ming	13
+学位证书	xue wei zheng shu	12
+演化论	yan hua lun	11
+涨红了脸	zhang hong le lian	12
+演绎出	yan yi chu	12
+消费观	xiao fei guan	12
+消费型	xiao fei xing	12
+涨球	zhang qiu	16
+湿纸巾	shi zhi jin	11
+深红色	shen hong se	11
+小组长	xiao zu zhang	12
+小组第一	xiao zu di yi	11
+消费行为	xiao fei xing wei	12
+消费券	xiao fei quan	17
+浪费资源	lang fei zi yuan	12
+涨分	zhang fen	15
+消费信贷	xiao fei xin dai	11
+小组讨论	xiao zu tao lun	12
+测试阶段	ce shi jie duan	12
+演变成	yan bian cheng	14
+光刻胶	guang ke jiao	11
+小方块	xiao fang kuai	13
+演讲者	yan jiang zhe	12
+测试者	ce shi zhe	11
+没说到	mei shuo dao	11
+测试环境	ce shi huan jing	12
+举证责任	ju zheng ze ren	12
+测试点	ce shi dian	11
+演讲时	yan jiang shi	12
+小剂量	xiao ji liang	11
+尝试性	chang shi xing	11
+测试数据	ce shi shu ju	12
+小夜灯	xiao ye deng	11
+演说家	yan shuo jia	11
+渐变色	jian bian se	12
+深刻印象	shen ke yin xiang	12
+深刻反思	shen ke fan si	11
+测试报告	ce shi bao gao	12
+光刻机	guang ke ji	13
+测试人员	ce shi ren yuan	14
+演讲比赛	yan jiang bi sai	11
+测试计划	ce shi ji hua	12
+测试方法	ce shi fang fa	12
+洗衣房	xi yi fang	12
+漂亮话	piao liang hua	11
+师范院校	shi fan yuan xiao	12
+归功于	gui gong yu	14
+显著性	xian zhu xing	12
+师范类	shi fan lei	12
+显著特点	xian zhu te dian	11
+暗藏玄机	an cang xuan ji	11
+紧随其后	jin sui qi hou	13
+野孩子	ye hai zi	11
+电子厂	dian zi chang	12
+冒出来	mao chu lai	14
+电子表格	dian zi biao ge	12
+肾阳虚	shen yang xu	11
+冒险游戏	mao xian you xi	12
+日出日落	ri chu ri luo	12
+颗卫星	ke wei xing	13
+电子书籍	dian zi shu ji	11
+电子屏	dian zi ping	11
+量子数	liang zi shu	12
+电子密度	dian zi mi du	11
+最出色	zui chu se	13
+时隔多年	shi ge duo nian	12
+电子榨菜	dian zi zha cai	18
+电子标签	dian zi biao qian	11
+电子秤	dian zi cheng	12
+电子行业	dian zi hang ye	11
+电子系	dian zi xi	11
+电子自旋	dian zi zi xuan	11
+电子货币	dian zi huo bi	11
+电子词典	dian zi ci dian	12
+电台节目	dian tai jie mu	11
+最能体现	zui neng ti xian	13
+是非观	shi fei guan	11
+电磁干扰	dian ci gan rao	11
+明确指出	ming que zhi chu	13
+明确要求	ming que yao qiu	12
+量大管饱	liang da guan bao	15
+电脑桌面	dian nao zhuo mian	11
+电助力	dian zhu li	14
+电脑软件	dian nao ruan jian	11
+电脑配置	dian nao pei zhi	12
+电脑主机	dian nao zhu ji	11
+电动牙刷	dian dong ya shua	15
+显露出来	xian lu chu lai	12
+显露出	xian lu chu	12
+量过大	liang guo da	11
+临场感	lin chang gan	11
+晕过去	yun guo qu	12
+时运不济	shi yun bu ji	11
+照进来	zhao jin lai	11
+临走时	lin zou shi	12
+时团	shi tuan	14
+暗示着	an shi zhe	13
+临走前	lin zou qian	13
+日进斗金	ri jin dou jin	11
+果真如此	guo zhen ru ci	12
+蚌埠住了	beng bu zhu le	15
+电吉他	dian ji ta	14
+蚌埠住	beng bu zhu	14
+显现出来	xian xian chu lai	13
+显现出	xian xian chu	12
+晚到了	wan dao le	14
+旱死了	han si le	13
+星球大战	xing qiu da zhan	14
+遇不到	yu bu dao	12
+时事政治	shi shi zheng zhi	12
+晚一点	wan yi dian	12
+晃来晃去	huang lai huang qu	12
+临死前	lin si qian	13
+时事新闻	shi shi xin wen	11
+归一化	gui yi hua	13
+归还给	gui huan gei	12
+照理说	zhao li shuo	12
+早七	zao qi	14
+早十	zao shi	14
+畅跑	chang pao	14
+畅吃	chang chi	14
+申鹤	shen he	14
+显眼包	xian yan bao	18
+临睡前	lin shui qian	11
+早八	zao ba	18
+鉴赏能力	jian shang neng li	12
+日常用品	ri chang yong pin	12
+电水壶	dian shui hu	11
+日常事务	ri chang shi wu	11
+电池电量	dian chi dian liang	11
+暴涨暴跌	bao zhang bao die	12
+时尚品牌	shi shang pin pai	11
+里脊肉	li ji rou	11
+监测数据	jian ce shu ju	11
+电池容量	dian chi rong liang	13
+电流密度	dian liu mi du	11
+冒泡排序	mao pao pai xu	12
+时光倒流	shi guang dao liu	12
+日奈	ri nai	13
+时日无多	shi ri wu duo	11
+电影演员	dian ying yan yuan	11
+蝙蝠洞	bian fu dong	11
+电影海报	dian ying hai bao	12
+电影明星	dian ying ming xing	11
+电影圈	dian ying quan	12
+电影展	dian ying zhan	11
+电影机	dian ying ji	11
+电影票房	dian ying piao fang	12
+蝴蝶效应	hu die xiao ying	13
+明星效应	ming xing xiao ying	11
+明显好转	ming xian hao zhuan	11
+蜘蛛丝	zhi zhu si	11
+鉴别能力	jian bie neng li	11
+电路设计	dian lu she ji	12
+坚固耐用	jian gu nai yong	11
+暴力破解	bao li po jie	11
+曼塔	man ta	13
+归罪于	gui zui yu	11
+暴力事件	bao li shi jian	11
+曼波	man bo	14
+暴力犯罪	bao li fan zui	12
+暴力手段	bao li shou duan	11
+暴力行为	bao li xing wei	12
+电力设备	dian li she bei	11
+冒风险	mao feng xian	12
+紧贴着	jin tie zhe	11
+归属于	gui shu yu	13
+电自	dian zi	14
+颗粒无收	ke li wu shou	12
+电烤箱	dian kao xiang	12
+坚实基础	jian shi ji chu	11
+电视墙	dian shi qiang	13
+影视动画	ying shi dong hua	11
+电视直播	dian shi zhi bo	12
+蜂蜜水	feng mi shui	11
+电视转播	dian shi zhuan bo	12
+时空图	shi kong tu	11
+电视屏幕	dian shi ping mu	12
+影视业	ying shi ye	11
+影视制作	ying shi zhi zuo	11
+电视柜	dian shi gui	13
+坚定信念	jian ding xin nian	12
+电解水	dian jie shui	11
+紧急制动	jin ji zhi dong	11
+显色指数	xian se zhi shu	11
+监狱长	jian yu zhang	12
+影印版	ying yin ban	11
+暖色调	nuan se diao	12
+电气工程	dian qi gong cheng	13
+坚持原则	jian chi yuan ze	11
+电气专业	dian qi zhuan ye	13
+坚持下去	jian chi xia qu	15
+电热水壶	dian re shui hu	11
+监控室	jian kong shi	11
+晚年生活	wan nian sheng huo	11
+电气设备	dian qi she bei	12
+日本式	ri ben shi	11
+果型	guo xing	14
+日本天皇	ri ben tian huang	11
+电极电势	dian ji dian shi	11
+日本料理	ri ben liao li	12
+电梯门	dian ti men	12
+日本语	ri ben yu	12
+照射到	zhao she dao	11
+归咎于	gui jiu yu	13
+早自习	zao zi xi	12
+最靠近	zui kao jin	11
+星核	xing he	15
+暴利行业	bao li hang ye	11
+师生关系	shi sheng guan xi	12
+师徒关系	shi tu guan xi	11
+师资队伍	shi zi dui wu	11
+日益增长	ri yi zeng zhang	12
+临门一脚	lin men yi jiao	12
+日益严重	ri yi yan zhong	11
+最新更新	zui xin geng xin	12
+野兽派	ye shou pai	11
+时间跨度	shi jian kua du	13
+坚决执行	jian jue zhi xing	11
+时间机器	shi jian ji qi	12
+昧着良心	mei zhe liang xin	12
+时装设计	shi zhuang she ji	11
+最佳阵容	zui jia zhen rong	12
+最舒服	zui shu fu	13
+日俄战争	ri e zhan zheng	11
+最低水平	zui di shui ping	11
+量体温	liang ti wen	11
+最佳时期	zui jia shi qi	11
+最佳影片	zui jia ying pian	13
+时代周刊	shi dai zhou kan	12
+最低气温	zui di qi wen	11
+最低标准	zui di biao zhun	13
+最合适	zui he shi	15
+时代特征	shi dai te zheng	11
+最低音	zui di yin	11
+最佳人选	zui jia ren xuan	11
+电催化	dian cui hua	11
+晶体结构	jing ti jie gou	12
+紧张感	jin zhang gan	13
+归纳起来	gui na qi lai	11
+归结到	gui jie dao	12
+最终版	zui zhong ban	11
+紧张状态	jin zhang zhuang tai	11
+紧绷着	jin beng zhe	11
+临终前	lin zhong qian	12
+临终关怀	lin zhong guan huai	11
+归结为	gui jie wei	14
+暗度陈仓	an du chen cang	11
+晾衣服	liang yi fu	12
+晒衣服	shai yi fu	11
+螺旋形	luo xuan xing	11
+申请号	shen qing hao	11
+晾衣架	liang yi jia	12
+电离辐射	dian li fu she	12
+暗夜精灵	an ye jing ling	12
+临床实验	lin chuang shi yan	12
+临床实践	lin chuang shi jian	11
+最高检	zui gao jian	11
+日文版	ri wen ban	11
+螺旋状	luo xuan zhuang	11
+最高奖	zui gao jiang	11
+电话录音	dian hua lu yin	12
+临床经验	lin chuang jing yan	12
+申请费	shen qing fei	12
+最高级别	zui gao ji bie	13
+最离谱的	zui li pu de	17
+喵斯	miao si	13
+员工工资	yuan gong gong zi	12
+中英对照	zhong ying dui zhao	11
+中医理论	zhong yi li lun	13
+员工福利	yuan gong fu li	12
+川菜馆	chuan cai guan	11
+川藏线	chuan cang xian	11
+跳出去	tiao chu qu	12
+踢出去	ti chu qu	12
+跟随者	gen sui zhe	11
+吸取教训	xi qu jiao xun	13
+咬了一口	yao le yi kou	12
+吐出来	tu chu lai	13
+吹出来	chui chu lai	13
+唱出来	chang chu lai	13
+蹦出来	beng chu lai	13
+喊出来	han chu lai	12
+喷出来	pen chu lai	12
+踢出来	ti chu lai	12
+吸出来	xi chu lai	11
+喝了酒	he le jiu	12
+吃了饭	chi le fan	12
+嗓子疼	sang zi teng	11
+吸取经验	xi qu jing yan	11
+跑垒员	pao lei yuan	11
+只能靠	zhi neng kao	15
+哒咩	da mie	14
+别尬黑	bie ga hei	14
+哇达西	wa da xi	13
+只在乎	zhi zai hu	13
+咏春拳	yong chun quan	13
+中古店	zhong gu dian	14
+别太离谱	bie tai li pu	14
+口腔医院	kou qiang yi yuan	12
+口腔医学	kou qiang yi xue	12
+口服药	kou fu yao	12
+口腔卫生	kou qiang wei sheng	12
+口腔疾病	kou qiang ji bing	11
+踢脚线	ti jiao xian	12
+吸进去	xi jin qu	12
+跳过去	tiao guo qu	12
+跳进去	tiao jin qu	11
+别无二致	bie wu er zhi	12
+跑过来	pao guo lai	14
+吊起来	diao qi lai	12
+吵起来	chao qi lai	12
+吹起来	chui qi lai	12
+唱起来	chang qi lai	12
+叶瑄	ye xuan	14
+别老是	bie lao shi	11
+唯才是举	wei cai shi ju	11
+味十足	wei shi zu	12
+哇噢	wa o	14
+跨专业	kua zhuan ye	14
+吃过饭	chi guo fan	12
+吃老本	chi lao ben	13
+听不出来	ting bu chu lai	13
+听不出	ting bu chu	13
+吃不出	chi bu chu	11
+跑不了	pao bu liao	13
+足球联赛	zu qiu lian sai	11
+咽下去	yan xia qu	12
+喝下去	he xia qu	12
+跑不动	pao bu dong	12
+踩下去	cai xia qu	12
+跌下去	die xia qu	11
+跑下去	pao xia qu	11
+蹲下去	dun xia qu	11
+听不进去	ting bu jin qu	12
+足球运动	zu qiu yun dong	12
+听不进	ting bu jin	11
+喊一声	han yi sheng	12
+跳下来	tiao xia lai	12
+蹲下来	dun xia lai	12
+跌下来	die xia lai	11
+跑下来	pao xia lai	11
+吃不上	chi bu shang	11
+听不清	ting bu qing	13
+跑来跑去	pao lai pao qu	13
+跳来跳去	tiao lai tiao qu	12
+咬一口	yao yi kou	12
+叹一口气	tan yi kou qi	11
+足球圈	zu qiu quan	11
+足球界	zu qiu jie	11
+另一类	ling yi lei	13
+另一家	ling yi jia	13
+吃不完	chi bu wan	13
+另一名	ling yi ming	12
+跑不掉	pao bu diao	12
+唯一标准	wei yi biao zhun	13
+唔姆	wu mu	14
+另一侧	ling yi ce	13
+中型企业	zhong xing qi ye	11
+另一人	ling yi ren	12
+吓死人	xia si ren	12
+另一组	ling yi zu	12
+哪些项目	na xie xiang mu	11
+中餐厅	zhong can ting	12
+跟上去	gen shang qu	11
+踩雷	cai lei	18
+踢皮球	ti pi qiu	12
+口齿不清	kou chi bu qing	11
+跟上来	gen shang lai	11
+趴睡	pa shui	14
+哪些因素	na xie yin su	12
+跟练	gen lian	16
+中学阶段	zhong xue jie duan	11
+中学老师	zhong xue lao shi	12
+叮当响	ding dang xiang	11
+中学物理	zhong xue wu li	11
+踩油门	cai you men	12
+中学毕业	zhong xue bi ye	11
+中坚力量	zhong jian li liang	13
+哪里找	na li zhao	12
+咖喱鸡	ga li ji	11
+足足有	zu zu you	12
+哇哇大哭	wa wa da ku	11
+嘎嘣脆	ga beng cui	11
+嗡嗡声	weng weng sheng	11
+咖啡壶	ka fei hu	11
+跑跑步	pao pao bu	12
+咖啡液	ka fei ye	17
+咖啡师	ka fei shi	13
+嚼嚼嚼	jue jue jue	13
+吹口哨	chui kou shao	12
+哇啊啊啊	wa a a a	14
+哆哆嗦嗦	duo duo suo suo	12
+咋咋呼呼	za zha hu hu	11
+哼哼唧唧	heng heng ji ji	11
+啰啰嗦嗦	luo luo suo suo	11
+咒回	zhou hui	14
+呼啦圈	hu la quan	12
+咖啡粉	ka fei fen	14
+咖喱粉	ga li fen	12
+吃哪家	chi na jia	14
+咖喱饭	ga li fan	12
+听听看	ting ting kan	12
+口吐白沫	kou tu bai mo	11
+吃喝拉撒	chi he la sa	12
+咖啡机	ka fei ji	14
+口味重	kou wei zhong	11
+串串香	chuan chuan xiang	11
+呕吐物	ou tu wu	12
+喉咙痛	hou long tong	11
+呼吸作用	hu xi zuo yong	11
+啫啫煲	zhe zhe bao	14
+嗡嗡作响	weng weng zuo xiang	11
+吓唬人	xia hu ren	11
+呼吸衰竭	hu xi shuai jie	11
+中国通史	zhong guo tong shi	12
+中国武术	zhong guo wu shu	12
+中国崛起	zhong guo jue qi	11
+吃软饭	chi ruan fan	11
+中国象棋	zhong guo xiang qi	13
+路边摊	lu bian tan	13
+哪几款	na ji kuan	15
+吊图	diao tu	13
+哪几种	na ji zhong	11
+哪几个	na ji ge	13
+吸收能力	xi shou neng li	11
+中心地带	zhong xin di dai	11
+吃快餐	chi kuai can	11
+中心化	zhong xin hua	13
+遗憾离场	yi han li chang	14
+喷火龙	pen huo long	12
+吃宵夜	chi xiao ye	12
+鸣式	ming shi	13
+鸣草	ming cao	13
+吃饺子	chi jiao zi	12
+叫外卖	jiao wai mai	12
+遗留下来	yi liu xia lai	12
+吃饭时间	chi fan shi jian	12
+中岛美雪	zhong dao mei xue	12
+吃饭问题	chi fan wen ti	11
+中外合作	zhong wai he zuo	11
+嗑瓜子	ke gua zi	12
+跑的快	pao de kuai	11
+听的歌	ting de ge	12
+喷气机	pen qi ji	11
+别打我	bie da wo	12
+别找我	bie zhao wo	11
+只手遮天	zhi shou zhe tian	11
+啥样子	sha yang zi	11
+听相声	ting xiang sheng	12
+喝醉酒	he zui jiu	12
+唱歌跳舞	chang ge tiao wu	12
+跳楼自杀	tiao lou zi sha	11
+中短期	zhong duan qi	11
+听得出来	ting de chu lai	12
+听得出	ting de chu	12
+吃得起	chi de qi	11
+跟我走	gen wo zou	11
+跟得上	gen de shang	13
+中等水平	zhong deng shui ping	12
+跟我学	gen wo xue	11
+听得懂	ting de dong	13
+跑得慢	pao de man	11
+跨行业	kua hang ye	12
+唱片业	chang pian ye	11
+踏入社会	ta ru she hui	11
+吃得饱	chi de bao	11
+贵重物品	gui zhong wu pin	12
+喋血复仇	die xue fu chou	14
+中等偏上	zhong deng pian shang	13
+品牌优势	pin pai you shi	11
+吃谷	chi gu	13
+品牌化	pin pai hua	11
+品德高尚	pin de gao shang	11
+川麻	chuan ma	14
+咬着牙	yao zhe ya	13
+串并联	chuan bing lian	11
+兄弟二人	xiong di er ren	11
+中间环节	zhong jian huan jie	12
+口头上	kou tou shang	12
+吹冷风	chui leng feng	11
+吹头发	chui tou fa	12
+中间业务	zhong jian ye wu	12
+味道鲜美	wei dao xian mei	11
+噪音控制	zao yin kong zhi	11
+唱着歌	chang zhe ge	12
+遗产税	yi chan shui	14
+中间状态	zhong jian zhuang tai	11
+跨部门	kua bu men	12
+兄弟俩	xiong di lia	13
+中奖率	zhong jiang lv	11
+唯美主义	wei mei zhu yi	11
+遗传基因	yi chuan ji yin	12
+贵公子	gui gong zi	11
+别傻了	bie sha le	11
+路途遥远	lu tu yao yuan	12
+顺便去	shun bian qu	11
+听命于	ting ming yu	12
+吃人肉	chi ren rou	11
+距今已有	ju jin yi you	11
+贵人相助	gui ren xiang zhu	11
+遗传疾病	yi chuan ji bing	11
+口袋妖怪	kou dai yao guai	13
+遗传信息	yi chuan xin xi	12
+中级职称	zhong ji zhi cheng	12
+中继器	zhong ji qi	11
+中级会计	zhong ji kuai ji	11
+另谋出路	ling mou chu lu	11
+别忘了	bie wang le	15
+响应速度	xiang ying su du	13
+顺应潮流	shun ying chao liu	11
+顺应时代	shun ying shi dai	11
+遗忘曲线	yi wang qu xian	12
+中文字体	zhong wen zi ti	12
+中文名称	zhong wen ming cheng	12
+顺序排列	shun xu pai lie	12
+趾高气昂	zhi gao qi ang	11
+中文翻译	zhong wen fan yi	13
+别误会	bie wu hui	12
+别忘记	bie wang ji	13
+加工过程	jia gong guo cheng	11
+男医生	nan yi sheng	12
+加工资	jia gong zi	12
+甲基化	jia ji hua	13
+国际友人	guo ji you ren	11
+架子鼓	jia zi gu	13
+圈子里	quan zi li	15
+国际局势	guo ji ju shi	12
+国际航班	guo ji hang ban	11
+国际版	guo ji ban	13
+边际效应	bian ji xiao ying	11
+驾驭能力	jia yu neng li	11
+畏难情绪	wei nan qing xu	11
+轻抖	qing dou	13
+驾驶座	jia shi zuo	11
+回大陆	hui da lu	12
+回顾历史	hui gu li shi	11
+回顾过去	hui gu guo qu	11
+加在一起	jia zai yi qi	13
+略大于	lve da yu	11
+略有不同	lve you bu tong	13
+固有频率	gu you pin lv	12
+男厕所	nan ce suo	11
+界面设计	jie mian she ji	13
+辅助工具	fu zhu gong ju	13
+四肢无力	si zhi wu li	11
+暂且不说	zan qie bu shuo	12
+甲胎蛋白	jia tai dan bai	12
+思无邪	si wu xie	11
+国土面积	guo tu mian ji	12
+边远地区	bian yuan di qu	11
+加进去	jia jin qu	13
+思考者	si kao zhe	11
+围起来	wei qi lai	12
+圈起来	quan qi lai	12
+思考题	si kao ti	12
+思考力	si kao li	11
+转动惯量	zhuan dong guan liang	12
+黑尾	hei wei	14
+思考问题	si kao wen ti	14
+轻声细语	qing sheng xi yu	11
+转融通	zhuan rong tong	14
+轮不到	lun bu dao	13
+回不来	hui bu lai	12
+图形学	tu xing xue	13
+男一号	nan yi hao	12
+国国	guo guo	14
+累不累	lei bu lei	12
+罪与罚	zui yu fa	12
+国乙	guo yi	14
+图画书	tu hua shu	11
+回事儿	hui shi er	12
+办理手续	ban li shou xu	11
+国王杯	guo wang bei	11
+黑天鹅	hei tian e	14
+转融券	zhuan rong quan	14
+黑死病	hei si bing	12
+办事效率	ban shi xiao lv	12
+围上来	wei shang lai	11
+甲卷	jia juan	14
+四巡	si xun	14
+四命	si ming	14
+四斋	si zhai	13
+黯淡无光	an dan wu guang	11
+回溯到	hui su dao	11
+边学边	bian xue bian	11
+思明区	si ming qu	11
+力量对比	li liang dui bi	11
+黑暗面	hei an mian	13
+力量型	li liang xing	12
+四颗星	si ke xing	12
+男明星	nan ming xing	12
+黑暗时代	hei an shi dai	12
+因果性	yin guo xing	12
+回归自然	hui gui zi ran	11
+圈里人	quan li ren	11
+轻量化	qing liang hua	14
+黑吃黑	hei chi hei	11
+男中音	nan zhong yin	11
+四兄弟	si xiong di	11
+四号位	si hao wei	12
+四川话	si chuan hua	12
+四轮驱动	si lun qu dong	11
+逻辑运算	luo ji yun suan	11
+加回来	jia hui lai	11
+转圈圈	zhuan quan quan	12
+囧囧囧	jiong jiong jiong	13
+团团围住	tuan tuan wei zhu	11
+车轱辘话	che gu lu hua	12
+边界层	bian jie ceng	12
+边边角角	bian bian jiao jiao	12
+男摄	nan she	14
+男德	nan de	15
+边界条件	bian jie tiao jian	13
+逻辑关系	luo ji guan xi	14
+男同胞	nan tong bao	11
+男同事	nan tong shi	12
+圈内人	quan nei ren	13
+甲乙双方	jia yi shuang fang	11
+回忆起	hui yi qi	14
+加快速度	jia kuai su du	12
+田忌赛马	tian ji sai ma	12
+辅导资料	fu dao zi liao	12
+转发给	zhuan fa gei	12
+黑火药	hei huo yao	12
+固定成本	gu ding cheng ben	12
+加害者	jia hai zhe	12
+国家元首	guo jia yuan shou	11
+国家电网	guo jia dian wang	13
+回家吧	hui jia ba	11
+回家路上	hui jia lu shang	12
+固定器	gu ding qi	12
+固定收入	gu ding shou ru	11
+国家补贴	guo jia bu tie	11
+连赞	lian zan	14
+加密算法	jia mi suan fa	12
+国家主权	guo jia zhu quan	11
+国外品牌	guo wai pin pai	13
+黑金属	hei jin shu	13
+署名权	shu ming quan	12
+加金币	jia jin bi	14
+圈外人	quan wai ren	12
+国外市场	guo wai shi chang	12
+车损险	che sun xian	13
+转接环	zhuan jie huan	12
+连接点	lian jie dian	12
+甲氨蝶呤	jia an die ling	11
+黑白照片	hei bai zhao pian	11
+力反馈	li fan kui	11
+加热管	jia re guan	13
+累的很	lei de hen	14
+连接词	lian jie ci	13
+转换率	zhuan huan lv	12
+软柿子	ruan shi zi	12
+思想感情	si xiang gan qing	12
+回想起来	hui xiang qi lai	14
+思想境界	si xiang jing jie	12
+连本带利	lian ben dai li	11
+思想觉悟	si xiang jue wu	11
+思想品德	si xiang pin de	11
+架构图	jia gou tu	12
+围棋界	wei qi jie	11
+轻松自在	qing song zi zai	11
+思想斗争	si xiang dou zheng	11
+思想意识	si xiang yi shi	11
+思想体系	si xiang ti xi	11
+架构设计	jia gou she ji	13
+转盘式	zhuan pan shi	11
+置身其中	zhi shen qi zhong	11
+田径队	tian jing dui	11
+胃黏膜	wei nian mo	13
+田径场	tian jing chang	11
+回答者	hui da zhe	13
+累积到	lei ji dao	11
+置身于	zhi shen yu	13
+图片素材	tu pian su cai	12
+轮番上阵	lun fan shang zhen	11
+较长时间	jiao zhang shi jian	13
+图片吧	tu pian ba	11
+置物架	zhi wu jia	12
+转移性	zhuan yi xing	11
+转向灯	zhuan xiang deng	12
+男生宿舍	nan sheng su she	12
+转移视线	zhuan yi shi xian	11
+图包	tu bao	14
+图片格式	tu pian ge shi	11
+加长版	jia zhang ban	12
+车船税	che chuan shui	11
+四处寻找	si chu xun zhao	11
+男生女生	nan sheng nv sheng	12
+轻微伤	qing wei shang	11
+四处张望	si chu zhang wang	11
+图片库	tu pian ku	12
+回复率	hui fu lv	12
+蜀道难	shu dao nan	11
+甲状腺癌	jia zhuang xian ai	13
+输送到	shu song dao	12
+回头一看	hui tou yi kan	12
+胃部不适	wei bu bu shi	11
+国产电影	guo chan dian ying	13
+国产软件	guo chan ruan jian	12
+图兰朵	tu lan duo	11
+国产机	guo chan ji	11
+国产片	guo chan pian	12
+车间主任	che jian zhu ren	11
+男女双方	nan nv shuang fang	12
+转嫁到	zhuan jia dao	12
+男女生	nan nv sheng	11
+图灵奖	tu ling jiang	11
+男女比例	nan nv bi li	13
+转嫁给	zhuan jia gei	12
+置信区间	zhi xin qu jian	12
+四件套	si jian tao	12
+软件平台	ruan jian ping tai	11
+略低于	lve di yu	12
+软件架构	ruan jian jia gou	12
+四位数	si wei shu	12
+软件技术	ruan jian ji shu	11
+办公椅	ban gong yi	12
+固体物理	gu ti wu li	12
+四分音符	si fen yin fu	12
+软件应用	ruan jian ying yong	11
+国会议员	guo hui yi yuan	12
+图像识别	tu xiang shi bie	12
+软件设计	ruan jian she ji	12
+因缘际会	yin yuan ji hui	11
+思维过程	si wei guo cheng	11
+思维习惯	si wei xi guan	12
+加强锻炼	jia qiang duan lian	11
+力比多	li bi duo	11
+加强版	jia qiang ban	13
+边缘系统	bian yuan xi tong	11
+国语专辑	guo yu zhuan ji	11
+略高于	lve gao yu	13
+甲方乙方	jia fang yi fang	11
+国语版	guo yu ban	11
+转弯半径	zhuan wan ban jing	11
+四库全书	si ku quan shu	12
+转让费	zhuan rang fei	11
+默认设置	mo ren she zhi	11
+内幕消息	nei mu xiao xi	12
+周期长	zhou qi zhang	13
+周期短	zhou qi duan	12
+典藏版	dian cang ban	11
+几节课	ji jie ke	12
+见了面	jian le mian	12
+贴出来	tie chu lai	14
+风险系数	feng xian xi shu	11
+风险意识	feng xian yi shi	12
+帆布鞋	fan bu xie	12
+内在联系	nei zai lian xi	12
+内存地址	nei cun di zhi	11
+网页内容	wang ye nei rong	11
+内存空间	nei cun kong jian	11
+帆布包	fan bu bao	11
+见成效	jian cheng xiao	11
+央媒	yang mei	15
+几万人	ji wan ren	13
+几百人	ji bai ren	13
+骨灰级	gu hui ji	12
+内脏器官	nei zang qi guan	11
+崩铁	beng tie	14
+同胞们	tong bao men	12
+见过世面	jian guo shi mian	12
+刚过去	gang guo qu	11
+贴过来	tie guo lai	12
+几块钱	ji kuai qian	14
+同场竞技	tong chang jing ji	11
+几十人	ji shi ren	13
+财政赤字	cai zheng chi zi	12
+财政负担	cai zheng fu dan	11
+财政拨款	cai zheng bo kuan	11
+同担	tong dan	14
+网球拍	wang qiu pai	13
+见不着	jian bu zhe	11
+财政状况	cai zheng zhuang kuang	11
+贴上去	tie shang qu	12
+同步进行	tong bu jin xing	12
+贴上来	tie shang lai	13
+见上图	jian shang tu	11
+内眼角	nei yan jiao	11
+贴上标签	tie shang biao qian	11
+凡此种种	fan ci zhong zhong	12
+帕美	pa mei	14
+内皮细胞	nei pi xi bao	12
+周游世界	zhou you shi jie	12
+风清扬	feng qing yang	12
+风水先生	feng shui xian sheng	11
+风景园林	feng jing yuan lin	12
+风景秀丽	feng jing xiu li	11
+风景优美	feng jing you mei	11
+内啡肽	nei fei tai	12
+账号密码	zhang hao mi ma	13
+风吹半夏	feng chui ban xia	14
+刚回来	gang hui lai	11
+几辆车	ji liang che	11
+骨转移	gu zhuan yi	12
+央国企	yang guo qi	14
+巅峰期	dian feng qi	14
+岚图	lan tu	15
+凤凰蛋	feng huang dan	14
+骨髓移植	gu sui yi zhi	12
+巅峰状态	dian feng zhuang tai	12
+骷髅头	ku lou tou	12
+内心深处	nei xin shen chu	14
+内心独白	nei xin du bai	12
+购买决策	gou mai jue ce	11
+购买欲	gou mai yu	11
+购买方	gou mai fang	12
+赈灾粮	zhen zai liang	14
+同寝室	tong qin shi	11
+网感	wang gan	15
+典狱长	dian yu zhang	11
+风系	feng xi	15
+婴儿床	ying er chuang	12
+几斤几两	ji jin ji liang	12
+同质性	tong zhi xing	11
+见招拆招	jian zhao chai zhao	12
+贴近生活	tie jin sheng huo	12
+同年级	tong nian ji	11
+几本书	ji ben shu	14
+贴标签	tie biao qian	13
+同档次	tong dang ci	12
+风格化	feng ge hua	13
+网格线	wang ge xian	11
+内科医生	nei ke yi sheng	11
+骨科医生	gu ke yi sheng	11
+财务顾问	cai wu gu wen	12
+财务数据	cai wu shu ju	13
+几行字	ji xing zi	11
+见得多了	jian de duo le	12
+几毛钱	ji mao qian	13
+几秒钟	ji miao zhong	14
+财务指标	cai wu zhi biao	12
+财务造假	cai wu zao jia	17
+财务部门	cai wu bu men	12
+周生如故	zhou sheng ru gu	14
+几千人	ji qian ren	13
+内行人	nei hang ren	12
+财务会计	cai wu kuai ji	12
+财务费用	cai wu fei yong	12
+财务经理	cai wu jing li	13
+财务主管	cai wu zhu guan	11
+贴身衣物	tie shen yi wu	11
+骨关节炎	gu guan jie yan	11
+内部矛盾	nei bu mao dun	12
+赋闲在家	fu xian zai jia	11
+骨头汤	gu tou tang	12
+内部消息	nei bu xiao xi	11
+同道中人	tong dao zhong ren	11
+同音字	tong yin zi	11
+内部空间	nei bu kong jian	12
+财产权利	cai chan quan li	11
+内部资料	nei bu zi liao	11
+财产保险	cai chan bao xian	11
+内部人员	nei bu ren yuan	12
+赠送给	zeng song gei	11
+风信子	feng xin zi	11
+赔偿款	pei chang kuan	11
+肉食动物	rou shi dong wu	12
+肉食者	rou shi zhe	11
+几件事	ji jian shi	13
+肉体上	rou ti shang	12
+风俗习惯	feng su xi guan	11
+同父异母	tong fu yi mu	11
+赔偿损失	pei chang sun shi	12
+赔偿标准	pei chang biao zhun	11
+几何体	ji he ti	12
+同价位	tong jia wei	14
+几代人	ji dai ren	13
+网络工程	wang luo gong cheng	11
+曲线救国	qu xian jiu guo	13
+网络小说	wang luo xiao shuo	14
+网络空间	wang luo kong jian	12
+网络产品	wang luo chan pin	11
+财经新闻	cai jing xin wen	12
+网络红人	wang luo hong ren	11
+网络文学	wang luo wen xue	13
+购房款	gou fang kuan	11
+见证者	jian zheng zhe	12
+丹夫	dan fu	13
+见识一下	jian shi yi xia	12
+内衣裤	nei yi ku	11
+情节恶劣	qing jie e lie	11
+收藏卡	shou cang ka	14
+恰巧是	qia qiao shi	11
+屏蔽掉	ping bi diao	12
+异世相遇	yi shi xiang yu	13
+异格	yi ge	13
+异德	yi de	13
+蛋黄酱	dan huang jiang	12
+性工作者	xing gong zuo zhe	11
+飞出去	fei chu qu	13
+发出声音	fa chu sheng yin	13
+局限于	ju xian yu	15
+惊险刺激	jing xian ci ji	11
+悟出来	wu chu lai	11
+性能参数	xing neng can shu	12
+性能需求	xing neng xu qiu	11
+性能比	xing neng bi	11
+尼克斯队	ni ke si dui	11
+书面通知	shu mian tong zhi	11
+已成定局	yi cheng ding ju	12
+书面材料	shu mian cai liao	11
+乙肝患者	yi gan huan zhe	11
+敢爱敢恨	gan ai gan hen	12
+心肌细胞	xin ji xi bao	12
+展露出	zhan lu chu	11
+飞过去	fei guo qu	12
+心动过速	xin dong guo su	11
+发过来	fa guo lai	12
+改过来	gai guo lai	12
+飞过来	fei guo lai	12
+发动战争	fa dong zhan zheng	13
+发声明	fa sheng ming	12
+避震器	bi zhen qi	11
+发声器官	fa sheng qi guan	11
+展示柜	zhan shi gui	11
+发动机舱	fa dong ji cang	12
+改进版	gai jin ban	11
+心地善良	xin di shan liang	12
+尾款人	wei kuan ren	18
+司藤	si teng	16
+展现出	zhan xian chu	15
+快死了	kuai si le	12
+快速通道	kuai su tong dao	11
+飞亚达	fei ya da	11
+剧烈地	ju lie di	11
+剧烈运动	ju lie yun dong	13
+心理过程	xin li guo cheng	11
+必死无疑	bi si wu yi	12
+买下来	mai xia lai	13
+心理现象	xin li xian xiang	11
+心理战	xin li zhan	12
+心理活动	xin li huo dong	13
+尿不湿	niao bu shi	12
+悔不当初	hui bu dang chu	11
+迟到早退	chi dao zao tui	11
+丑恶嘴脸	chou e zui lian	11
+懂不懂	dong bu dong	13
+改来改去	gai lai gai qu	11
+发现异常	fa xian yi chang	11
+发球局	fa qiu ju	11
+改一改	gai yi gai	12
+民事案件	min shi an jian	12
+发现错误	fa xian cuo wu	11
+情热	qing re	15
+心理系	xin li xi	11
+买一送一	mai yi song yi	12
+心理疾病	xin li ji bing	13
+心理作用	xin li zuo yong	12
+民事纠纷	min shi jiu fen	11
+心理变态	xin li bian tai	12
+展开讨论	zhan kai tao lun	12
+发上来	fa shang lai	12
+收上来	shou shang lai	11
+书桌上	shu zhuo shang	12
+发卡行	fa qia xing	12
+以此为由	yi ci wei you	11
+书法艺术	shu fa yi shu	11
+民法通则	min fa tong ze	11
+异常情况	yi chang qing kuang	12
+司法制度	si fa zhi du	11
+司法程序	si fa cheng xu	11
+书法作品	shu fa zuo pin	12
+刷小红书	shua xiao hong shu	14
+发小红书	fa xiao hong shu	14
+心里有底	xin li you di	11
+情景喜剧	qing jing xi ju	12
+尽量少	jin liang shao	14
+心电监护	xin dian jian hu	11
+性暴力	xing bao li	11
+情景剧	qing jing ju	11
+以暴制暴	yi bao zhi bao	12
+恒星系	heng xing xi	11
+习题课	xi ti ke	11
+尿路感染	niao lu gan ran	12
+惊叹不已	jing tan bu yi	11
+性别歧视	xing bie qi shi	13
+性别差异	xing bie cha yi	11
+改口说	gai kou shuo	11
+买回去	mai hui qu	12
+改回去	gai hui qu	11
+买回来	mai hui lai	15
+改回来	gai hui lai	11
+飞回来	fei hui lai	11
+书架上	shu jia shang	13
+民国时期	min guo shi qi	13
+快团团	kuai tuan tuan	15
+发图片	fa tu pian	11
+收购案	shou gou an	11
+发几张	fa ji zhang	12
+书同文	shu tong wen	11
+收购方	shou gou fang	11
+愉悦感	yu yue gan	13
+性情大变	xing qing da bian	11
+层层加码	ceng ceng jia ma	11
+心情愉快	xin qing yu kuai	11
+怜悯之心	lian min zhi xin	11
+尿蛋白	niao dan bai	12
+发展势头	fa zhan shi tou	12
+惊悚片	jing song pian	12
+剧情简介	ju qing jian jie	12
+心心念念	xin xin nian nian	13
+发展缓慢	fa zhan huan man	12
+已调	yi diao	13
+蛋糕店	dan gao dian	12
+尿裤子	niao ku zi	11
+发家史	fa jia shi	11
+必定会	bi ding hui	14
+必然联系	bi ran lian xi	12
+收银台	shou yin tai	12
+必然趋势	bi ran qu shi	12
+性犯罪	xing fan zui	11
+必然选择	bi ran xuan ze	11
+必然结果	bi ran jie guo	13
+发挥出来	fa hui chu lai	13
+发掘出来	fa jue chu lai	12
+发掘出	fa jue chu	12
+已接到	yi jie dao	14
+收拾残局	shou shi can ju	11
+快捷酒店	kuai jie jiu dian	11
+异质性	yi zhi xing	12
+蛋白粉	dan bai fen	14
+情报机构	qing bao ji gou	11
+情报部门	qing bao bu men	11
+情报人员	qing bao ren yuan	11
+发挥优势	fa hui you shi	11
+发挥余热	fa hui yu re	11
+民权运动	min quan yun dong	11
+屋檐下	wu yan xia	12
+性格开朗	xing ge kai lang	12
+书本上	shu ben shang	13
+性格内向	xing ge nei xiang	12
+性格外向	xing ge wai xiang	11
+性格特点	xing ge te dian	13
+性格特征	xing ge te zheng	12
+书本知识	shu ben zhi shi	12
+剧本创作	ju ben chuang zuo	12
+发射功率	fa she gong lv	11
+发射卫星	fa she wei xing	11
+恢复能力	hui fu neng li	11
+发射成功	fa she cheng gong	12
+恢复原状	hui fu yuan zhuang	12
+发自肺腑	fa zi fei fu	12
+懒得动	lan de dong	11
+恢复过来	hui fu guo lai	12
+恢复元气	hui fu yuan qi	11
+导入到	dao ru dao	13
+以利于	yi li yu	11
+羽毛球场	yu mao qiu chang	11
+飞行速度	fei xing su du	12
+心律不齐	xin lv bu qi	11
+懒得喷	lan de pen	14
+必备品	bi bei pin	11
+收入额	shou ru e	12
+发生争执	fa sheng zheng zhi	12
+尽我所能	jin wo suo neng	12
+收复失地	shou fu shi di	11
+发行版	fa xing ban	13
+必备条件	bi bei tiao jian	12
+买入价	mai ru jia	12
+恢复健康	hui fu jian kang	12
+发缝	fa feng	14
+以和为贵	yi he wei gui	11
+履行义务	lv xing yi wu	11
+飞行高度	fei xing gao du	11
+悦也	yue ye	14
+民间故事	min jian gu shi	12
+改装成	gai zhuang cheng	11
+性冲动	xing chong dong	11
+异次元	yi ci yuan	11
+惨痛教训	can tong jiao xun	11
+发送到	fa song dao	13
+发送至	fa song zhi	11
+快门速度	kuai men su du	13
+民商法	min shang fa	12
+性冷淡	xing leng dan	12
+发送数据	fa song shu ju	11
+慢半拍	man ban pai	11
+收益权	shou yi quan	12
+改善生活	gai shan sheng huo	12
+层次分明	ceng ci fen ming	12
+发送信息	fa song xin xi	11
+民间传说	min jian chuan shuo	12
+性病变	xing bing bian	11
+刷新率	shua xin lv	13
+心灵鸡汤	xin ling ji tang	13
+心灵感应	xin ling gan ying	12
+收录于	shou lu yu	12
+心灵深处	xin ling shen chu	11
+恰好相反	qia hao xiang fan	12
+屎盆子	shi pen zi	11
+收集整理	shou ji zheng li	12
+发售日	fa shou ri	12
+发信号	fa xin hao	11
+尽全力	jin quan li	13
+收敛性	shou lian xing	11
+以父之名	yi fu zhi ming	11
+性侵犯	xing qin fan	12
+情侣装	qing lv zhuang	11
+发传单	fa chuan dan	13
+必修课程	bi xiu ke cheng	12
+心比天高	xin bi tian gao	12
+情绪上头	qing xu shang tou	15
+收纳师	shou na shi	14
+羽绒被	yu rong bei	11
+发红包	fa hong bao	13
+情绪反应	qing xu fan ying	12
+改编权	gai bian quan	11
+情绪稳定	qing xu wen ding	12
+快给我	kuai gei wo	11
+情绪低落	qing xu di luo	13
+收纳袋	shou na dai	11
+情绪价值	qing xu jia zhi	18
+情绪高涨	qing xu gao zhang	11
+昼夜节律	zhou ye jie lv	12
+民族矛盾	min zu mao dun	12
+发育成	fa yu cheng	11
+民族大义	min zu da yi	11
+心超	xin chao	15
+改变现状	gai bian xian zhuang	12
+民族融合	min zu rong he	11
+发育不良	fa yu bu liang	12
+必读书	bi du shu	11
+怕麻烦	pa ma fan	12
+民族乐器	min zu yue qi	12
+改良版	gai liang ban	11
+民主自由	min zhu zi you	12
+收放自如	shou fang zi ru	12
+惦记着	dian ji zhe	13
+尽享美味	jin xiang mei wei	13
+民族音乐	min zu yin yue	12
+民族意识	min zu yi shi	11
+改变命运	gai bian ming yun	13
+发放贷款	fa fang dai kuan	12
+买方市场	mai fang shi chang	11
+改变方向	gai bian fang xiang	11
+精英教育	jing ying jiao yu	12
+类节目	lei jie mu	11
+迷惑性	mi huo xing	12
+迷了路	mi le lu	11
+煤矿工人	mei kuang gong ren	11
+精确测量	jing que ce liang	11
+数码宝贝	shu ma bao bei	12
+烤面包	kao mian bao	12
+爆破音	bao po yin	11
+数万人	shu wan ren	12
+数百人	shu bai ren	12
+精彩内容	jing cai nei rong	11
+烤乳猪	kao ru zhu	11
+数过来	shu guo lai	11
+烘干机	hong gan ji	13
+煤老板	mei lao ban	12
+糯香	nuo xiang	15
+类地行星	lei di xing xing	12
+炒青菜	chao qing cai	11
+数理逻辑	shu li luo ji	12
+精板	jing ban	14
+糊弄人	hu nong ren	12
+数理统计	shu li tong ji	12
+数学原理	shu xue yuan li	12
+数学老师	shu xue lao shi	13
+数学考试	shu xue kao shi	11
+灯光师	deng guang shi	11
+数学界	shu xue jie	11
+数学知识	shu xue zhi shi	13
+灯光效果	deng guang xiao guo	11
+数学公式	shu xue gong shi	13
+数学分析	shu xue fen xi	13
+数学方法	shu xue fang fa	12
+数学课程	shu xue ke cheng	11
+火星车	huo xing che	13
+烦躁不安	fan zao bu an	11
+精品化	jing pin hua	11
+精品店	jing pin dian	11
+精品课	jing pin ke	11
+精品课程	jing pin ke cheng	11
+精力有限	jing li you xian	13
+粗略地	cu lve di	12
+精力旺盛	jing li wang sheng	12
+烟绯	yan fei	14
+火山爆发	huo shan bao fa	12
+烤肉店	kao rou dian	11
+断卡	duan ka	13
+精心安排	jing xin an pai	11
+精心制作	jing xin zhi zuo	11
+精心策划	jing xin ce hua	12
+灯火通明	deng huo tong ming	12
+炎炎夏日	yan yan xia ri	12
+火烧云	huo shao yun	11
+烧烤店	shao kao dian	12
+精神药品	jing shen yao pin	11
+精神障碍	jing shen zhang ai	13
+精神压力	jing shen ya li	12
+精神境界	jing shen jing jie	11
+精神支柱	jing shen zhi zhu	12
+米家游戏	mi jia you xi	13
+精神污染	jing shen wu ran	11
+数字电路	shu zi dian lu	12
+精神紧张	jing shen jin zhang	12
+数额较大	shu e jiao da	12
+精神力量	jing shen li liang	12
+精神内耗	jing shen nei hao	18
+精神财富	jing shen cai fu	11
+精神家园	jing shen jia yuan	11
+迷宫饭	mi gong fan	14
+精神失常	jing shen shi chang	12
+迷之操作	mi zhi cao zuo	15
+数字签名	shu zi qian ming	12
+精神科	jing shen ke	13
+精神疾病	jing shen ji bing	13
+精神分裂	jing shen fen lie	13
+精密仪器	jing mi yi qi	11
+精神食粮	jing shen shi liang	11
+精神领袖	jing shen ling xiu	12
+精神分析	jing shen fen xi	14
+数字证书	shu zi zheng shu	11
+火急火燎	huo ji huo liao	12
+燃热	ran re	14
+断然拒绝	duan ran ju jue	11
+炼金术士	lian jin shu shi	12
+炼金术师	lian jin shu shi	11
+精锐部队	jing rui bu dui	12
+烘托出	hong tuo chu	11
+灼热感	zhuo re gan	11
+数据服务	shu ju fu wu	12
+数据安全	shu ju an quan	13
+数据报表	shu ju bao biao	12
+数据格式	shu ju ge shi	12
+数据模型	shu ju mo xing	13
+数据备份	shu ju bei fen	12
+数据资料	shu ju zi liao	11
+数据分布	shu ju fen bu	12
+精挑细选	jing tiao xi xuan	13
+迷失方向	mi shi fang xiang	12
+烟酰胺	yan xian an	13
+糖酵解	tang jiao jie	12
+糖醋排骨	tang cu pai gu	11
+火枪手	huo qiang shou	11
+糟透了	zao tou le	11
+烤盘饭	kao pan fan	13
+类物质	lei wu zhi	11
+业务知识	ye wu zhi shi	12
+业务经理	ye wu jing li	11
+烤瓷牙	kao ci ya	12
+精准度	jing zhun du	13
+数藏	shu cang	14
+业余爱好	ye yu ai hao	13
+精华液	jing hua ye	12
+类似之处	lei si zhi chu	11
+业余生活	ye yu sheng huo	11
+业余选手	ye yu xuan shou	12
+类似物	lei si wu	11
+粮食产量	liang shi chan liang	12
+业余比赛	ye yu bi sai	11
+业绩考核	ye ji kao he	11
+断绝关系	duan jue guan xi	11
+精细结构	jing xi jie gou	11
+粗纤维	cu xian wei	11
+炫完	xuan wan	13
+烧高香	shao gao xiang	12
+精度高	jing du gao	11
+究其原因	jiu qi yuan yin	14
+密切接触	mi qie jie chu	11
+视黄醇	shi huang chun	11
+密切关系	mi qie guan xi	12
+军工企业	jun gong qi ye	11
+密切合作	mi qie he zuo	11
+宽限期	kuan xian qi	11
+穷孩子	qiong hai zi	11
+穿出去	chuan chu qu	11
+守卫者	shou wei zhe	11
+突出表现	tu chu biao xian	11
+实际水平	shi ji shui ping	11
+实际收入	shi ji shou ru	12
+突出重围	tu chu chong wei	11
+实际效果	shi ji xiao guo	13
+客观原因	ke guan yuan yin	13
+寄予厚望	ji yu hou wang	12
+之能事	zhi neng shi	11
+客观事实	ke guan shi shi	14
+客观现实	ke guan xian shi	12
+客观事物	ke guan shi wu	11
+窗台上	chuang tai shang	12
+实验品	shi yan pin	11
+实验员	shi yan yuan	11
+客观因素	ke guan yin su	13
+客观情况	ke guan qing kuang	11
+实验报告	shi yan bao gao	12
+实验楼	shi yan lou	12
+灾难片	zai nan pian	12
+客观条件	ke guan tiao jian	13
+实验组	shi yan zu	12
+实验课	shi yan ke	13
+实验设计	shi yan she ji	12
+字面上	zi mian shang	13
+完成学业	wan cheng xue ye	12
+密码学	mi ma xue	14
+实在是高	shi zai shi gao	11
+密码锁	mi ma suo	11
+被压迫	bei ya po	12
+祁厅长	qi ting zhang	14
+完成度	wan cheng du	14
+实用功能	shi yong gong neng	12
+实用工具	shi yong gong ju	12
+空腹有氧	kong fu you yang	14
+家用电脑	jia yong dian nao	11
+家用车	jia yong che	13
+家用轿车	jia yong jiao che	11
+礼貌性	li mao xing	11
+实用技巧	shi yong ji qiao	11
+家用机	jia yong ji	13
+实用新型	shi yong xin xing	13
+容貌焦虑	rong mao jiao lv	15
+实用价值	shi yong jia zhi	13
+写进去	xie jin qu	12
+寄过去	ji guo qu	11
+实地考察	shi di kao cha	13
+宽进严出	kuan jin yan chu	11
+寄过来	ji guo lai	12
+空无一物	kong wu yi wu	12
+密封圈	mi feng quan	11
+割地赔款	ge di pei kuan	11
+农夫山泉	nong fu shan quan	13
+完播	wan bo	15
+补救措施	bu jiu cuo shi	12
+守规矩	shou gui ju	12
+宗教音乐	zong jiao yin yue	11
+宗教仪式	zong jiao yi shi	11
+家境贫寒	jia jing pin han	12
+被动语态	bei dong yu tai	11
+写下去	xie xia qu	13
+完形填空	wan xing tian kong	13
+安静下来	an jing xia lai	13
+安顿下来	an dun xia lai	11
+割下来	ge xia lai	11
+实现理想	shi xian li xiang	11
+实现目标	shi xian mu biao	12
+定轨	ding gui	14
+军事实力	jun shi shi li	12
+实不相瞒	shi bu xiang man	12
+容不得	rong bu de	12
+初速度	chu su du	12
+定点医院	ding dian yi yuan	12
+家具厂	jia ju chang	12
+家具行业	jia ju hang ye	11
+视频剪辑	shi pin jian ji	13
+初步判断	chu bu pan duan	12
+实战经验	shi zhan jing yan	13
+被上诉人	bei shang su ren	11
+视觉艺术	shi jue yi shu	12
+穷小子	qiong xiao zi	12
+察觉出	cha jue chu	11
+察觉到	cha jue dao	14
+宵宫	xiao gong	15
+祸津神	huo jin shen	14
+穷学生	qiong xue sheng	13
+写小作文	xie xiao zuo wen	16
+视觉享受	shi jue xiang shou	11
+被誉为	bei yu wei	15
+容易接受	rong yi jie shou	12
+实景拍摄	shi jing pai she	11
+家电行业	jia dian hang ye	11
+窗口期	chuang kou qi	13
+神中神	shen zhong shen	14
+被吸入	bei xi ru	11
+初中化学	chu zhong hua xue	12
+初中级	chu zhong ji	11
+被遗弃	bei yi qi	12
+视力表	shi li biao	11
+褪黑素	tui hei su	13
+社团活动	she tuan huo dong	13
+赛车手	sai che shou	13
+军八	jun ba	16
+家财万贯	jia cai wan guan	11
+室内环境	shi nei huan jing	12
+定风波	ding feng bo	11
+室内空间	shi nei kong jian	12
+实习医生	shi xi yi sheng	11
+家居用品	jia ju yong pin	12
+案发现场	an fa xian chang	12
+实心球	shi xin qiu	11
+案发后	an fa hou	11
+突发状况	tu fa zhuang kuang	12
+家居设计	jia ju she ji	11
+空军基地	kong jun ji di	11
+额定功率	e ding gong lv	11
+完完整整	wan wan zheng zheng	12
+字字珠玑	zi zi zhu ji	11
+军官团	jun guan tuan	11
+寥寥数语	liao liao shu yu	11
+突突突	tu tu tu	12
+窗帘盒	chuang lian he	11
+宽容度	kuan rong du	13
+视之为	shi zhi wei	11
+定冠词	ding guan ci	11
+客家话	ke jia hua	12
+宇宙论	yu zhou lun	11
+褪色者	tui shai zhe	16
+容错性	rong cuo xing	11
+额外收费	e wai shou fei	11
+被忽视	bei hu shi	13
+空气阻力	kong qi zu li	13
+衬托出	chen tuo chu	12
+穿插在	chuan cha zai	12
+安插在	an cha zai	11
+空气流通	kong qi liu tong	12
+空气清新	kong qi qing xin	11
+空气密度	kong qi mi du	11
+被打乱	bei da luan	12
+穿插着	chuan cha zhe	12
+空气净化	kong qi jing hua	11
+宁芙	ning fu	14
+审查员	shen cha yuan	12
+宏微观	hong wei guan	12
+宣告破产	xuan gao po chan	11
+宇航服	yu hang fu	12
+富得流油	fu de liu you	11
+神秘学	shen mi xue	12
+宅男	zhai nan	18
+实物图	shi wu tu	11
+穿透性	chuan tou xing	12
+社科类	she ke lei	12
+神秘色彩	shen mi se cai	11
+宠物狗	chong wu gou	12
+神射手	shen she shou	11
+福利制度	fu li zhi du	11
+军备竞赛	jun bei jing sai	12
+被称作	bei cheng zuo	14
+审稿人	shen gao ren	14
+宠物店	chong wu dian	11
+被选为	bei xuan wei	12
+窝阔台	wo kuo tai	12
+社交能力	she jiao neng li	12
+空间布局	kong jian bu ju	11
+完美无瑕	wan mei wu xia	12
+审判者	shen pan zhe	11
+写意画	xie yi hua	11
+社交活动	she jiao huo dong	12
+社交性	she jiao xing	12
+宇将军	yu jiang jun	14
+穿着打扮	chuan zhuo da ban	12
+冠状病毒	guan zhuang bing du	13
+安装费	an zhuang fei	11
+空间设计	kong jian she ji	12
+初始值	chu shi zhi	12
+容忍度	rong ren du	12
+察合台	cha he tai	12
+写作能力	xie zuo neng li	13
+初体验	chu ti yan	11
+字体大小	zi ti da xiao	12
+空悬	kong xuan	16
+社会规范	she hui gui fan	11
+完全正确	wan quan zheng que	12
+完全一致	wan quan yi zhi	14
+社会现状	she hui xian zhuang	11
+写作水平	xie zuo shui ping	12
+安全电压	an quan dian ya	11
+安全员	an quan yuan	13
+安全帽	an quan mao	11
+社会财富	she hui cai fu	12
+完全同意	wan quan tong yi	11
+实体书	shi ti shu	13
+社保局	she bao ju	12
+完全避免	wan quan bi mian	12
+定位精度	ding wei jing du	12
+穷人家	qiong ren jia	11
+害人害己	hai ren hai ji	11
+写作技巧	xie zuo ji qiao	13
+官僚机构	guan liao ji gou	11
+完全符合	wan quan fu he	13
+礼盒装	li he zhuang	11
+定位问题	ding wei wen ti	12
+社会交往	she hui jiao wang	11
+宣传部门	xuan chuan bu men	11
+社会群体	she hui qun ti	11
+官僚作风	guan liao zuo feng	11
+社会公德	she hui gong de	11
+家人们	jia ren men	18
+实体化	shi ti hua	12
+社会舆论	she hui yu lun	12
+安全线	an quan xian	11
+完全缓解	wan quan huan jie	11
+写信给	xie xin gei	12
+社会变革	she hui bian ge	12
+案例库	an li ku	11
+社会底层	she hui di ceng	13
+社会变迁	she hui bian qian	11
+神经学	shen jing xue	11
+神经内科	shen jing nei ke	13
+神经酰胺	shen jing xian an	12
+神经科学	shen jing ke xue	13
+完结篇	wan jie pian	11
+神经递质	shen jing di zhi	13
+字母组合	zi mu zu he	12
+完结文	wan jie wen	14
+家族式	jia zu shi	11
+家庭医生	jia ting yi sheng	12
+家庭出身	jia ting chu shen	12
+家庭聚会	jia ting ju hui	12
+神州大地	shen zhou da di	11
+神话故事	shen hua gu shi	12
+寓言故事	yu yan gu shi	11
+家庭用户	jia ting yong hu	11
+神运	shen yun	13
+家庭教师	jia ting jiao shi	12
+补充协议	bu chong xie yi	11
+家庭环境	jia ting huan jing	13
+窗户上	chuang hu shang	12
+审计学	shen ji xue	11
+官方消息	guan fang xiao xi	11
+审计师	shen ji shi	12
+安享晚年	an xiang wan nian	11
+社牛	she niu	18
+祛魅	qu mei	16
+密度板	mi du ban	12
+家庭版	jia ting ban	11
+客户资料	ke hu zi liao	11
+初恋女友	chu lian nv you	11
+福登	fu deng	15
+家庭作业	jia ting zuo ye	12
+神话传说	shen hua chuan shuo	12
+官方语言	guan fang yu yan	12
+鲜切花	xian qie hua	11
+金苹果	jin ping guo	12
+多花钱	duo hua qian	12
+希区柯克	xi qu ke ke	13
+销项税额	xiao xiang shui e	12
+狮子王	shi zi wang	13
+印出来	yin chu lai	12
+猜出来	cai chu lai	12
+解出来	jie chu lai	12
+钻出来	zuan chu lai	12
+争取时间	zheng qu shi jian	12
+犯了错	fan le cuo	12
+包子铺	bao zi pu	11
+独孤九剑	du gu jiu jian	12
+狂欢之椅	kuang huan zhi yi	14
+多通道	duo tong dao	11
+留面子	liu mian zi	11
+猛龙队	meng long dui	11
+链在一起	lian zai yi qi	13
+多面性	duo mian xing	11
+铁磁性	tie ci xing	11
+铸牢	zhu lao	14
+外太空	wai tai kong	13
+忽大忽小	hu da hu xiao	11
+狂犬病毒	kuang quan bing du	12
+希音	xi yin	14
+负面效应	fu mian xiao ying	11
+留有余地	liu you yu di	11
+外用药	wai yong yao	12
+饿肚子	e du zi	12
+金腰带	jin yao dai	12
+鱼腥味	yu xing wei	11
+希腊神话	xi la shen hua	13
+色彩鲜艳	se cai xian yan	12
+希腊化	xi la hua	11
+钱塘区	qian tang qu	13
+解救出来	jie jiu chu lai	11
+名声大噪	ming sheng da zao	12
+钻进去	zuan jin qu	12
+昏过去	hun guo qu	11
+锁起来	suo qi lai	11
+名声不好	ming sheng bu hao	11
+狙击步枪	ju ji bu qiang	11
+急救中心	ji jiu zhong xin	11
+急救车	ji jiu che	11
+狙击枪	ju ji qiang	12
+金融工具	jin rong gong ju	13
+勾画出	gou hua chu	11
+狼来了	lang lai le	11
+钝感	dun gan	15
+解不开	jie bu kai	11
+饿不死	e bu si	13
+够不上	gou bu shang	12
+金融学院	jin rong xue yuan	13
+钢琴演奏	gang qin yan zou	12
+独到见解	du dao jian jie	11
+金融业务	jin rong ye wu	12
+逛一逛	guang yi guang	12
+猜不透	cai bu tou	11
+负责管理	fu ze guan li	12
+金融管理	jin rong guan li	11
+金融系	jin rong xi	12
+够不着	gou bu zhe	12
+金融交易	jin rong jiao yi	12
+钢琴伴奏	gang qin ban zou	11
+金融公司	jin rong gong si	13
+外来户	wai lai hu	11
+外来文化	wai lai wen hua	11
+独此一家	du ci yi jia	11
+锯齿状	ju chi zhuang	11
+包治百病	bao zhi bai bing	12
+饰演者	shi yan zhe	11
+尔滨	er bin	13
+多少年来	duo shao nian lai	11
+外汇管制	wai hui guan zhi	12
+外显子	wai xian zi	11
+鲜明对比	xian ming dui bi	11
+贸易战	mao yi zhan	13
+解题技巧	jie ti ji qiao	13
+钥匙扣	yao shi kou	11
+贸易往来	mao yi wang lai	11
+免胶	mian jiao	13
+免五	mian wu	15
+铁器时代	tie qi shi dai	11
+狗咬狗	gou yao gou	11
+包吃包住	bao chi bao zhu	12
+争口气	zheng kou qi	11
+负罪感	fu zui gan	13
+狼图腾	lang tu teng	11
+犯罪现场	fan zui xian chang	12
+犯罪事实	fan zui shi shi	12
+外国游客	wai guo you ke	11
+刹车踏板	sha che ta ban	11
+犯罪团伙	fan zui tuan huo	11
+犯罪心理	fan zui xin li	11
+留置权	liu zhi quan	11
+刹车盘	sha che pan	11
+外力作用	wai li zuo yong	11
+鸟山明	niao shan ming	14
+急性期	ji xing qi	13
+狗屎运	gou shi yun	11
+急剧下降	ji ju xia jiang	12
+金属表面	jin shu biao mian	11
+忽必烈	hu bi lie	14
+金属光泽	jin shu guang ze	11
+乌野	wu ye	15
+金属外壳	jin shu wai ke	11
+角蛋白	jiao dan bai	11
+多层板	duo ceng ban	12
+金属板	jin shu ban	11
+银屑病	yin xie bing	12
+印刷体	yin shua ti	12
+金属货币	jin shu huo bi	11
+饮料瓶	yin liao ping	11
+名额有限	ming e you xian	12
+锁定目标	suo ding mu biao	11
+独家代理	du jia dai li	11
+镇定剂	zhen ding ji	11
+狗狗祟祟	gou gou sui sui	13
+饥饿感	ji e gan	12
+金饭碗	jin fan wan	11
+金银珠宝	jin yin zhu bao	11
+鳄鱼皮	e yu pi	11
+多饮水	duo yin shui	11
+多多买菜	duo duo mai cai	15
+角色定位	jue se ding wei	12
+桀桀桀	jie jie jie	14
+解解馋	jie jie chan	11
+多多指教	duo duo zhi jiao	11
+猜猜看	cai cai kan	11
+角色扮演	jue se ban yan	13
+印钞机	yin chao ji	12
+金银币	jin yin bi	11
+金狮奖	jin shi jiang	11
+危急关头	wei ji guan tou	11
+多益	duo yi	16
+钓鱼佬	diao yu lao	15
+饭搭子	fan da zi	18
+狂热者	kuang re zhe	11
+多年不见	duo nian bu jian	11
+负担得起	fu dan de qi	12
+触控笔	chu kong bi	11
+解析器	jie xi qi	11
+铁板烧	tie ban shao	11
+负相关	fu xiang guan	12
+危机意识	wei ji yi shi	12
+铁哥们	tie ge men	11
+刹停	sha ting	16
+免息期	mian xi qi	12
+外科医生	wai ke yi sheng	13
+儿科医生	er ke yi sheng	12
+银行职员	yin hang zhi yuan	11
+锻造石	duan zao shi	15
+猫科动物	mao ke dong wu	12
+猫和老鼠	mao he lao shu	12
+猜得到	cai de dao	11
+解释一下	jie shi yi xia	15
+钢笔画	gang bi hua	11
+独自一人	du zi yi ren	14
+狗卡	gou ka	16
+够得上	gou de shang	11
+钢筋水泥	gang jin shui ni	12
+多选题	duo xuan ti	13
+键盘输入	jian pan shu ru	11
+银行账号	yin hang zhang hao	11
+银行业务	yin hang ye wu	12
+金牌数	jin pai shu	11
+狂炫	kuang xuan	13
+钢管舞	gang guan wu	13
+金牌榜	jin pai bang	12
+银行利息	yin hang li xi	11
+银行行长	yin hang hang zhang	11
+银行利率	yin hang li lv	11
+够得着	gou de zhe	12
+危重症	wei zhong zheng	11
+多重人格	duo zhong ren ge	11
+银行信贷	yin hang xin dai	11
+独户	du hu	14
+多种语言	duo zhong yu yan	12
+象征主义	xiang zheng zhu yi	11
+独立式	du li shi	11
+铃兰花	ling lan hua	14
+免疫能力	mian yi neng li	11
+解决矛盾	jie jue mao dun	11
+外立面	wai li mian	11
+饿着肚子	e zhe du zi	12
+独立运动	du li yun dong	11
+逛商场	guang shang chang	12
+儿童教育	er tong jiao yu	11
+解决不了	jie jue bu liao	14
+留意到	liu yi dao	12
+儿童玩具	er tong wan ju	11
+独立战争	du li zhan zheng	12
+免疫治疗	mian yi zhi liao	12
+钢产量	gang chan liang	11
+迎新晚会	ying xin wan hui	11
+多着呢	duo zhe ne	12
+外部性	wai bu xing	13
+皱着眉头	zhou zhe mei tou	12
+解决之道	jie jue zhi dao	12
+独立宣言	du li xuan yan	11
+龟背竹	gui bei zhu	11
+外交关系	wai jiao guan xi	11
+金闪闪	jin shan shan	12
+猛将传	meng jiang chuan	11
+免疫调节	mian yi tiao jie	11
+锐评	rui ping	15
+儿童房	er tong fang	12
+儿童座椅	er tong zuo yi	11
+儿童读物	er tong du wu	11
+鲜奶油	xian nai you	11
+多退少补	duo tui shao bu	11
+银门	yin men	13
+名人堂	ming ren tang	12
+外焦里嫩	wai jiao li nen	12
+狂人日记	kuang ren ri ji	11
+留个心眼	liu ge xin yan	11
+名人名言	ming ren ming yan	12
+销售策略	xiao shou ce lve	11
+销售费用	xiao shou fei yong	12
+饮食结构	yin shi jie gou	12
+销售市场	xiao shou shi chang	11
+负债率	fu zhai lv	12
+销售方	xiao shou fang	12
+免费软件	mian fei ruan jian	12
+免费视频	mian fei shi pin	11
+针织衫	zhen zhi shan	11
+免费资源	mian fei zi yuan	12
+留子	liu zi	14
+钠离子	na li zi	12
+银离子	yin li zi	12
+锂离子	li li zi	12
+解放出来	jie fang chu lai	13
+错误观点	cuo wu guan dian	11
+错误观念	cuo wu guan nian	11
+错误百出	cuo wu bai chu	11
+锁麟囊	suo lin nang	11
+狂放不羁	kuang fang bu ji	11
+外语水平	wai yu shui ping	11
+争议性	zheng yi xing	12
+名词解释	ming ci jie shi	14
+忽高忽低	hu gao hu di	12
+勾肩搭背	gou jian da bei	11
+多语种	duo yu zhong	11
+错误判断	cuo wu pan duan	11
+鲜衣怒马	xian yi nu ma	11
+铁扇公主	tie shan gong zhu	11
+多试试	duo shi shi	11
+错误率	cuo wu lv	13
+错误认识	cuo wu ren shi	11
+魅惑菇	mei huo gu	14
+搭子	da zi	18
+掉落在	diao luo zai	11
+揠苗助长	ya miao zhu zhang	11
+拾荒者	shi huang zhe	11
+扩散器	kuo san qi	11
+推荐书	tui jian shu	11
+反恐精英	fan kong jing ying	11
+推荐官	tui jian guan	14
+报菜名	bao cai ming	11
+迫切希望	po qie xi wang	11
+搬东西	ban dong xi	12
+打草稿	da cao gao	12
+后勤保障	hou qin bao zhang	12
+后期合成	hou qi he cheng	11
+打工人	da gong ren	18
+挤牙膏	ji ya gao	12
+白芝麻	bai zhi ma	12
+扔出去	reng chu qu	13
+拱出去	gong chu qu	13
+投出去	tou chu qu	12
+搬出去	ban chu qu	12
+排出去	pai chu qu	11
+舞阳城	wu yang cheng	13
+捍卫者	han wei zhe	11
+摔了一跤	shuai le yi jiao	12
+拍出来	pai chu lai	14
+挖出来	wa chu lai	14
+抽出来	chou chu lai	13
+拔出来	ba chu lai	13
+挑出来	tiao chu lai	13
+挤出来	ji chu lai	13
+搬出来	ban chu lai	13
+爬出来	pa chu lai	13
+抛出来	pao chu lai	12
+抠出来	kou chu lai	12
+拆出来	chai chu lai	12
+拖出来	tuo chu lai	12
+拼出来	pin chu lai	12
+排出来	pai chu lai	12
+揪出来	jiu chu lai	12
+摆出来	bai chu lai	12
+扔出来	reng chu lai	11
+扯出来	che chu lai	11
+摸出来	mo chu lai	11
+找出路	zhao chu lu	11
+提出异议	ti chu yi yi	12
+执子之手	zhi zi zhi shou	11
+挣了钱	zheng le qian	11
+摸了摸	mo le mo	13
+报白	bao bai	14
+搞了半天	gao le ban tian	11
+拼了命	pin le ming	13
+搞了个	gao le ge	14
+招聘广告	zhao pin guang gao	12
+扑通一声	pu tong yi sheng	11
+后劲不足	hou jin bu zu	11
+搞对象	gao dui xiang	12
+抬杆	tai gan	14
+舞台效果	wu tai xiao guo	12
+打压式	da ya shi	13
+所在区域	suo zai qu yu	11
+摆在面前	bai zai mian qian	12
+撕破脸皮	si po lian pi	11
+撞大运	zhuang da yun	12
+搞破坏	gao po huai	12
+掠夺者	lve duo zhe	11
+拼在一起	pin zai yi qi	12
+看在眼里	kan zai yan li	13
+抗感染	kang gan ran	11
+拍成电影	pai cheng dian ying	12
+揍哭	zou ku	14
+反面典型	fan mian dian xing	11
+挣大钱	zheng da qian	12
+振刀	zhen dao	14
+所在位置	suo zai wei zhi	12
+抱有幻想	bao you huan xiang	11
+抓大放小	zhua da fang xiao	11
+拍胸脯	pai xiong pu	12
+扼腕叹息	e wan tan xi	11
+摆脱困境	bai tuo kun jing	11
+招股书	zhao gu shu	12
+接受批评	jie shou pi ping	11
+护肝片	hu gan pian	11
+接受程度	jie shou cheng du	13
+抗肿瘤	kang zhong liu	12
+打胜仗	da sheng zhang	11
+接受度	jie shou du	13
+抢走了	qiang zou le	13
+热干面	re gan mian	12
+撑场面	cheng chang mian	11
+挖墙脚	wa qiang jiao	11
+打进去	da jin qu	12
+投进去	tou jin qu	12
+掉进去	diao jin qu	12
+搭进去	da jin qu	12
+挤进去	ji jin qu	11
+提起过	ti qi guo	12
+打直球	da zhi qiu	14
+招进来	zhao jin lai	13
+捡起来	jian qi lai	13
+摸起来	mo qi lai	13
+撑起来	cheng qi lai	13
+扶起来	fu qi lai	12
+抢过来	qiang guo lai	12
+拉过来	la guo lai	12
+捞起来	lao qi lai	12
+挖过来	wa guo lai	11
+换过来	huan guo lai	11
+插进来	cha jin lai	11
+失去平衡	shi qu ping heng	12
+操场上	cao chang shang	13
+打过架	da guo jia	11
+打起精神	da qi jing shen	12
+打击犯罪	da ji fan zui	12
+年老色衰	nian lao se shuai	11
+卸载掉	xie zai diao	11
+失去知觉	shi qu zhi jue	11
+搜索算法	sou suo suan fa	11
+抗过敏	kang guo min	11
+接地系统	jie di xi tong	11
+扭过头	niu guo tou	11
+抬起头来	tai qi tou lai	12
+提示音	ti shi yin	12
+失声痛哭	shi sheng tong ku	11
+手起刀落	shou qi dao luo	12
+报刊杂志	bao kan za zhi	11
+搜索词	sou suo ci	12
+拟声词	ni sheng ci	11
+挑不出	tiao bu chu	12
+热烈欢迎	re lie huan ying	11
+插一脚	cha yi jiao	11
+热带地区	re dai di qu	11
+拖下去	tuo xia qu	12
+扔下去	reng xia qu	11
+拉不动	la bu dong	11
+拍下去	pai xia qu	11
+挤下去	ji xia qu	11
+推下去	tui xia qu	11
+摔下去	shuai xia qu	11
+撑下去	cheng xia qu	11
+爬不起来	pa bu qi lai	11
+提不起	ti bu qi	12
+担不起	dan bu qi	11
+抵不过	di bu guo	12
+拼不过	pin bu guo	12
+摸不到	mo bu dao	13
+撑不下去	cheng bu xia qu	11
+按下不表	an xia bu biao	12
+拆下来	chai xia lai	13
+拍下来	pai xia lai	13
+摘下来	zhai xia lai	13
+抄下来	chao xia lai	12
+摔下来	shuai xia lai	12
+撕下来	si xia lai	12
+卸下来	xie xia lai	11
+扣下来	kou xia lai	11
+扯下来	che xia lai	11
+批下来	pi xia lai	11
+拆开来	chai kai lai	11
+拔下来	ba xia lai	11
+扯不上	che bu shang	11
+搞不清	gao bu qing	13
+摸不清	mo bu qing	11
+拖下水	tuo xia shui	11
+护理学	hu li xue	12
+搞不清楚	gao bu qing chu	14
+推理小说	tui li xiao shuo	14
+拉开距离	la kai ju li	12
+手下败将	shou xia bai jiang	11
+看不完	kan bu wan	13
+看球赛	kan qiu sai	11
+搞不定	gao bu ding	14
+牛顿定律	niu dun ding lv	11
+摆事实	bai shi shi	11
+报平安	bao ping an	11
+挺不错	ting bu cuo	13
+抹角	mo jiao	13
+换来换去	huan lai huan qu	12
+看来看去	kan lai kan qu	12
+打来打去	da lai da qu	11
+找来找去	zhao lai zhao qu	11
+近两年来	jin liang nian lai	11
+看不看	kan bu kan	12
+气不气	qi bu qi	11
+推理本	tui li ben	15
+气死我了	qi si wo le	12
+看不透	kan bu tou	12
+插班生	cha ban sheng	12
+热平衡	re ping heng	12
+摸不着	mo bu zhao	13
+打不着	da bu zhe	12
+找不着	zhao bu zhe	12
+找不着北	zhao bu zhe bei	11
+打开门	da kai men	13
+技不如人	ji bu ru ren	12
+担责任	dan ze ren	12
+扛不住	kang bu zhu	13
+抓不住	zhua bu zhu	13
+抵不住	di bu zhu	11
+挂不住	gua bu zhu	11
+护理费	hu li fei	11
+排列组合	pai lie zu he	14
+打开方式	da kai fang shi	12
+报到证	bao dao zheng	12
+携带方便	xie dai fang bian	12
+年龄阶段	nian ling jie duan	12
+爬上去	pa shang qu	13
+扑上去	pu shang qu	12
+打上去	da shang qu	12
+提上去	ti shang qu	12
+摸上去	mo shang qu	12
+搞上去	gao shang qu	11
+捧上天	peng shang tian	11
+提上来	ti shang lai	12
+爬上来	pa shang lai	12
+扑上来	pu shang lai	11
+拉上来	la shang lai	11
+指点江山	zhi dian jiang shan	13
+年龄层	nian ling ceng	12
+护目镜	hu mu jing	12
+披哥	pi ge	14
+气步枪	qi bu qiang	11
+掉称	diao cheng	14
+找上门来	zhao shang men lai	12
+热点新闻	re dian xin wen	11
+年龄结构	nian ling jie gou	11
+抢占市场	qiang zhan shi chang	12
+热点话题	re dian hua ti	12
+哲学观	zhe xue guan	11
+哲学原理	zhe xue yuan li	11
+拘泥于	ju ni yu	13
+哲学理论	zhe xue li lun	11
+打水漂	da shui piao	12
+年少时	nian shao shi	13
+哲学思想	zhe xue si xiang	13
+摇滚乐手	yao gun yue shou	11
+撒泼打滚	sa po da gun	11
+反光板	fan guang ban	12
+摇滚歌手	yao gun ge shou	12
+摸清楚	mo qing chu	12
+执法机关	zhi fa ji guan	11
+排水系统	pai shui xi tong	11
+拖油瓶	tuo you ping	11
+扮演着	ban yan zhe	13
+摇滚音乐	yao gun yin yue	12
+哲学体系	zhe xue ti xi	11
+摆渡人	bai du ren	12
+反汇编	fan hui bian	11
+把酒言欢	ba jiu yan huan	11
+提丰	ti feng	15
+摄影包	she ying bao	12
+后果自负	hou guo zi fu	11
+抽时间	chou shi jian	13
+拖时间	tuo shi jian	12
+挤时间	ji shi jian	11
+握紧拳头	wo jin quan tou	11
+手里剑	shou li jian	11
+打螺丝	da luo si	16
+指明方向	zhi ming fang xiang	11
+扣地	kou di	14
+探路者	tan lu zhe	12
+白跑一趟	bai pao yi tang	11
+打听一下	da ting yi xia	12
+舞蹈演员	wu dao yan yuan	11
+接听电话	jie ting dian hua	11
+失踪人口	shi zong ren kou	11
+抗遗忘	kang yi wang	15
+舞萌	wu meng	14
+势力范围	shi li fan wei	13
+年轻貌美	nian qing mao mei	12
+拉回去	la hui qu	11
+拉回来	la hui lai	13
+捡回来	jian hui lai	12
+换回来	huan hui lai	12
+接回来	jie hui lai	12
+年轻漂亮	nian qing piao liang	12
+摆烂	bai lan	18
+摇骰子	yao tou zi	15
+掷骰子	zhi tou zi	12
+打网球	da wang qiu	12
+挡风玻璃	dang feng bo li	12
+排骨汤	pai gu tang	11
+牛肉饼	niu rou bing	11
+搭帐篷	da zhang peng	11
+近几个月	jin ji ge yue	11
+失败率	shi bai lv	12
+抽屉式	chou ti shi	12
+打发走	da fa zou	11
+后悔不已	hou hui bu yi	11
+缺心眼	que xin yan	12
+打蛋器	da dan qi	12
+指导书	zhi dao shu	11
+捷尼赛思	jie ni sai si	13
+捣蛋鬼	dao dan gui	12
+抒情歌	shu qing ge	11
+反避税	fan bi shui	11
+接收端	jie shou duan	11
+热情好客	re qing hao ke	11
+指导作用	zhi dao zuo yong	11
+势必会	shi bi hui	14
+批改作业	pi gai zuo ye	11
+后发优势	hou fa you shi	11
+热情高涨	re qing gao zhang	11
+反粒子	fan li zi	11
+推断出	tui duan chu	13
+提炼出	ti lian chu	13
+拉爆了	la bao le	14
+打火石	da huo shi	11
+失业问题	shi ye wen ti	11
+打断施法	da duan shi fa	14
+抽空去	chou kong qu	11
+打字速度	da zi su du	12
+近视眼镜	jin shi yan jing	11
+抠字眼	kou zi yan	11
+拼写错误	pin xie cuo wu	12
+提神醒脑	ti shen xing nao	12
+找宝箱	zhao bao xiang	14
+手写笔	shou xie bi	12
+报案人	bao an ren	11
+拉客户	la ke hu	11
+打定主意	da ding zhu yi	12
+拖欠工资	tuo qian gong zi	12
+抢饭碗	qiang fan wan	11
+担负起	dan fu qi	12
+抽象画	chou xiang hua	11
+接触点	jie chu dian	12
+抗锯齿	kang ju chi	11
+年销量	nian xiao liang	12
+换帅	huan shuai	16
+失乐园	shi le yuan	11
+持久力	chi jiu li	11
+抵触情绪	di chu qing xu	12
+接触角	jie chu jiao	11
+欣然接受	xin ran jie shou	12
+挂链接	gua lian jie	15
+打包票	da bao piao	12
+抽象概念	chou xiang gai nian	12
+抢银行	qiang yin hang	12
+报名条件	bao ming tiao jian	12
+扬名立万	yang ming li wan	12
+推销产品	tui xiao chan pin	11
+打印纸	da yin zhi	11
+打拍子	da pai zi	11
+拉拉队员	la la dui yuan	14
+挖掘出	wa jue chu	13
+损失险	sun shi xian	11
+打擂台	da lei tai	11
+控制能力	kong zhi neng li	13
+抵抗能力	di kang neng li	11
+担担面	dan dan mian	11
+打扑克	da pu ke	11
+护手霜	hu shou shuang	12
+反抗者	fan kang zhe	12
+拍摄者	pai she zhe	12
+控制不了	kong zhi bu liao	13
+捕捉到	bu zhuo dao	14
+打扰到	da rao dao	12
+捉摸不透	zhuo mo bu tou	12
+掐指一算	qia zhi yi suan	12
+抵挡不住	di dang bu zhu	12
+推卸责任	tui xie ze ren	12
+拆卡	chai ka	13
+白白浪费	bai bai lang fei	12
+控制流	kong zhi liu	11
+撇撇嘴	pie pie zui	11
+损失惨重	sun shi can zhong	13
+控制情绪	kong zhi qing xu	12
+拼搏精神	pin bo jing shen	11
+氙气灯	xian qi deng	11
+反抗军	fan kang jun	12
+拍摄角度	pai she jiao du	12
+热插拔	re cha ba	11
+找找看	zhao zhao kan	12
+挥挥手	hui hui shou	12
+摆摆手	bai bai shou	12
+打掩护	da yan hu	11
+控制算法	kong zhi suan fa	11
+挥手告别	hui shou gao bie	11
+控制策略	kong zhi ce lve	11
+手握着	shou wo zhe	11
+拍打着	pai da zhe	11
+推拉门	tui la men	12
+拆袋	chai dai	14
+抑制作用	yi zhi zuo yong	12
+后援会	hou yuan hui	12
+反担保	fan dan bao	11
+撒手人寰	sa shou ren huan	11
+抗氧化物	kang yang hua wu	11
+折分	zhe fen	13
+折扣价	zhe kou jia	11
+排排坐	pai pai zuo	11
+控制变量	kong zhi bian liang	12
+技术落后	ji shu luo hou	12
+技术革新	ji shu ge xin	12
+手术台上	shou shu tai shang	12
+技术难题	ji shu nan ti	12
+技术难度	ji shu nan du	12
+技术成果	ji shu cheng guo	11
+质检员	zhi jian yuan	11
+技术骨干	ji shu gu gan	11
+技术壁垒	ji shu bi lei	13
+技术实力	ji shu shi li	13
+技术犯规	ji shu fan gui	11
+爬楼梯	pa lou ti	12
+技术移民	ji shu yi min	11
+拉杆箱	la gan xiang	11
+搭配着	da pei zhe	12
+投票决定	tou piao jue ding	11
+投机分子	tou ji fen zi	11
+手机信号	shou ji xin hao	12
+提醒您	ti xing nin	11
+技术储备	ji shu chu bei	12
+持票人	chi piao ren	12
+拉丁化	la ding hua	11
+技术细节	ji shu xi jie	13
+投档线	tou dang xian	13
+招牌菜	zhao pai cai	11
+拍片子	pai pian zi	12
+护犊子	hu du zi	11
+看得出来	kan de chu lai	14
+挑选出	tiao xuan chu	13
+排长队	pai zhang dui	12
+扑鼻而来	pu bi er lai	11
+反复研究	fan fu yan jiu	11
+挑选到	tiao xuan dao	11
+投身于	tou shen yu	12
+擅长于	shan chang yu	11
+抢先一步	qiang xian yi bu	11
+看得清	kan de qing	12
+反射光	fan she guang	12
+拖延时间	tuo yan shi jian	12
+看得懂	kan de dong	14
+反射性	fan she xing	11
+反舰导弹	fan jian dao dan	11
+反物质	fan wu zhi	12
+后知后觉	hou zhi hou jue	13
+失物招领	shi wu zhao ling	11
+插入排序	cha ru pai xu	11
+制造机	zhi zao ji	11
+搭积木	da ji mu	11
+缺乏自信	que fa zi xin	11
+投入产出	tou ru chan chu	12
+制造焦虑	zhi zao jiao lv	16
+招生人数	zhao sheng ren shu	14
+看得人	kan de ren	12
+执行命令	zhi xing ming ling	11
+扛得住	kang de zhu	12
+挡得住	dang de zhu	11
+缺乏经验	que fa jing yan	12
+反复强调	fan fu qiang diao	13
+推向市场	tui xiang shi chang	12
+投入市场	tou ru shi chang	11
+插入语	cha ru yu	11
+打得赢	da de ying	11
+抗疲劳	kang pi lao	11
+抗癌药	kang ai yao	11
+拼凑出	pin cou chu	12
+撑门面	cheng men mian	11
+推门而入	tui men er ru	12
+后半场	hou ban chang	11
+提问者	ti wen zhe	15
+按道理说	an dao li shuo	11
+手头上	shou tou shang	13
+卸妆油	xie zhuang you	11
+拾音器	shi yin qi	13
+拉美国家	la mei guo jia	11
+投资界	tou zi jie	12
+掉头发	diao tou fa	12
+近亲属	jin qin shu	11
+报效祖国	bao xiao zu guo	11
+反问句	fan wen ju	11
+抬头挺胸	tai tou ting xiong	11
+热交换	re jiao huan	11
+抚养权	fu yang quan	11
+捏着鼻子	nie zhe bi zi	12
+反盗版	fan dao ban	11
+后半部	hou ban bu	11
+投资部	tou zi bu	11
+提前准备	ti qian zhun bei	14
+提前退休	ti qian tui xiu	11
+掩盖住	yan gai zhu	11
+提前结束	ti qian jie shu	12
+抖店	dou dian	15
+接着就是	jie zhe jiu shi	13
+挺好用	ting hao yong	11
+抛瓦	pao wa	14
+挺好吃	ting hao chi	11
+搞好关系	gao hao guan xi	13
+操作工	cao zuo gong	11
+拾人牙慧	shi ren ya hui	11
+操作台	cao zuo tai	12
+操作能力	cao zuo neng li	11
+挺舒服	ting shu fu	12
+后会无期	hou hui wu qi	12
+振作起来	zhen zuo qi lai	12
+捕食者	bu shi zhe	12
+近似于	jin si yu	13
+搜集整理	sou ji zheng li	11
+操作步骤	cao zuo bu zhou	13
+担保法	dan bao fa	11
+失温	shi wen	16
+持仓量	chi cang liang	11
+摄像师	she xiang shi	11
+搭便车	da bian che	12
+授人以渔	shou ren yi yu	11
+捡便宜	jian pian yi	12
+排位赛	pai wei sai	12
+授信额度	shou xin e du	11
+摸会鱼	mo hui yu	14
+打个招呼	da ge zhao hu	12
+操作手册	cao zuo shou ce	11
+操作失误	cao zuo shi wu	12
+抓住机会	zhua zhu ji hui	13
+缺什么	que shen me	12
+推倒重来	tui dao zhong lai	12
+担保物	dan bao wu	12
+找领养	zhao ling yang	13
+反作弊	fan zuo bi	12
+择优录取	ze you lu qu	12
+制作人员	zhi zuo ren yuan	12
+指令集	zhi ling ji	13
+制作组	zhi zuo zu	14
+据介绍	ju jie shao	11
+托付给	tuo fu gei	12
+据估计	ju gu ji	12
+氧化应激	yang hua ying ji	11
+描绘出	miao hui chu	13
+描绘成	miao hui cheng	12
+操纵者	cao zong zhe	11
+持续上升	chi xu shang sheng	12
+年纪轻轻	nian ji qing qing	14
+白费力气	bai fei li qi	11
+掼蛋	guan dan	14
+排比句	pai bi ju	11
+抢红包	qiang hong bao	12
+提线木偶	ti xian mu ou	11
+年终奖金	nian zhong jiang jin	11
+年终总结	nian zhong zong jie	11
+反编译	fan bian yi	12
+据统计	ju tong ji	13
+打比方	da bi fang	12
+氢离子	qing li zi	12
+氯离子	lv li zi	11
+提离职	ti li zhi	16
+擦亮眼睛	ca liang yan jing	13
+按摩师	an mo shi	11
+反应时间	fan ying shi jian	12
+推广员	tui guang yuan	11
+扩图	kuo tu	13
+反应迟钝	fan ying chi dun	12
+打高尔夫	da gao er fu	12
+批评指正	pi ping zhi zheng	12
+按摩椅	an mo yi	12
+据调查	ju diao cha	11
+打广告	da guang gao	14
+抬高自己	tai gao zi ji	11
+失望透顶	shi wang tou ding	11
+摆放着	bai fang zhe	12
+持证人	chi zheng ren	13
+提高代谢	ti gao dai xie	15
+投放市场	tou fang shi chang	11
+近义词	jin yi ci	13
+挺离谱的	ting li pu de	15
+校医院	xiao yi yuan	13
+极其丰富	ji qi feng fu	12
+树荫下	shu yin xia	11
+桃花源记	tao hua yuan ji	11
+西欧国家	xi ou guo jia	11
+桃花心木	tao hua xin mu	11
+板式家具	ban shi jia ju	11
+酸菜鱼	suan cai yu	12
+相匹配	xiang pi pei	14
+极其重要	ji qi zhong yao	13
+格莱美奖	ge lai mei jiang	11
+要花费	yao hua fei	13
+模式识别	mo shi shi bie	12
+格式文件	ge shi wen jian	12
+椰乳	ye ru	14
+查出来	cha chu lai	14
+标出来	biao chu lai	12
+极限速度	ji xian su du	11
+椰子油	ye zi you	12
+可取之处	ke qu zhi chu	13
+可降解	ke jiang jie	11
+椰椰	ye ye	13
+楚阿梅尼	chu a mei ni	14
+极限闪避	ji xian shan bi	13
+杰出代表	jie chu dai biao	11
+想了个	xiang le ge	11
+本院认为	ben yuan ren wei	11
+校验码	jiao yan ma	11
+相对运动	xiang dui yun dong	12
+相对速度	xiang dui su du	12
+构成威胁	gou cheng wei xie	12
+极大丰富	ji da feng fu	11
+权威专家	quan wei zhuan jia	11
+可大可小	ke da ke xiao	12
+可爱多	ke ai duo	11
+极狐	ji hu	15
+极氪	ji ke	16
+橡胶木	xiang jiao mu	13
+极核	ji he	14
+极禹	ji yu	14
+杜预	du yu	16
+醒过来	xing guo lai	13
+飘起来	piao qi lai	11
+查无此人	cha wu ci ren	11
+想都别想	xiang dou bie xiang	11
+相声界	xiang sheng jie	11
+可支配	ke zhi pei	12
+检索系统	jian suo xi tong	11
+西南交大	xi nan jiao da	11
+校运会	xiao yun hui	11
+想干什么	xiang gan shen me	12
+根正苗红	gen zheng miao hong	12
+想不出	xiang bu chu	14
+查不出	cha bu chu	11
+相互了解	xiang hu liao jie	11
+核事故	he shi gu	11
+想不起来	xiang bu qi lai	14
+想不起	xiang bu qi	12
+相互理解	xiang hu li jie	12
+醒来时	xing lai shi	12
+相互影响	xiang hu ying xiang	13
+酸嘢	suan ye	14
+相互连接	xiang hu lian jie	11
+梗图	geng tu	15
+棒球帽	bang qiu mao	11
+酸豆角	suan dou jiao	11
+概不负责	gai bu fu ze	11
+相互配合	xiang hu pei he	12
+可再生	ke zai sheng	12
+相互竞争	xiang hu jing zheng	12
+相互尊重	xiang hu zun zhong	11
+相互交织	xiang hu jiao zhi	11
+相互依存	xiang hu yi cun	12
+相互促进	xiang hu cu jin	12
+相互依赖	xiang hu yi lai	11
+相互信任	xiang hu xin ren	11
+顶不住	ding bu zhu	13
+配眼镜	pei yan jing	11
+橡皮擦	xiang pi ca	12
+楼上楼下	lou shang lou xia	12
+栏目组	lan mu zu	11
+桃式	tao shi	13
+想法子	xiang fa zi	11
+相当严重	xiang dang yan zhong	11
+核污染	he wu ran	11
+西汉时期	xi han shi qi	11
+极少量	ji shao liang	11
+极少数人	ji shao shu ren	12
+相当可观	xiang dang ke guan	12
+榨汁机	zha zhi ji	14
+本学科	ben xue ke	12
+相当程度	xiang dang cheng du	12
+极小值	ji xiao zhi	11
+检测仪	jian ce yi	11
+禁酒令	jin jiu ling	11
+顶尖高手	ding jian gao shou	12
+机器码	ji qi ma	12
+可画	ke hua	16
+木器漆	mu qi qi	11
+松口气	song kou qi	11
+机器翻译	ji qi fan yi	12
+相吻合	xiang wen he	12
+机器设备	ji qi she bei	12
+机器语言	ji qi yu yan	11
+校园环境	xiao yuan huan jing	12
+校园卡	xiao yuan ka	12
+格力电器	ge li dian qi	12
+框架图	kuang jia tu	12
+校园内	xiao yuan nei	12
+可回收	ke hui shou	12
+极力推荐	ji li tui jian	12
+校园生活	xiao yuan sheng huo	13
+森田疗法	sen tian liao fa	12
+权力斗争	quan li dou zheng	12
+本国货币	ben guo huo bi	12
+枕边人	zhen bian ren	11
+框架结构	kuang jia jie gou	12
+西周时期	xi zhou shi qi	11
+相同之处	xiang tong zhi chu	12
+校内外	xiao nei wai	11
+核心成员	he xin cheng yuan	12
+梦剧场	meng ju chang	11
+核心理念	he xin li nian	12
+本发明	ben fa ming	11
+想尽办法	xiang jin ban fa	13
+酪蛋白	lao dan bai	11
+核心部件	he xin bu jian	12
+核心作用	he xin zuo yong	11
+核心人物	he xin ren wu	13
+杰青	jie qing	17
+配料表	pei liao biao	13
+枯燥乏味	ku zao fa wei	13
+材料费	cai liao fei	12
+档案室	dang an shi	11
+档案资料	dang an zi liao	11
+杏鲍菇	xing bao gu	11
+本质区别	ben zhi qu bie	14
+可折叠	ke zhe die	12
+核打击	he da ji	11
+歌手直播	ge shou zhi bo	13
+模拟考	mo ni kao	12
+模拟考试	mo ni kao shi	13
+查的严	cha de yan	15
+模拟游戏	mo ni you xi	12
+格拉默	ge la mo	14
+可看性	ke kan xing	11
+模拟机	mo ni ji	11
+歌舞片	ge wu pian	12
+模拟信号	mo ni xin hao	12
+模拟训练	mo ni xun lian	11
+柯莱	ke lai	14
+机械工程	ji xie gong cheng	13
+柠檬茶	ning meng cha	11
+棒极了	bang ji le	11
+样本股	yang ben gu	11
+西梅干	xi mei gan	13
+机械动力	ji xie dong li	14
+橄榄球队	gan lan qiu dui	11
+检查点	jian cha dian	11
+样本量	yang ben liang	13
+样样精通	yang yang jing tong	12
+机械类	ji xie lei	11
+样本数	yang ben shu	11
+梦想家	meng xiang jia	11
+样本空间	yang ben kong jian	11
+相机包	xiang ji bao	11
+想想看	xiang xiang kan	14
+樱桃木	ying tao mu	13
+本校生	ben xiao sheng	11
+酸酸甜甜	suan suan tian tian	12
+楼梯间	lou ti jian	12
+校本部	jiao ben bu	11
+格林童话	ge lin tong hua	11
+检查人员	jian cha ren yuan	11
+本本分分	ben ben fen fen	11
+检查费	jian cha fei	11
+根本就是	gen ben jiu shi	14
+机械设计	ji xie she ji	13
+可选项	ke xuan xiang	12
+本科专业	ben ke zhuan ye	14
+植物蛋白	zhi wu dan bai	12
+权利金	quan li jin	12
+权利要求	quan li yao qiu	13
+可重复性	ke chong fu xing	12
+相生律	xiang sheng lv	12
+杨千嬅	yang qian hua	13
+梅努	mei nu	14
+顶得住	ding de zhu	11
+本季度	ben ji du	11
+相适应	xiang shi ying	12
+相关联	xiang guan lian	13
+相差太大	xiang cha tai da	12
+相差太多	xiang cha tai duo	11
+覆盖面广	fu gai mian guang	11
+相差不多	xiang cha bu duo	12
+格斗游戏	ge dou you xi	13
+桶装水	tong zhuang shui	11
+配音演员	pei yin yan yuan	14
+配音员	pei yin yuan	12
+西部数据	xi bu shu ju	11
+查资料	cha zi liao	14
+酸辣粉	suan la fen	12
+可兑换	ke dui huan	11
+可逆反应	ke ni fan ying	11
+标准配置	biao zhun pei zhi	11
+相关系数	xiang guan xi shu	12
+标准答案	biao zhun da an	14
+标准差	biao zhun cha	13
+覆盖全国	fu gai quan guo	11
+配送费	pei song fei	12
+相关度	xiang guan du	12
+可好了	ke hao le	11
+要好看	yao hao kan	11
+酸奶机	suan nai ji	12
+相媲美	xiang pi mei	12
+橙戒	cheng jie	13
+覆盆子	fu pen zi	12
+可供参考	ke gong can kao	13
+机会难得	ji hui nan de	11
+机会成本	ji hui cheng ben	13
+可食用	ke shi yong	12
+配合起来	pei he qi lai	11
+攀登者	pan deng zhe	12
+想做到	xiang zuo dao	12
+可追溯	ke zhui su	12
+木偶师	mu ou shi	13
+配合默契	pei he mo qi	11
+概念图	gai nian tu	12
+杏仁核	xing ren he	12
+要人命	yao ren ming	11
+概念设计	gai nian she ji	13
+松弛感	song chi gan	18
+树结构	shu jie gou	11
+梦幻般	meng huan ban	11
+相结合	xiang jie he	15
+机组人员	ji zu ren yuan	12
+相谈甚欢	xiang tan shen huan	11
+配享太庙	pei xiang tai miao	14
+长期存在	chang qi cun zai	13
+长期有效	chang qi you xiao	12
+长期趋势	chang qi qu shi	11
+香蕉型	xiang jiao xing	14
+梨花带雨	li hua dai yu	11
+系鞋带	ji xie dai	11
+短期内	duan qi nei	15
+策划书	ce hua shu	11
+升糖	sheng tang	16
+乱花钱	luan hua qian	12
+短期投资	duan qi tou zi	11
+第七版	di qi ban	12
+长期保持	chang qi bao chi	12
+乱世佳人	luan shi jia ren	12
+自荐信	zi jian xin	11
+每节课	mei jie ke	13
+乱了阵脚	luan le zhen jiao	11
+射出去	she chu qu	11
+笑了起来	xiao le qi lai	12
+造出来	zao chu lai	13
+透出来	tou chu lai	11
+翻了一番	fan le yi fan	11
+得了吧	de le ba	12
+各阶层	ge jie ceng	11
+辞职报告	ci zhi bao gao	11
+各院校	ge yuan xiao	12
+很出片	hen chu pian	13
+算了算	suan le suan	12
+生了病	sheng le bing	11
+得出结论	de chu jie lun	14
+敌对势力	di dui shi li	12
+先验概率	xian yan gai lv	11
+微观经济	wei guan jing ji	11
+重大贡献	zhong da gong xian	11
+身在其中	shen zai qi zhong	12
+长胡子	zhang hu zi	11
+生存能力	sheng cun neng li	12
+知到	zhi dao	15
+重大事故	zhong da shi gu	11
+甜而不腻	tian er bu ni	12
+各有不同	ge you bu tong	13
+生态平衡	sheng tai ping heng	11
+生而平等	sheng er ping deng	11
+很感兴趣	hen gan xing qu	14
+行万里路	xing wan li lu	12
+智驾	zhi jia	15
+往右边	wang you bian	11
+往左边	wang zuo bian	11
+复古风	fu gu feng	12
+算在内	suan zai nei	11
+智己	zhi ji	15
+敏感数据	min gan shu ju	11
+待在家里	dai zai jia li	12
+生存之道	sheng cun zhi dao	12
+造成危害	zao cheng wei hai	11
+舔狗	tian gou	18
+千百年来	qian bai nian lai	12
+生态缸	sheng tai gang	14
+重大损失	zhong da sun shi	11
+第三梯队	di san ti dui	12
+各有特点	ge you te dian	12
+各有特色	ge you te se	13
+生存条件	sheng cun tiao jian	11
+第三关	di san guan	11
+甜面酱	tian mian jiang	12
+生存竞争	sheng cun jing zheng	11
+自成体系	zi cheng ti xi	12
+科研任务	ke yan ren wu	11
+版面费	ban mian fei	11
+科研经费	ke yan jing fei	13
+敏感话题	min gan hua ti	11
+版面设计	ban mian she ji	11
+自助式	zi zhu shi	11
+稻妻	dao qi	16
+自助餐厅	zi zhu can ting	12
+备受瞩目	bei shou zhu mu	11
+适用法律	shi yong fa lv	11
+先爱己	xian ai ji	13
+利用自身	li yong zi shen	12
+盘前	pan qian	16
+筋膜刀	jin mo dao	14
+适用人群	shi yong ren qun	13
+生动有趣	sheng dong you qu	12
+生二胎	sheng er tai	12
+长远规划	chang yuan gui hua	11
+特地去	te di qu	12
+算进去	suan jin qu	12
+翻过去	fan guo qu	12
+射击场	she ji chang	11
+垂直于	chui zhi yu	13
+躲起来	duo qi lai	12
+行动不便	xing dong bu bian	12
+千泷	qian long	14
+行进路线	xing jin lu xian	11
+自动驾驶	zi dong jia shi	18
+千粉	qian fen	15
+自求多福	zi qiu duo fu	11
+奥运金牌	ao yun jin pai	12
+每十年	mei shi nian	11
+物超所值	wu chao suo zhi	12
+自动检测	zi dong jian ce	11
+舰载机	jian zai ji	11
+自卖自夸	zi mai zi kua	11
+长远利益	chang yuan li yi	11
+德佑	de you	14
+航运公司	hang yun gong si	11
+街坊邻居	jie fang lin ju	11
+第二人称	di er ren cheng	11
+毛坯房	mao pi fang	12
+第二语言	di er yu yan	12
+生理功能	sheng li gong neng	12
+生理期	sheng li qi	12
+物理攻击	wu li gong ji	12
+自理能力	zi li neng li	11
+往下压	wang xia ya	11
+航天服	hang tian fu	12
+生腌	sheng yan	15
+生理需求	sheng li xu qiu	12
+篮球运动	lan qiu yun dong	11
+每一寸	mei yi cun	11
+往下走	wang xia zou	13
+生死未卜	sheng si wei bu	11
+向来都是	xiang lai dou shi	12
+敌不过	di bu guo	12
+等于零	deng yu ling	12
+躲不开	duo bu kai	12
+处于下风	chu yu xia feng	12
+算下来	suan xia lai	14
+航天事业	hang tian shi ye	12
+垂下来	chui xia lai	11
+躺下来	tang xia lai	11
+物理现象	wu li xian xiang	12
+行政事务	xing zheng shi wu	11
+躺不平	tang bu ping	14
+称不上	cheng bu shang	13
+第一战	di yi zhan	12
+生死战	sheng si zhan	11
+笑不活了	xiao bu huo le	18
+第一波	di yi bo	14
+条理清晰	tiao li qing xi	13
+条理清楚	tiao li qing chu	11
+管理混乱	guan li hun luan	12
+往下流	wang xia liu	11
+系列小说	xi lie xiao shuo	11
+和平时期	he ping shi qi	12
+特殊照顾	te shu zhao gu	11
+往下跳	wang xia tiao	11
+生殖器官	sheng zhi qi guan	12
+乍一听	zha yi ting	12
+物理性能	wu li xing neng	11
+条理性	tiao li xing	12
+每顿饭	mei dun fan	12
+稍不留神	shao bu liu shen	12
+往下掉	wang xia diao	12
+行政拘留	xing zheng ju liu	12
+航天技术	hang tian ji shu	12
+往下拉	wang xia la	12
+惩恶扬善	cheng e yang shan	11
+得与失	de yu shi	11
+生理反应	sheng li fan ying	12
+生椰	sheng ye	13
+和平相处	he ping xiang chu	12
+我不李姐	wo bu li jie	14
+等一等	deng yi deng	12
+翻来翻去	fan lai fan qu	11
+第五版	di wu ban	12
+翻一番	fan yi fan	12
+生殖系统	sheng zhi xi tong	12
+管不着	guan bu zhe	12
+特殊效果	te shu xiao guo	11
+系列丛书	xi lie cong shu	11
+每一件	mei yi jian	12
+特殊人群	te shu ren qun	12
+行政命令	xing zheng ming ling	11
+每一集	mei yi ji	13
+管不住	guan bu zhu	12
+行政级别	xing zheng ji bie	12
+篮球比赛	lan qiu bi sai	12
+往下读	wang xia du	11
+第一课	di yi ke	13
+物理课	wu li ke	12
+每平方米	mei ping fang mi	11
+重点难点	zhong dian nan dian	11
+往上面	wang shang mian	11
+升上去	sheng shang qu	12
+往上走	wang shang zou	13
+稳步增长	wen bu zeng zhang	12
+升上来	sheng shang lai	11
+重点学科	zhong dian xue ke	12
+午餐肉	wu can rou	12
+稳步发展	wen bu fa zhan	11
+自此以后	zi ci yi hou	12
+彼此之间	bi ci zhi jian	13
+自印	zi yin	13
+往上爬	wang shang pa	13
+往上提	wang shang ti	11
+往上拉	wang shang la	11
+往上升	wang shang sheng	11
+彼此间	bi ci jian	12
+重点高中	zhong dian gao zhong	13
+徒步旅行	tu bu lv xing	11
+每学期	mei xue qi	13
+生活节奏	sheng huo jie zou	13
+臭小子	chou xiao zi	11
+自学能力	zi xue neng li	13
+自学者	zi xue zhe	12
+科举考试	ke ju kao shi	12
+生活来源	sheng huo lai yuan	11
+科学素养	ke xue su yang	12
+长江上游	chang jiang shang you	11
+生活水准	sheng huo shui zhun	11
+香水味	xiang shui wei	11
+生活品质	sheng huo pin zhi	13
+生活圈	sheng huo quan	11
+科学实验	ke xue shi yan	12
+生活空间	sheng huo kong jian	12
+航海技术	hang hai ji shu	11
+生活气息	sheng huo qi xi	12
+科举制度	ke ju zhi du	11
+算清楚	suan qing chu	11
+物流配送	wu liu pei song	12
+各学科	ge xue ke	12
+生活状况	sheng huo zhuang kuang	11
+科学合理	ke xue he li	12
+科学仪器	ke xue yi qi	11
+生活作风	sheng huo zuo feng	11
+生活费用	sheng huo fei yong	12
+透光率	tou guang lv	11
+每星期	mei xing qi	12
+律师函	lv shi han	12
+往里面	wang li mian	13
+律师助理	lv shi zhu li	11
+适时地	shi shi di	11
+生日场	sheng ri chang	14
+重量轻	zhong liang qing	12
+矢量图	shi liang tu	12
+生日蛋糕	sheng ri dan gao	12
+衡量标准	heng liang biao zhun	13
+简易版	jian yi ban	11
+律师费	lv shi fei	13
+律师证	lv shi zheng	11
+短时记忆	duan shi ji yi	12
+行路难	xing lu nan	11
+特别感谢	te bie gan xie	12
+长足进步	chang zu jin bu	11
+长叹一声	chang tan yi sheng	11
+利口酒	li kou jiu	12
+重吸收	zhong xi shou	11
+特别篇	te bie pian	12
+种门	zhong men	13
+各路人马	ge lu ren ma	11
+特别强调	te bie qiang diao	13
+甜品店	tian pin dian	12
+德甲联赛	de jia lian sai	11
+得力助手	de li zhu shou	11
+先回去	xian hui qu	11
+每辆车	mei liang che	12
+自转轴	zi zhuan zhou	11
+短暂性	duan zan xing	11
+备赛	bei sai	16
+重力势能	zhong li shi neng	12
+我罩的	wo zhao de	13
+第四版	di si ban	12
+御驾亲征	yu jia qin zheng	11
+自由散漫	zi you san man	11
+每周三	mei zhou san	12
+自由支配	zi you zhi pei	11
+刮风下雨	gua feng xia yu	11
+每周五	mei zhou wu	12
+每周日	mei zhou ri	11
+自由软件	zi you ruan jian	11
+自由发挥	zi you fa hui	13
+自由空间	zi you kong jian	11
+选购指南	xuan gou zhi nan	14
+微内核	wei nei he	11
+自由竞争	zi you jing zheng	12
+自由组合	zi you zu he	12
+自由恋爱	zi you lian ai	11
+秘塔	mi ta	14
+复习考试	fu xi kao shi	11
+复习内容	fu xi nei rong	11
+复发性	fu fa xing	11
+各怀鬼胎	ge huai gui tai	11
+税收制度	shui shou zhi du	11
+往届生	wang jie sheng	12
+复习资料	fu xi zi liao	14
+透心凉	tou xin liang	11
+奥司他韦	ao si ta wei	16
+身心俱疲	shen xin ju pi	12
+复习计划	fu xi ji hua	13
+复习方法	fu xi fang fa	14
+自习课	zi xi ke	12
+身居高位	shen ju gao wei	12
+征收率	zheng shou lv	12
+行业动态	hang ye dong tai	12
+很炸裂	hen zha lie	14
+稳定期	wen ding qi	11
+航空工业	hang kong gong ye	11
+稳定增长	wen ding zeng zhang	12
+稳定下来	wen ding xia lai	13
+秘密武器	mi mi wu qi	12
+透视图	tou shi tu	11
+乖宝宝	guai bao bao	11
+特写镜头	te xie jing tou	12
+每家每户	mei jia mei hu	11
+造福人类	zao fu ren lei	11
+私家侦探	si jia zhen tan	11
+自杀式	zi sha shi	12
+特色菜	te se cai	11
+千金难买	qian jin nan mai	11
+往外面	wang wai mian	11
+生杀大权	sheng sha da quan	11
+敏锐地	min rui di	12
+自然地理	zi ran di li	12
+移形	yi xing	14
+自然现象	zi ran xian xiang	13
+特色小吃	te se xiao chi	12
+很久没	hen jiu mei	13
+自然法则	zi ran fa ze	12
+午饭时间	wu fan shi jian	11
+自然风景	zi ran feng jing	11
+香饽饽	xiang bo bo	12
+身负重伤	shen fu zhong shang	11
+番外篇	fan wai pian	12
+自杀身亡	zi sha shen wang	12
+长镜头	chang jing tou	13
+特色美食	te se mei shi	12
+自然段	zi ran duan	12
+敏锐度	min rui du	12
+知错就改	zhi cuo jiu gai	11
+每句话	mei ju hua	13
+复制出	fu zhi chu	11
+往后面	wang hou mian	11
+自掏腰包	zi tao yao bao	13
+身后事	shen hou shi	11
+物质波	wu zhi bo	11
+自拍照	zi pai zhao	11
+先后顺序	xian hou shun xu	13
+自控力	zi kong li	13
+物质财富	wu zhi cai fu	12
+自卑心理	zi bei xin li	11
+敏捷性	min jie xing	11
+科技类	ke ji lei	12
+复制粘贴	fu zhi zhan tie	14
+乍看之下	zha kan zhi xia	11
+往返机票	wang fan ji piao	12
+物质条件	wu zhi tiao jian	12
+秉持着	bing chi zhe	12
+物质奖励	wu zhi jiang li	11
+簇拥着	cu yong zhe	11
+稀缺资源	xi que zi yuan	12
+科技产业	ke ji chan ye	11
+科技领域	ke ji ling yu	12
+委托方	wei tuo fang	11
+奥林匹斯	ao lin pi si	11
+特权阶级	te quan jie ji	11
+积极进取	ji ji jin qu	11
+重要一环	zhong yao yi huan	12
+篮板王	lan ban wang	11
+版权法	ban quan fa	11
+自榨油	zi zha you	14
+积极响应	ji ji xiang ying	11
+积极情绪	ji ji qing xu	11
+版本控制	ban ben kong zhi	12
+自顶向下	zi ding xiang xia	11
+身材矮小	shen cai ai xiao	11
+版本升级	ban ben sheng ji	11
+生椰拿铁	sheng ye na tie	15
+重要依据	zhong yao yi ju	12
+行权价	xing quan jia	12
+身材高大	shen cai gao da	12
+重要文件	zhong yao wen jian	11
+得票率	de piao lv	11
+重复劳动	chong fu lao dong	12
+生物医学	sheng wu yi xue	13
+生科院	sheng ke yuan	11
+造币厂	zao bi chang	11
+自我感觉	zi wo gan jue	13
+种种原因	zhong zhong yuan yin	12
+笔面	bi mian	15
+鼻黏膜	bi nian mo	12
+生物膜	sheng wu mo	11
+利息支出	li xi zhi chu	12
+造物者	zao wu zhe	11
+生物进化	sheng wu jin hua	12
+自我教育	zi wo jiao yu	11
+长短不一	chang duan bu yi	11
+简笔画	jian bi hua	12
+入射光	ru she guang	11
+各种渠道	ge zhong qu dao	13
+自我暗示	zi wo an shi	11
+税务师	shui wu shi	12
+等待时间	deng dai shi jian	12
+自我中心	zi wo zhong xin	11
+各种因素	ge zhong yin su	13
+生物力学	sheng wu li xue	12
+微重力	wei zhong li	11
+自行车道	zi xing che dao	11
+短短几天	duan duan ji tian	11
+利息收入	li xi shou ru	12
+自我实现	zi wo shi xian	13
+自我安慰	zi wo an wei	13
+自行安排	zi xing an pai	11
+自我完善	zi wo wan shan	11
+每秒钟	mei miao zhong	12
+生物制药	sheng wu zhi yao	11
+香香的	xiang xiang de	12
+生物制剂	sheng wu zhi ji	13
+乘务长	cheng wu zhang	11
+自我管理	zi wo guan li	12
+生物物理	sheng wu wu li	11
+生物科学	sheng wu ke xue	12
+特征向量	te zheng xiang liang	12
+生物科技	sheng wu ke ji	12
+繁衍生息	fan yan sheng xi	11
+税务系统	shui wu xi tong	12
+盘算着	pan suan zhe	12
+自行决定	zi xing jue ding	12
+自我剖析	zi wo pou xi	11
+自我意识	zi wo yi shi	14
+私生女	si sheng nv	11
+重复使用	chong fu shi yong	13
+知行合一	zhi xing he yi	13
+物自体	wu zi ti	11
+自我介绍	zi wo jie shao	15
+禾念	he nian	15
+每季度	mei ji du	12
+自我调节	zi wo tiao jie	12
+自我认识	zi wo ren shi	11
+重拳出击	zhong quan chu ji	12
+利益驱动	li yi qu dong	12
+筋斗云	jin dou yun	11
+街头霸王	jie tou ba wang	11
+重新考虑	chong xin kao lv	11
+入门教程	ru men jiao cheng	12
+入门者	ru men zhe	12
+等效于	deng xiao yu	11
+重新整理	chong xin zheng li	12
+重新学习	chong xin xue xi	12
+生产流程	sheng chan liu cheng	12
+简单明了	jian dan ming liao	13
+行间距	hang jian ju	12
+利益输送	li yi shu song	12
+街道办	jie dao ban	12
+片头曲	pian tou qu	12
+身兼数职	shen jian shu zhi	11
+很着急	hen zhao ji	12
+重新排列	chong xin pai lie	11
+每半年	mei ban nian	12
+每首歌	mei shou ge	13
+第六版	di liu ban	12
+自产自销	zi chan zi xiao	11
+自问自答	zi wen zi da	13
+自立自强	zi li zi qiang	11
+科普知识	ke pu zhi shi	12
+入门篇	ru men pian	11
+先头部队	xian tou bu dui	11
+长痘痘	zhang dou dou	12
+重新分配	chong xin fen pei	12
+重新做人	chong xin zuo ren	12
+重新组合	chong xin zu he	12
+私立高中	si li gao zhong	11
+科普读物	ke pu du wu	12
+迁怒于	qian nu yu	11
+自寻死路	zi xun si lu	11
+复杂多变	fu za duo bian	12
+第九版	di jiu ban	11
+复杂程度	fu za cheng du	13
+很卷	hen juan	16
+等位基因	deng wei ji yin	11
+符合规定	fu he gui ding	11
+得分王	de fen wang	13
+每件事	mei jian shi	12
+生化武器	sheng hua wu qi	12
+造化弄人	zao hua nong ren	12
+身体虚弱	shen ti xu ruo	12
+物价水平	wu jia shui ping	12
+造价师	zao jia shi	12
+剩余时间	sheng yu shi jian	12
+造价员	zao jia yuan	12
+繁体中文	fan ti zhong wen	12
+符合国情	fu he guo qing	11
+各领风骚	ge ling feng sao	11
+物价飞涨	wu jia fei zhang	11
+稳健性	wen jian xing	11
+租赁业	zu lin ye	11
+符合实际	fu he shi ji	11
+每分钟	mei fen zhong	14
+片假名	pian jia ming	12
+等会儿	deng hui er	12
+每公斤	mei gong jin	12
+符合要求	fu he yao qiu	13
+各凭本事	ge ping ben shi	11
+符合标准	fu he biao zhun	12
+每人每天	mei ren mei tian	12
+简化版	jian hua ban	12
+私人生活	si ren sheng huo	11
+私人物品	si ren wu pin	11
+生命垂危	sheng ming chui wei	11
+每人每年	mei ren mei nian	11
+算命先生	suan ming xian sheng	12
+各个系统	ge ge xi tong	11
+片仔癀	pian zai huang	12
+私人关系	si ren guan xi	11
+各个部门	ge ge bu men	13
+我们仨	wo men sa	12
+各个领域	ge ge ling yu	14
+签售会	qian shou hui	11
+私人企业	si ren qi ye	11
+管他什么	guan ta shen me	11
+长途旅行	chang tu lv xing	12
+短途旅行	duan tu lv xing	11
+利他主义	li ta zhu yi	11
+科幻世界	ke huan shi jie	13
+延续下去	yan xu xia qu	12
+毛绒玩具	mao rong wan ju	11
+科幻小说	ke huan xiao shuo	14
+科幻电影	ke huan dian ying	14
+千纸鹤	qian zhi he	11
+等级制度	deng ji zhi du	12
+等级森严	deng ji sen yan	11
+自弹自唱	zi dan zi chang	11
+短线交易	duan xian jiao yi	12
+系统优化	xi tong you hua	11
+德训鞋	de xun xie	15
+释放出来	shi fang chu lai	13
+释放出	shi fang chu	14
+种族隔离	zhong zu ge li	11
+彻夜难眠	che ye nan mian	11
+生育能力	sheng yu neng li	12
+行为能力	xing wei neng li	11
+签订契约	qian ding qi yue	11
+翻译者	fan yi zhe	12
+签订协议	qian ding xie yi	12
+适应环境	shi ying huan jing	12
+答应下来	da ying xia lai	11
+行为表现	xing wei biao xian	11
+彻底否定	che di fou ding	11
+季度末	ji du mo	11
+种族灭绝	zhong zu mie jue	12
+彻底消除	che di xiao chu	11
+彻底清除	che di qing chu	11
+行为习惯	xing wei xi guan	13
+彻底改变	che di gai bian	13
+重庆火锅	chong qing huo guo	12
+签证官	qian zheng guan	11
+粤语歌	yue yu ge	12
+选调生	xuan diao sheng	13
+复读生	fu du sheng	12
+复刻版	fu ke ban	12
+种族问题	zhong zu wen ti	11
+彻底疯狂	che di feng kuang	15
+身高体重	shen gao ti zhong	13
+科主任	ke zhu ren	12
+乱说话	luan shuo hua	11
+程序语言	cheng xu yu yan	12
+行为主义	xing wei zhu yi	11
+新工艺	xin gong yi	11
+辛勤工作	xin qin gong zuo	11
+辛苦工作	xin ku gong zuo	11
+美式英语	mei shi ying yu	12
+北工大	bei gong da	12
+痛苦万分	tong ku wan fen	11
+痛苦不堪	tong ku bu kan	12
+美式足球	mei shi zu qiu	11
+北欧国家	bei ou guo jia	11
+冷藏室	leng cang shi	11
+剪切板	jian qie ban	11
+新花样	xin hua yang	12
+辣子鸡	la zi ji	11
+羞耻感	xiu chi gan	12
+交出去	jiao chu qu	12
+冲出去	chong chu qu	12
+端出来	duan chu lai	11
+间隔时间	jian ge shi jian	12
+交际圈	jiao ji quan	12
+亲子关系	qin zi guan xi	12
+关联词	guan lian ci	11
+普通工人	pu tong gong ren	12
+交叉感染	jiao cha gan ran	11
+交通规则	jiao tong gui ze	11
+交通不便	jiao tong bu bian	12
+交叉学科	jiao cha xue ke	13
+普通车	pu tong che	11
+普通发票	pu tong fa piao	11
+闹矛盾	nao mao dun	12
+交通要道	jiao tong yao dao	11
+背对着	bei dui zhe	12
+普通群众	pu tong qun zhong	12
+普通人家	pu tong ren jia	12
+新面孔	xin mian kong	11
+亲戚朋友	qin qi peng you	14
+亲历者	qin li zhe	12
+凑在一起	cou zai yi qi	12
+卷死	juan si	16
+弊大于利	bi da yu li	12
+北大清华	bei da qing hua	13
+前三甲	qian san jia	11
+总成本	zong cheng ben	12
+状态机	zhuang tai ji	12
+前三章	qian san zhang	11
+亲戚关系	qin qi guan xi	11
+拳刃	quan ren	14
+前三位	qian san wei	12
+效用函数	xiao yong han shu	12
+前刺	qian ci	14
+头脑清醒	tou nao qing xing	12
+塑胶跑道	su jiao pao dao	11
+闹脾气	nao pi qi	11
+剪秋	jian qiu	15
+普及化	pu ji hua	11
+头戴式	tou dai shi	11
+差远了	cha yuan le	13
+冲过去	chong guo qu	13
+冲进去	chong jin qu	12
+装进去	zhuang jin qu	12
+送进去	song jin qu	12
+递过去	di guo qu	11
+总需求	zong xu qiu	12
+冲过来	chong guo lai	13
+闻起来	wen qi lai	13
+冲进来	chong jin lai	12
+送过来	song guo lai	12
+递过来	di guo lai	12
+闯进来	chuang jin lai	11
+新元素	xin yuan su	12
+新起点	xin qi dian	11
+将进酒	qiang jin jiu	12
+美元汇率	mei yuan hui lv	12
+冷却液	leng que ye	11
+美声唱法	mei sheng chang fa	11
+新专辑	xin zhuan ji	14
+半贴	ban tie	13
+癫火	dian huo	15
+六块钱	liu kuai qian	11
+净亏损	jing kui sun	12
+拳击手	quan ji shou	13
+新教材	xin jiao cai	11
+冷却系统	leng que xi tong	11
+关起门来	guan qi men lai	12
+单声道	dan sheng dao	12
+闽南语	min nan yu	13
+前进方向	qian jin fang xiang	12
+并不矛盾	bing bu mao dun	12
+并不大	bing bu da	14
+新形态	xin xing tai	11
+卷不动	juan bu dong	15
+站不起来	zhan bu qi lai	12
+养不起	yang bu qi	12
+斗不过	dou bu guo	12
+并不需要	bing bu xu yao	15
+美丽动人	mei li dong ren	11
+冷静下来	leng jing xia lai	14
+装不下	zhuang bu xia	12
+瘦下来	shou xia lai	13
+闲下来	xian xia lai	13
+剪下来	jian xia lai	12
+冲刺班	chong ci ban	13
+单一性	dan yi xing	11
+并不相同	bing bu xiang tong	13
+并不等于	bing bu deng yu	13
+并列第一	bing lie di yi	11
+站不稳	zhan bu wen	11
+壮烈牺牲	zhuang lie xi sheng	11
+问一问	wen yi wen	12
+交互作用	jiao hu zuo yong	12
+站不住	zhan bu zhu	12
+新理念	xin li nian	11
+交还给	jiao huan gei	11
+交互方式	jiao hu fang shi	13
+并不为过	bing bu wei guo	11
+辣评	la ping	14
+前一刻	qian yi ke	12
+并不认为	bing bu ren wei	13
+交上去	jiao shang qu	12
+凑上去	cou shang qu	11
+站上去	zhan shang qu	11
+送上去	song shang qu	11
+冲上来	chong shang lai	12
+亲眼见到	qin yan jian dao	12
+头皮发麻	tou pi fa ma	13
+亲眼看到	qin yan kan dao	13
+亲眼所见	qin yan suo jian	12
+亲眼看见	qin yan kan jian	12
+音频格式	yin pin ge shi	11
+音频文件	yin pin wen jian	12
+新学期	xin xue qi	12
+冰萃	bing cui	14
+普渡大学	pu du da xue	11
+六小龄童	liu xiao ling tong	12
+半小时	ban xiao shi	16
+六小时	liu xiao shi	11
+净水器	jing shui qi	13
+前沿技术	qian yan ji shu	12
+闪耀着	shan yao zhe	12
+交流经验	jiao liu jing yan	11
+音驹	yin ju	14
+背景墙	bei jing qiang	12
+交易规则	jiao yi gui ze	13
+交易过程	jiao yi guo cheng	11
+商量一下	shang liang yi xia	12
+交易法	jiao yi fa	11
+效果显著	xiao guo xian zhu	12
+冷暴力	leng bao li	12
+背景图	bei jing tu	12
+背景图片	bei jing tu pian	11
+问题解答	wen ti jie da	11
+问题所在	wen ti suo zai	13
+单挂	dan gua	14
+音综	yin zong	16
+产品成本	chan pin cheng ben	11
+病号服	bing hao fu	11
+产品规格	chan pin gui ge	12
+立足于	li zu yu	13
+半路上	ban lu shang	12
+立遗嘱	li yi zhu	11
+问界	wen jie	15
+兼听则明	jian ting ze ming	11
+产品数量	chan pin shu liang	11
+产品包装	chan pin bao zhuang	11
+商品销售	shang pin xiao shou	11
+商品质量	shang pin zhi liang	11
+单口相声	dan kou xiang sheng	11
+产品策划	chan pin ce hua	11
+产品种类	chan pin zhong lei	11
+产品升级	chan pin sheng ji	11
+音响系统	yin xiang xi tong	11
+痴呆症	chi dai zheng	11
+商品交易	shang pin jiao yi	11
+商品交换	shang pin jiao huan	11
+尊嘟假嘟	zun du jia du	18
+弟兄们	di xiong men	11
+亲口说	qin kou shuo	12
+交界地	jiao jie di	11
+剪力墙	jian li qiang	11
+新车型	xin che xing	11
+新思路	xin si lu	12
+美国黑人	mei guo hei ren	12
+减轻负担	jian qing fu dan	11
+美国版	mei guo ban	12
+剪辑版	jian ji ban	11
+前置条件	qian zhi tiao jian	12
+装甲部队	zhuang jia bu dui	11
+首回合	shou hui he	12
+美国作家	mei guo zuo jia	11
+美团优选	mei tuan you xuan	16
+冰山一角	bing shan yi jiao	13
+前几日	qian ji ri	12
+新内核	xin nei he	13
+前几次	qian ji ci	12
+迸发出	beng fa chu	12
+部属院校	bu shu yuan xiao	11
+半懂不懂	ban dong bu dong	11
+病情严重	bing qing yan zhong	11
+病情恶化	bing qing e hua	12
+总导演	zong dao yan	12
+新发明	xin fa ming	11
+首尾呼应	shou wei hu ying	12
+亲属关系	qin shu guan xi	11
+前导线	qian dao xian	13
+总以为	zong yi wei	13
+判断能力	pan duan neng li	13
+塑料膜	su liao mo	11
+产业带	chan ye dai	11
+判断题	pan duan ti	13
+资料员	zi liao yuan	11
+商业软件	shang ye ruan jian	12
+端粒酶	duan li mei	11
+竞业禁止	jing ye jin zhi	11
+商业机构	shang ye ji gou	12
+商业版	shang ye ban	11
+商业利益	shang ye li yi	12
+商业行为	shang ye xing wei	13
+塑料瓶	su liao ping	12
+闪烁着	shan shuo zhe	12
+商业保险	shang ye bao xian	13
+商业贷款	shang ye dai kuan	13
+减数分裂	jian shu fen lie	11
+塑料盆	su liao pen	11
+商业广告	shang ye guang gao	12
+遵守规则	zun shou gui ze	12
+交割日	jiao ge ri	12
+半空中	ban kong zhong	11
+总冠军	zong guan jun	14
+普安特	pu an te	15
+凝视着	ning shi zhe	12
+交割单	jiao ge dan	11
+兼容问题	jian rong wen ti	11
+亲密关系	qin mi guan xi	14
+卷帘门	juan lian men	11
+立案侦查	li an zhen cha	11
+音乐节目	yin yue jie mu	12
+朔尔茨	shuo er ci	15
+冲锋队	chong feng dui	11
+音乐教育	yin yue jiao yu	12
+意外事故	yi wai shi gu	12
+资金不足	zi jin bu zu	12
+意外事件	yi wai shi jian	12
+关键步骤	guan jian bu zhou	12
+资金占用	zi jin zhan yong	11
+音乐频道	yin yue pin dao	11
+资金紧张	zi jin jin zhang	11
+着色器	zhuo se qi	11
+资金周转	zi jin zhou zhuan	12
+总金额	zong jin e	12
+背包客	bei bao ke	12
+关键所在	guan jian suo zai	12
+音乐欣赏	yin yue xin shang	11
+次抛	ci pao	14
+竞争机制	jing zheng ji zhi	11
+资金短缺	zi jin duan que	11
+背负着	bei fu zhe	13
+毅然决定	yi ran jue ding	11
+音乐奖	yin yue jiang	11
+关键部位	guan jian bu wei	11
+关键作用	guan jian zuo yong	12
+音乐作品	yin yue zuo pin	14
+瘦金体	shou jin ti	11
+关键人物	guan jian ren wu	13
+音乐创作	yin yue chuang zuo	13
+音乐课	yin yue ke	12
+音乐库	yin yue ku	11
+冷色调	leng se diao	12
+门急诊	men ji zhen	11
+凉拌菜	liang ban cai	11
+辣白菜	la bai cai	11
+童年阴影	tong nian yin ying	12
+前后矛盾	qian hou mao dun	12
+前后脚	qian hou jiao	11
+间接地	jian jie di	12
+剪指甲	jian zhi jia	11
+总兵力	zong bing li	11
+酱牛肉	jiang niu rou	11
+竞技性	jing ji xing	12
+门把手	men ba shou	12
+单手操作	dan shou cao zuo	12
+次氯酸	ci lv suan	11
+单反相机	dan fan xiang ji	13
+新手入门	xin shou ru men	13
+竞技状态	jing ji zhuang tai	12
+头把交椅	tou ba jiao yi	11
+亲手做	qin shou zuo	11
+美杜莎	mei du sha	12
+北校区	bei xiao qu	12
+酱醋茶	jiang cu cha	14
+美极了	mei ji le	11
+次要矛盾	ci yao mao dun	11
+新胎	xin tai	15
+冷酷无情	leng ku wu qing	12
+新机型	xin ji xing	11
+辣椒素	la jiao su	12
+装机量	zhuang ji liang	12
+辨析题	bian xi ti	11
+辣椒粉	la jiao fen	12
+亲哥哥	qin ge ge	11
+资本积累	zi ben ji lei	12
+首要条件	shou yao tiao jian	11
+美术作品	mei shu zuo pin	12
+门票价格	men piao jia ge	11
+美术课	mei shu ke	11
+美术设计	mei shu she ji	13
+首选项	shou xuan xiang	11
+产生共鸣	chan sheng gong ming	13
+商务英语	shang wu ying yu	12
+亲自出马	qin zi chu ma	11
+塑造出	su zao chu	13
+产生矛盾	chan sheng mao dun	12
+疲惫感	pi bei gan	12
+韵律感	yun lv gan	11
+塑造成	su zao cheng	13
+站稳脚跟	zhan wen jiao gen	13
+闲得无聊	xian de wu liao	11
+亲自动手	qin zi dong shou	12
+首考	shou kao	16
+关系不大	guan xi bu da	14
+着重于	zhuo zhong yu	12
+判处死刑	pan chu si xing	12
+总得来说	zong dei lai shuo	13
+商务活动	shang wu huo dong	11
+净利润率	jing li run lv	11
+单选题	dan xuan ti	13
+总重量	zong zhong liang	12
+问答题	wen da ti	12
+道德品质	dao de pin zhi	11
+盗版软件	dao ban ruan jian	12
+道德风险	dao de feng xian	12
+道德败坏	dao de bai huai	12
+普利司通	pu li si tong	11
+装备精良	zhuang bei jing liang	11
+差得多	cha de duo	11
+决策树	jue ce shu	12
+奖牌榜	jiang pai bang	11
+亲生女儿	qin sheng nv er	11
+半条命	ban tiao ming	13
+产生分歧	chan sheng fen qi	11
+单身公寓	dan shen gong yu	11
+半身像	ban shen xiang	11
+逆行人生	ni xing ren sheng	13
+美籍华人	mei ji hua ren	11
+亲生父母	qin sheng fu mu	12
+亲身经验	qin shen jing yan	11
+产生纠纷	chan sheng jiu fen	11
+着重强调	zhuo zhong qiang diao	12
+总长度	zong zhang du	12
+首评	shou ping	13
+产生误解	chan sheng wu jie	11
+并行计算	bing xing ji suan	12
+商务谈判	shang wu tan pan	11
+准备充分	zhun bei chong fen	12
+准备就绪	zhun bei jiu xu	11
+单音节	dan yin jie	12
+新闻节目	xin wen jie mu	11
+半音阶	ban yin jie	12
+疼痛感	teng tong gan	13
+斗兽场	dou shou chang	11
+部门规章	bu men gui zhang	11
+闭门不出	bi men bu chu	11
+站着不动	zhan zhe bu dong	12
+前端开发	qian duan kai fa	13
+闲着没事	xian zhe mei shi	12
+冷凝水	leng ning shui	11
+瓶装水	ping zhuang shui	11
+闪着光	shan zhe guang	11
+单单是	dan dan shi	12
+闪闪发亮	shan shan fa liang	12
+冷冻室	leng dong shi	11
+立减金	li jian jin	14
+资产负债	zi chan fu zhai	11
+背着手	bei zhe shou	11
+阅档	yue dang	13
+新闻标题	xin wen biao ti	11
+闷着头	men zhe tou	11
+总资产	zong zi chan	13
+冰冰凉凉	bing bing liang liang	11
+癌症病人	ai zheng bing ren	12
+新装修	xin zhuang xiu	11
+道歉信	dao qian xin	12
+美好世界	mei hao shi jie	11
+美好愿望	mei hao yuan wang	11
+美好未来	mei hao wei lai	11
+美好时光	mei hao shi guang	12
+剪刀手	jian dao shou	11
+妆造	zhuang zao	16
+剪刀差	jian dao cha	11
+亲姐姐	qin jie jie	11
+新体验	xin ti yan	11
+总体水平	zong ti shui ping	11
+交付中心	jiao fu zhong xin	14
+普信男	pu xin nan	18
+六位数	liu wei shu	11
+单位名称	dan wei ming cheng	11
+帝企鹅	di qi e	11
+凑合着	cou he zhe	12
+单人间	dan ren jian	12
+问个问题	wen ge wen ti	11
+新人奖	xin ren jiang	11
+症候群	zheng hou qun	12
+普信女	pu xin nv	18
+姜爷爷	jiang ye ye	13
+六分仪	liu fen yi	11
+单依纯	dan yi chun	15
+装修费	zhuang xiu fei	11
+交付给	jiao fu gei	12
+立体主义	li ti zhu yi	11
+总统大选	zong tong da xuan	11
+总费用	zong fei yong	12
+症结所在	zheng jie suo zai	11
+单线程	dan xian cheng	12
+交织着	jiao zhi zhe	11
+新纪录	xin ji lu	11
+总比分	zong bi fen	11
+六线谱	liu xian pu	12
+童话世界	tong hua shi jie	11
+辨认出	bian ren chu	12
+朔望月	shuo wang yue	12
+普遍规律	pu bian gui lv	11
+将就一下	jiang jiu yi xia	11
+普遍现象	pu bian xian xiang	13
+道义上	dao yi shang	11
+新唐书	xin tang shu	13
+北京烤鸭	bei jing kao ya	11
+童话般	tong hua ban	11
+单调乏味	dan diao fa wei	11
+新课程	xin ke cheng	11
+辩证关系	bian zheng guan xi	11
+普遍意义	pu bian yi yi	11
+六命	liu ming	14
+新主线	xin zhu xian	14
+辛纳	xin na	15
+阅读课	yue du ke	11
+阅读文章	yue du wen zhang	13
+普遍认为	pu bian ren wei	14
+北方方言	bei fang fang yan	11
+女医生	nv yi sheng	12
+好了吗	hao le ma	11
+录取名单	lu qu ming dan	12
+好聚好散	hao ju hao san	12
+录取人数	lu qu ren shu	14
+录取分数	lu qu fen shu	13
+如有雷同	ru you lei tong	12
+女厕所	nv ce suo	11
+好感度	hao gan du	13
+好脾气	hao pi qi	12
+忍受着	ren shou zhe	12
+灵魂深处	ling hun shen chu	12
+妹宝	mei bao	13
+嫁不出去	jia bu chu qu	11
+好下场	hao xia chang	12
+毁灭者	hui mie zhe	12
+录下来	lu xia lai	13
+退下来	tui xia lai	12
+退一步讲	tui yi bu jiang	12
+退一步说	tui yi bu shuo	12
+女一号	nv yi hao	11
+好开心	hao kai xin	13
+退还给	tui huan gei	11
+女战士	nv zhan shi	11
+九眼桥	jiu yan qiao	11
+灵活运用	ling huo yun yong	13
+即日起	ji ri qi	11
+君临天下	jun lin tian xia	12
+录影带	lu ying dai	12
+即时战略	ji shi zhan lve	11
+好时光	hao shi guang	12
+好时机	hao shi ji	13
+退回去	tui hui qu	12
+那辆车	na liang che	12
+建国初期	jian guo chu qi	12
+努力做到	nu li zuo dao	11
+妮芙	ni fu	13
+鼠尾草	shu wei cao	11
+群居动物	qun ju dong wu	11
+隶属于	li shu yu	14
+刀宗	dao zong	13
+女司机	nv si ji	12
+妮姬	ni ji	13
+好怀念	hao huai nian	11
+退烧药	tui shao yao	12
+既定目标	ji ding mu biao	11
+好久没	hao jiu mei	14
+好多钱	hao duo qian	12
+姓名权	xing ming quan	12
+女护士	nv hu shi	11
+好的开始	hao de kai shi	11
+好搭档	hao da dang	11
+寻找机会	xun zhao ji hui	12
+退换货	tui huan huo	12
+女权运动	nv quan yun dong	11
+退可守	tui ke shou	11
+建筑工人	jian zhu gong ren	12
+好特卖	hao te mai	14
+好利来	hao li lai	11
+寻衅滋事	xun xin zi shi	12
+建造师	jian zao shi	12
+好长时间	hao zhang shi jian	12
+那么回事	na me hui shi	12
+妇科炎症	fu ke yan zheng	11
+好得多	hao de duo	14
+女选手	nv xuan shou	12
+好身材	hao shen cai	12
+建筑行业	jian zhu hang ye	13
+好生意	hao sheng yi	12
+杂物间	za wu jian	11
+妇科疾病	fu ke ji bing	11
+好羡慕	hao xian mu	12
+建立联系	jian li lian xi	13
+录音师	lu yin shi	12
+录音棚	lu yin peng	13
+姐弟俩	jie di lia	11
+刀刀烈火	dao dao lie huo	14
+好好学	hao hao xue	14
+奶奶家	nai nai jia	11
+舅舅家	jiu jiu jia	11
+婚姻家庭	hun yin jia ting	11
+婚姻关系	hun yin guan xi	12
+那件事	na jian shi	13
+如假包换	ru jia bao huan	11
+如你所愿	ru ni suo yuan	11
+女仆长	nv pu zhang	14
+即便如此	ji bian ru ci	14
+姆总	mu zong	15
+始终认为	shi zhong ren wei	13
+那就算了	na jiu suan le	11
+那就好	na jiu hao	11
+好评率	hao ping lv	13
+全功能	quan gong neng	12
+合工大	he gong da	12
+代工厂	dai gong chang	13
+伊萨克	yi sa ke	11
+公共厕所	gong gong ce suo	12
+人工成本	ren gong cheng ben	13
+人工干预	ren gong gan yu	12
+分工协作	fen gong xie zuo	11
+华东理工	hua dong li gong	11
+坐落于	zuo luo yu	13
+公共事业	gong gong shi ye	11
+储蓄卡	chu xu ka	12
+代喝	dai he	14
+倾其所有	qing qi suo you	11
+化工行业	hua gong hang ye	11
+低工资	di gong zi	12
+人工合成	ren gong he cheng	12
+化工企业	hua gong qi ye	11
+全攻全守	quan gong quan shou	12
+仰卧位	yang wo wei	11
+任职期间	ren zhi qi jian	11
+全职太太	quan zhi tai tai	11
+传出去	chuan chu qu	12
+传承者	chuan cheng zhe	11
+倒也不	dao ye bu	11
+倒也不是	dao ye bu shi	12
+人际沟通	ren ji gou tong	11
+保险学	bao xian xue	11
+住院治疗	zhu yuan zhi liao	12
+保险业务	bao xian ye wu	12
+保险金额	bao xian jin e	11
+全随机	quan sui ji	14
+保险机构	bao xian ji gou	11
+保险条款	bao xian tiao kuan	12
+保险行业	bao xian hang ye	14
+追随着	zhui sui zhe	11
+保险产品	bao xian chan pin	14
+父子关系	fu zi guan xi	12
+父子俩	fu zi lia	12
+付出代价	fu chu dai jia	13
+住院费用	zhu yuan fei yong	11
+分隔线	fen ge xian	12
+保险经纪	bao xian jing ji	11
+保险市场	bao xian shi chang	11
+供参考	gong can kao	14
+全能型	quan neng xing	12
+体验版	ti yan ban	11
+体验生活	ti yan sheng huo	12
+伽马射线	ga ma she xian	12
+体能训练	ti neng xun lian	13
+华大基因	hua da ji yin	11
+优营	you ying	15
+公布出来	gong bu chu lai	12
+传达出来	chuan da chu lai	11
+华夏大地	hua xia da di	11
+伤春悲秋	shang chun bei qiu	11
+伟大成就	wei da cheng jiu	11
+储存起来	chu cun qi lai	12
+保存起来	bao cun qi lai	11
+住在一起	zhu zai yi qi	12
+传帮带	chuan bang dai	11
+伟大事业	wei da shi ye	11
+全面战争	quan mian zhan zheng	12
+凭感觉	ping gan jue	13
+全盛时期	quan sheng shi qi	12
+优师	you shi	15
+储存器	chu cun qi	11
+伏黑	fu hei	13
+傻大黑粗	sha da hei cu	11
+华夏民族	hua xia min zu	11
+保存实力	bao cun shi li	11
+假大空	jia da kong	12
+亿万富豪	yi wan fu hao	11
+传奇色彩	chuan qi se cai	12
+倒三角	dao san jiao	12
+全面铺开	quan mian pu kai	11
+拿在手上	na zai shou shang	12
+全面禁止	quan mian jin zhi	11
+代码生成	dai ma sheng cheng	11
+代码段	dai ma duan	11
+传奇人物	chuan qi ren wu	12
+谷胱甘肽	gu guang gan tai	11
+低脂肪	di zhi fang	11
+作用域	zuo yong yu	11
+食用盐	shi yong yan	12
+使用不当	shi yong bu dang	12
+食用量	shi yong liang	11
+使用暴力	shi yong bao li	11
+信用风险	xin yong feng xian	13
+使用指南	shi yong zhi nan	11
+使用手册	shi yong shou ce	11
+信用等级	xin yong deng ji	12
+人脉关系	ren mai guan xi	12
+信用贷款	xin yong dai kuan	11
+人脸识别	ren lian shi bie	13
+使用方便	shi yong fang bian	12
+人走茶凉	ren zou cha liang	11
+倒进去	dao jin qu	12
+伸进去	shen jin qu	11
+人才需求	ren cai xu qiu	12
+追求真理	zhui qiu zhen li	11
+追求幸福	zhui qiu xing fu	11
+领域专家	ling yu zhuan jia	11
+全真教	quan zhen jiao	11
+华南理工	hua nan li gong	12
+倒地不起	dao di bu qi	11
+传过来	chuan guo lai	12
+追求理想	zhui qiu li xiang	11
+从南到北	cong nan dao bei	11
+凭直觉	ping zhi jue	11
+人才流失	ren cai liu shi	12
+从未见过	cong wei jian guo	13
+侥幸心理	jiao xing xin li	13
+倒霉蛋	dao mei dan	12
+贷款额度	dai kuan e du	12
+什金	shen jin	16
+坐地铁	zuo di tie	13
+伊索尔德	yi suo er de	15
+分封制	fen feng zhi	12
+作者简介	zuo zhe jian jie	12
+传动系统	chuan dong xi tong	11
+悠哉悠哉	you zai you zai	11
+全款拿下	quan kuan na xia	13
+假动作	jia dong zuo	13
+人教人	ren jiao ren	13
+保真度	bao zhen du	11
+拿不出	na bu chu	13
+分不出	fen bu chu	12
+拿不出手	na bu chu shou	12
+做一套	zuo yi tao	13
+全球股市	quan qiu gu shi	11
+传下去	chuan xia qu	11
+依赖于	yi lai yu	15
+停不下来	ting bu xia lai	14
+传下来	chuan xia lai	13
+做不来	zuo bu lai	12
+合不来	he bu lai	11
+集于一身	ji yu yi shen	11
+像素点	xiang su dian	13
+分不清楚	fen bu qing chu	12
+人到中年	ren dao zhong nian	13
+全球排名	quan qiu pai ming	11
+人事权	ren shi quan	11
+倾囊相授	qing nang xiang shou	11
+分一杯羹	fen yi bei geng	13
+代理律师	dai li lv shi	11
+拿不准	na bu zhun	13
+傲娇	ao jiao	18
+值不值	zhi bu zhi	13
+像不像	xiang bu xiang	13
+优惠价格	you hui jia ge	11
+偿还债务	chang huan zhai wu	12
+信不信	xin bu xin	13
+拿不住	na bu zhu	12
+公开市场	gong kai shi chang	12
+保不齐	bao bu qi	12
+命座	ming zuo	15
+坐上去	zuo shang qu	12
+追上去	zhui shang qu	11
+做点事	zuo dian shi	11
+追上来	zhui shang lai	12
+传上来	chuan shang lai	11
+剑齿虎	jian chi hu	11
+代步车	dai bu che	12
+修勾	xiu gou	14
+修狗	xiu gou	13
+假睫毛	jia jie mao	11
+停止使用	ting zhi shi yong	11
+依旧会	yi jiu hui	13
+低频词	di pin ci	11
+化学工程	hua xue gong cheng	11
+傻小子	sha xiao zi	11
+追溯到	zhui su dao	14
+保温层	bao wen ceng	11
+追涨杀跌	zhui zhang sha die	13
+合法权利	he fa quan li	11
+假消息	jia xiao xi	11
+化学合成	hua xue he cheng	11
+贪小便宜	tan xiao pian yi	12
+合法经营	he fa jing ying	11
+传染给	chuan ran gei	12
+低浓度	di nong du	12
+化学课	hua xue ke	11
+化学试剂	hua xue shi ji	11
+从里到外	cong li dao wai	12
+全明星赛	quan ming xing sai	11
+坐电梯	zuo dian ti	12
+命题作文	ming ti zuo wen	12
+人口基数	ren kou ji shu	12
+佛跳墙	fu tiao qiang	11
+人员素质	ren yuan su zhi	11
+信号量	xin hao liang	12
+集中力量	ji zhong li liang	12
+人口数量	ren kou shu liang	12
+人口密度	ren kou mi du	13
+食品饮料	shi pin yin liao	12
+人员构成	ren yuan gou cheng	11
+集中处理	ji zhong chu li	11
+食品科学	shi pin ke xue	11
+食品行业	shi pin hang ye	12
+信号系统	xin hao xi tong	11
+人口减少	ren kou jian shao	11
+人品问题	ren pin wen ti	11
+人口总数	ren kou zong shu	11
+人口普查	ren kou pu cha	12
+人口众多	ren kou zhong duo	12
+领路人	ling lu ren	12
+人口比例	ren kou bi li	12
+信号强度	xin hao qiang du	12
+倒回去	dao hui qu	12
+坐车去	zuo che qu	11
+领略到	ling lve dao	12
+体力不支	ti li bu zhi	12
+追回来	zhui hui lai	12
+全国上下	quan guo shang xia	11
+侵略战争	qin lve zhan zheng	12
+体力活	ti li huo	13
+传输层	chuan shu ceng	11
+传输数据	chuan shu shu ju	12
+坐轮椅	zuo lun yi	12
+人力物力	ren li wu li	13
+登山鞋	deng shan xie	12
+登山者	deng shan zhe	13
+食肉动物	shi rou dong wu	12
+作曲者	zuo qu zhe	11
+登山家	deng shan jia	11
+登山包	deng shan bao	13
+合同条款	he tong tiao kuan	12
+合同纠纷	he tong jiu fen	11
+公司出品	gong si chu pin	11
+优异成绩	you yi cheng ji	11
+公司股票	gong si gu piao	13
+公司地址	gong si di zhi	12
+做买卖	zuo mai mai	12
+领悟到	ling wu dao	13
+会心一笑	hui xin yi xiao	13
+公司法人	gong si fa ren	11
+做习题	zuo xi ti	12
+领悟力	ling wu li	11
+公司财务	gong si cai wu	12
+领导岗位	ling dao gang wei	11
+假性近视	jia xing jin shi	12
+人性本恶	ren xing ben e	12
+人性本善	ren xing ben shan	11
+修改版	xiu gai ban	11
+人情冷暖	ren qing leng nuan	12
+修改意见	xiu gai yi jian	12
+低层次	di ceng ci	11
+从属关系	cong shu guan xi	11
+低收益	di shou yi	11
+公司债	gong si zhai	13
+倾尽全力	qing jin quan li	12
+公司债务	gong si zhai wu	12
+邻居们	lin ju men	12
+伤心欲绝	shang xin yu jue	12
+全民皆兵	quan min jie bing	11
+人尽皆知	ren jin jie zhi	13
+全局变量	quan ju bian liang	12
+创业项目	chuang ye xiang mu	13
+企业破产	qi ye po chan	11
+分类整理	fen lei zheng li	12
+化粪池	hua fen chi	11
+企业邮箱	qi ye you xiang	12
+倒数第	dao shu di	11
+企业债券	qi ye zhai quan	12
+企业倒闭	qi ye dao bi	11
+企业应用	qi ye ying yong	11
+保密工作	bao mi gong zuo	11
+凭空出现	ping kong chu xian	12
+侠之大者	xia zhi da zhe	11
+作案动机	zuo an dong ji	11
+领军者	ling jun zhe	11
+偏安一隅	pian an yi yu	11
+俯视图	fu shi tu	11
+人字拖	ren zi tuo	11
+凭空想象	ping kong xiang xiang	11
+侠客行	xia ke xing	12
+公安系统	gong an xi tong	12
+邻家女孩	lin jia nv hai	11
+领军人	ling jun ren	11
+低空经济	di kong jing ji	18
+儒家文化	ru jia wen hua	12
+分解成	fen jie cheng	13
+人外有人	ren wai you ren	12
+全然不顾	quan ran bu gu	11
+做错事	zuo cuo shi	12
+全然不同	quan ran bu tong	12
+全然不知	quan ran bu zhi	11
+低消	di xiao	15
+全名是	quan ming shi	11
+停留时间	ting liu shi jian	12
+例外情况	li wai qing kuang	11
+合久必分	he jiu bi fen	11
+体外循环	ti wai xun huan	11
+偶然间	ou ran jian	12
+保留意见	bao liu yi jian	11
+合金装备	he jin zhuang bei	12
+保鲜袋	bao xian dai	11
+保鲜盒	bao xian he	11
+分解代谢	fen jie dai xie	11
+全免费	quan mian fei	11
+修饰词	xiu shi ci	12
+傻瓜式	sha gua shi	12
+保持联系	bao chi lian xi	12
+公牛队	gong niu dui	11
+保护套	bao hu tao	12
+低气压	di qi ya	11
+伯远	bo yuan	15
+今年过年	jin nian guo nian	11
+保持一致	bao chi yi zhi	14
+僵持不下	jiang chi bu xia	11
+人手不足	ren shou bu zu	11
+保持平衡	bao chi ping heng	12
+传播速度	chuan bo su du	12
+信托法	xin tuo fa	12
+分手时	fen shou shi	11
+低质量	di zhi liang	13
+低热量	di re liang	12
+便捷性	bian jie xing	12
+全年收入	quan nian shou ru	11
+保护视力	bao hu shi li	11
+保护模式	bao hu mo shi	11
+从技术上	cong ji shu shang	12
+谷氨酸钠	gu an suan na	11
+偷换概念	tou huan gai nian	13
+欲扬先抑	yu yang xian yi	11
+保持身材	bao chi shen cai	11
+依托答辩	yi tuo da bian	15
+优质产品	you zhi chan pin	11
+传播媒介	chuan bo mei jie	11
+做牛做马	zuo niu zuo ma	11
+代扣代缴	dai kou dai jiao	12
+传授给	chuan shou gei	12
+传播方式	chuan bo fang shi	12
+人格障碍	ren ge zhang ai	12
+伺机而动	si ji er dong	11
+休二	xiu er	14
+叙述者	xu shu zhe	12
+价格不菲	jia ge bu fei	12
+价格下降	jia ge xia jiang	12
+价格水平	jia ge shui ping	12
+追本溯源	zhui ben su yuan	11
+分析题	fen xi ti	14
+价格昂贵	jia ge ang gui	12
+供配电	gong pei dian	11
+体检中心	ti jian zhong xin	12
+叙述性	xu shu xing	12
+全权负责	quan quan fu ze	11
+人模狗样	ren mu gou yang	11
+分配制度	fen pei zhi du	11
+人格权	ren ge quan	11
+分析模型	fen xi mo xing	12
+分配机制	fen pei ji zhi	11
+人格特质	ren ge te zhi	11
+分析判断	fen xi pan duan	11
+人格分裂	ren ge fen lie	12
+价格合理	jia ge he li	12
+价格优势	jia ge you shi	13
+价格体系	jia ge ti xi	11
+债权债务	zhai quan zhai wu	11
+分配任务	fen pei ren wu	11
+价格公道	jia ge gong dao	11
+侵权人	qin quan ren	12
+价格低廉	jia ge di lian	12
+分配比例	fen pei bi li	11
+人身险	ren shen xian	11
+人生大事	ren sheng da shi	12
+停靠在	ting kao zai	11
+全身而退	quan shen er tui	13
+人生态度	ren sheng tai du	11
+健身运动	jian shen yun dong	12
+从长远看	cong chang yuan kan	11
+领先地位	ling xian di wei	12
+侧重于	ce zhong yu	14
+偏重于	pian zhong yu	13
+领先于	ling xian yu	12
+食物残渣	shi wu can zha	13
+全盘否定	quan pan fou ding	12
+全身上下	quan shen shang xia	12
+健身卡	jian shen ka	12
+什么游戏	shen me you xi	12
+货币流通	huo bi liu tong	11
+分得清	fen de qing	12
+全透明	quan tou ming	11
+任务量	ren wu liang	12
+优秀员工	you xiu yuan gong	12
+人生路	ren sheng lu	11
+优秀品质	you xiu pin zhi	11
+健身器材	jian shen qi cai	13
+合乎逻辑	he hu luo ji	12
+货币贬值	huo bi bian zhi	12
+创造性地	chuang zao xing di	12
+合乎情理	he hu qing li	11
+人物性格	ren wu xing ge	13
+分行业	fen hang ye	11
+父系社会	fu xi she hui	11
+假千金	jia qian jin	14
+信息提取	xin xi ti qu	11
+供选择	gong xuan ze	11
+全盘接受	quan pan jie shou	11
+人生哲理	ren sheng zhe li	12
+修辞手法	xiu ci shou fa	12
+货币制度	huo bi zhi du	11
+储物柜	chu wu gui	12
+低版本	di ban ben	11
+众生相	zhong sheng xiang	11
+公务机	gong wu ji	12
+全盘西化	quan pan xi hua	11
+任我行	ren wo xing	12
+人物造型	ren wu zao xing	12
+公告牌	gong gao pai	11
+优先选择	you xian xuan ze	14
+值得称赞	zhi de cheng zan	12
+值得尊敬	zhi de zun jing	13
+人生道路	ren sheng dao lu	12
+体重减轻	ti zhong jian qing	12
+货币资金	huo bi zi jin	11
+值得尊重	zhi de zun zhong	12
+人生意义	ren sheng yi yi	12
+但行好事	dan xing hao shi	11
+人身保险	ren shen bao xian	11
+低息贷款	di xi dai kuan	11
+分管领导	fen guan ling dao	11
+优秀企业	you xiu qi ye	12
+任务分配	ren wu fen pei	11
+人生价值	ren sheng jia zhi	12
+人物传记	ren wu zhuan ji	12
+分等级	fen deng ji	12
+值得纪念	zhi de ji nian	11
+化身为	hua shen wei	12
+依稀记得	yi xi ji de	13
+化繁为简	hua fan wei jian	12
+低利率	di li lv	12
+休闲鞋	xiu xian xie	11
+人间蒸发	ren jian zheng fa	11
+化疗药	hua liao yao	12
+公关能力	gong guan neng li	11
+人头马	ren tou ma	12
+伪装成	wei zhuang cheng	14
+斧头帮	fu tou bang	11
+悠闲地	you xian di	11
+全部都是	quan bu dou shi	14
+创新者	chuang xin zhe	12
+从头到脚	cong tou dao jiao	13
+从头再来	cong tou zai lai	12
+传送点	chuan song dian	11
+悠着点	you zhe dian	11
+含着泪	han zhe lei	12
+公立学校	gong li xue xiao	14
+传闻中	chuan wen zhong	12
+公交车站	gong jiao che zhan	12
+健壮性	jian zhuang xing	11
+人间烟火	ren jian yan huo	12
+休闲裤	xiu xian ku	12
+倒装句	dao zhuang ju	11
+化妆镜	hua zhuang jing	11
+登门拜访	deng men bai fang	11
+化妆棉	hua zhuang mian	11
+人头税	ren tou shui	11
+公交站	gong jiao zhan	12
+偏旁部首	pian pang bu shou	12
+传送门	chuan song men	15
+低效率	di xiao lv	12
+创意设计	chuang yi she ji	12
+从那时起	cong na shi qi	13
+从那以后	cong na yi hou	13
+追寻着	zhui xun zhe	11
+仙女们	xian nv men	11
+保姆级	bao mu ji	17
+倩女幽魂	qian nv you hun	12
+分体式	fen ti shi	11
+偿付能力	chang fu neng li	12
+令人难忘	ling ren nan wang	12
+偷感	tou gan	18
+信念感	xin nian gan	16
+人人有责	ren ren you ze	11
+今何在	jin he zai	12
+个人感觉	ge ren gan jue	16
+令人感叹	ling ren gan tan	15
+全体成员	quan ti cheng yuan	11
+任何原因	ren he yuan yin	11
+分化成	fen hua cheng	11
+个人成长	ge ren cheng zhang	13
+俩个月	lia ge yue	15
+个人爱好	ge ren ai hao	13
+偷偷地	tou tou di	12
+集合起来	ji he qi lai	11
+低保真	di bao zhen	11
+领会到	ling hui dao	12
+任何理由	ren he li you	12
+令人恶心	ling ren e xin	11
+公众形象	gong zhong xing xiang	11
+人人平等	ren ren ping deng	13
+任何事物	ren he shi wu	13
+任何一方	ren he yi fang	12
+令人兴奋	ling ren xing fen	12
+个人兴趣	ge ren xing qu	12
+令人激动	ling ren ji dong	11
+全体学生	quan ti xue sheng	11
+个人消费	ge ren xiao fei	11
+低俗小说	di su xiao shuo	13
+仅仅只是	jin jin zhi shi	14
+令人遗憾	ling ren yi han	11
+人体器官	ren ti qi guan	11
+令人咋舌	ling ren ze she	12
+令人困惑	ling ren kun huo	11
+创作力	chuang zuo li	12
+个人见解	ge ren jian jie	13
+偶像崇拜	ou xiang chong bai	11
+个人风格	ge ren feng ge	14
+做假账	zuo jia zhang	11
+个人财产	ge ren cai chan	12
+令人惊叹	ling ren jing tan	13
+个人收入	ge ren shou ru	12
+创伤性	chuang shang xing	11
+剑侠情缘	jian xia qing yuan	11
+信贷业务	xin dai ye wu	11
+人体实验	ren ti shi yan	12
+倒余额	dao yu e	13
+令人窒息	ling ren zhi xi	12
+煲仔饭	bao zai fan	12
+命途多舛	ming tu duo chuan	11
+信任危机	xin ren wei ji	11
+令人欣慰	ling ren xin wei	11
+集体行动	ji ti xing dong	11
+个人版	ge ren ban	12
+创作自由	chuang zuo zi you	11
+从今往后	cong jin wang hou	11
+集体利益	ji ti li yi	11
+个人简介	ge ren jian jie	12
+个人身份	ge ren shen fen	11
+令人尊敬	ling ren zun jing	11
+个体差异	ge ti cha yi	13
+八分音符	ba fen yin fu	12
+集合竞价	ji he jing jia	12
+低分辨率	di fen bian lv	11
+个人努力	ge ren nu li	12
+个人信用	ge ren xin yong	11
+欲仙欲死	yu xian yu si	11
+价值体系	jia zhi ti xi	12
+个人修养	ge ren xiu yang	11
+会做人	hui zuo ren	12
+分分合合	fen fen he he	12
+个人经历	ge ren jing li	14
+令人费解	ling ren fei jie	12
+集体户	ji ti hu	11
+食人魔	shi ren mo	12
+食人族	shi ren zu	11
+健健康康	jian jian kang kang	13
+传统工艺	chuan tong gong yi	12
+传统医学	chuan tong yi xue	13
+仔细观察	zi xi guan cha	14
+父母双亡	fu mu shuang wang	12
+倔强地	jue jiang di	11
+传统武术	chuan tong wu shu	14
+仔细听	zi xi ting	13
+余弦定理	yu xian ding li	11
+分级制度	fen ji zhi du	12
+传统模式	chuan tong mo shi	11
+仔细想	zi xi xiang	12
+仔细检查	zi xi jian cha	12
+传统意义	chuan tong yi yi	14
+仔细分析	zi xi fen xi	13
+体育项目	ti yu xiang mu	12
+集训营	ji xun ying	11
+会计工作	kuai ji gong zuo	11
+分离出来	fen li chu lai	12
+健康险	jian kang xian	12
+舆论压力	yu lun ya li	12
+人文地理	ren wen di li	12
+任课老师	ren ke lao shi	13
+体育老师	ti yu lao shi	13
+代课老师	dai ke lao shi	11
+会计专业	kuai ji zhuan ye	13
+分享者	fen xiang zhe	12
+人文环境	ren wen huan jing	11
+从这一点	cong zhe yi dian	13
+合为一体	he wei yi ti	11
+欲说还休	yu shuo hai xiu	11
+值夜班	zhi ye ban	12
+会计学院	kuai ji xue yuan	12
+低度酒	di du jiu	11
+低剂量	di ji liang	12
+作文题目	zuo wen ti mu	12
+体育明星	ti yu ming xing	11
+人为因素	ren wei yin su	12
+领展	ling zhan	14
+信访局	xin fang ju	11
+公证书	gong zheng shu	11
+伤亡惨重	shang wang can zhong	11
+舆论导向	yu lun dao xiang	11
+体育类	ti yu lei	11
+体育精神	ti yu jing shen	12
+体育赛事	ti yu sai shi	12
+住房补贴	zhu fang bu tie	12
+保证质量	bao zheng zhi liang	12
+会计制度	kuai ji zhi du	11
+会计年度	kuai ji nian du	11
+假设检验	jia she jian yan	12
+全文检索	quan wen jian suo	11
+健康长寿	jian kang chang shou	11
+付诸行动	fu zhu xing dong	12
+会计科目	kuai ji ke mu	12
+传记片	zhuan ji pian	11
+焦香	jiao xiang	17
+体育总局	ti yu zong ju	12
+体育产业	ti yu chan ye	12
+华语音乐	hua yu yin yue	12
+体育竞技	ti yu jing ji	12
+体育新闻	ti yu xin wen	11
+全文如下	quan wen ru xia	11
+令使	ling shi	13
+会计人员	kuai ji ren yuan	11
+会计分录	kuai ji fen lu	12
+体育比赛	ti yu bi sai	12
+作文课	zuo wen ke	11
+代谢率	dai xie lv	12
+体育设施	ti yu she shi	11
+供应方	gong ying fang	11
+经营场所	jing ying chang suo	11
+经营学	jing ying xue	11
+经营风险	jing ying feng xian	12
+经营策略	jing ying ce lve	11
+引擎盖	yin qing gai	11
+练肩	lian jian	16
+编出来	bian chu lai	12
+引出来	yin chu lai	11
+红孩儿	hong hai er	11
+给予帮助	ji yu bang zhu	11
+经验不足	jing yan bu zu	13
+绝对速度	jue dui su du	11
+经验总结	jing yan zong jie	13
+绝非易事	jue fei yi shi	11
+终成眷属	zhong cheng juan shu	11
+编码方式	bian ma fang shi	11
+络腮胡	luo sai hu	12
+细胞因子	xi bao yin zi	12
+细胞分裂	xi bao fen lie	12
+引起共鸣	yin qi gong ming	12
+绕过去	rao guo qu	12
+弹起来	dan qi lai	12
+绑起来	bang qi lai	12
+引起轰动	yin qi hong dong	11
+绅士风度	shen shi feng du	11
+引起争议	yin qi zheng yi	12
+经过努力	jing guo nu li	11
+引进人才	yin jin ren cai	11
+绫人	ling ren	14
+绫华	ling hua	14
+经过训练	jing guo xun lian	12
+绝不允许	jue bu yun xu	11
+练下去	lian xia qu	11
+统一天下	tong yi tian xia	13
+强烈不满	qiang lie bu man	11
+弹下来	dan xia lai	11
+弓形虫	gong xing chong	12
+线型灯	xian xing deng	13
+纠正错误	jiu zheng cuo wu	11
+统一标准	tong yi biao zhun	12
+绝不会	jue bu hui	15
+比来比去	bi lai bi qu	12
+纯理论	chun li lun	12
+经济落后	jing ji luo hou	11
+弱水三千	ruo shui san qian	11
+经济法学	jing ji fa xue	11
+统治力	tong zhi li	13
+经济周期	jing ji zhou qi	13
+经济犯罪	jing ji fan zui	11
+经济负担	jing ji fu dan	12
+经济模式	jing ji mo shi	12
+弥漫着	mi man zhe	13
+经济命脉	jing ji ming mai	11
+经济纠纷	jing ji jiu fen	11
+终归是	zhong gui shi	13
+张晚意	zhang wan yi	14
+费时间	fei shi jian	13
+引申为	yin shen wei	12
+引申义	yin shen yi	11
+弹跳力	tan tiao li	11
+线路图	xian lu tu	11
+比较落后	bi jiao luo hou	12
+编辑出版	bian ji chu ban	11
+强加在	qiang jia zai	11
+比较丰富	bi jiao feng fu	13
+缩回去	suo hui qu	11
+细软塌	xi ruan ta	14
+强加于	qiang jia yu	11
+比较严重	bi jiao yan zhong	14
+比较清楚	bi jiao qing chu	13
+比较满意	bi jiao man yi	13
+比较顺利	bi jiao shun li	12
+比较发达	bi jiao fa da	12
+比较慢	bi jiao man	14
+比较忙	bi jiao mang	13
+细糠	xi kang	14
+比较突出	bi jiao tu chu	13
+比较完善	bi jiao wan shan	13
+比较稳定	bi jiao wen ding	14
+比较简单	bi jiao jian dan	15
+比较复杂	bi jiao fu za	15
+比较关心	bi jiao guan xin	13
+织田信长	zhi tian xin zhang	12
+比较级	bi jiao ji	11
+经典著作	jing dian zhu zuo	12
+经典台词	jing dian tai ci	12
+经典电影	jing dian dian ying	12
+经典力学	jing dian li xue	13
+经典歌曲	jing dian ge qu	12
+经典作品	jing dian zuo pin	13
+编曲人	bian qu ren	11
+经典语录	jing dian yu lu	11
+纯属巧合	chun shu qiao he	11
+幻塔	huan ta	16
+细心地	xi xin di	11
+练习场	lian xi chang	11
+练习者	lian xi zhe	12
+引导者	yin dao zhe	11
+纯属虚构	chun shu xu gou	11
+费尽心思	fei jin xin si	13
+纸尿裤	zhi niao ku	12
+线性关系	xian xing guan xi	12
+线性代数	xian xing dai shu	15
+强买强卖	qiang mai qiang mai	11
+线性组合	xian xing zu he	12
+线性变换	xian xing bian huan	12
+纳米材料	na mi cai liao	11
+细粒度	xi li du	12
+结业证书	jie ye zheng shu	11
+比赛场地	bi sai chang di	11
+比赛规则	bi sai gui ze	12
+弥赛亚	mi sai ya	11
+编写程序	bian xie cheng xu	11
+终究会	zhong jiu hui	13
+比赛结果	bi sai jie guo	12
+红色警戒	hong se jing jie	12
+绿色蔬菜	lv se shu cai	11
+维尔茨	wei er ci	13
+纯手工	chun shou gong	12
+维持原判	wei chi yuan pan	11
+强势股	qiang shi gu	12
+维持下去	wei chi xia qu	12
+维持现状	wei chi xian zhuang	12
+维护正义	wei hu zheng yi	11
+比热容	bi re rong	11
+纯白色	chun bai se	12
+红白机	hong bai ji	12
+统招生	tong zhao sheng	11
+纯牛奶	chun niu nai	13
+维护费用	wei hu fei yong	11
+维护费	wei hu fei	11
+纵横天下	zong heng tian xia	11
+弱酸性	ruo suan xing	11
+红木家具	hong mu jia ju	13
+缴械投降	jiao xie tou xiang	11
+终极版	zhong ji ban	13
+乡村音乐	xiang cun yin yue	13
+纳西妲	na xi da	14
+统筹规划	tong chou gui hua	11
+约等于	yue deng yu	14
+贯彻到底	guan che dao di	11
+统筹安排	tong chou an pai	11
+母系社会	mu xi she hui	12
+编程技术	bian cheng ji shu	12
+细微差别	xi wei cha bie	12
+结算价	jie suan jia	11
+比我强	bi wo qiang	12
+缓冲期	huan chong qi	11
+红着脸	hong zhe lian	12
+缩减到	suo jian dao	11
+弱网	ruo wang	15
+弹反	dan fan	16
+绩效奖金	ji xiao jiang jin	11
+乡亲们	xiang qin men	12
+强奸案	qiang jian an	12
+强奸犯	qiang jian fan	13
+母女俩	mu nv lia	11
+幽灵公主	you ling gong zhu	12
+组合而成	zu he er cheng	12
+组合成	zu he cheng	13
+引领者	yin ling zhe	12
+维修点	wei xiu dian	11
+引人深思	yin ren shen si	12
+综合测试	zong he ce shi	11
+综合题	zong he ti	12
+组合键	zu he jian	11
+综合排名	zong he pai ming	13
+纪念版	ji nian ban	11
+组合拳	zu he quan	12
+给你个	gei ni ge	13
+细分化	xi fen hua	11
+强化训练	qiang hua xun lian	12
+绝绝子	jue jue zi	18
+编织成	bian zhi cheng	11
+纷纷表示	fen fen biao shi	13
+继续下去	ji xu xia qu	13
+经费不足	jing fei bu zu	11
+细细品味	xi xi pin wei	12
+纠纷案件	jiu fen an jian	11
+组织后卫	zu zhi hou wei	11
+纷纷扰扰	fen fen rao rao	11
+继续执行	ji xu zhi xing	12
+缠绕着	chan rao zhe	11
+继续前进	ji xu qian jin	13
+经纪商	jing ji shang	12
+组织细胞	zu zhi xi bao	11
+编译成	bian yi cheng	12
+纹玉	wen yu	13
+统计师	tong ji shi	11
+统计图	tong ji tu	11
+纯文字	chun wen zi	12
+比方说	bi fang shuo	15
+文艺理论	wen yi li lun	11
+文革时期	wen ge shi qi	11
+施工员	shi gong yuan	12
+调节性	tiao jie xing	11
+离散数学	li san shu xue	12
+放鞭炮	fang bian pao	11
+康熙字典	kang xi zi dian	12
+主攻手	zhu gong shou	11
+广藿香	guang huo xiang	11
+康熙帝	kang xi di	11
+调节作用	tiao jie zuo yong	12
+文艺作品	wen yi zuo pin	13
+文艺创作	wen yi chuang zuo	11
+误工费	wu gong fei	12
+高功率	gao gong lv	12
+施工方	shi gong fang	13
+这阵子	zhe zhen zi	11
+离子通道	li zi tong dao	11
+广联达	guang lian da	12
+主阵地	zhu zhen di	11
+放出去	fang chu qu	12
+齐聚一堂	qi ju yi tang	11
+读出来	du chu lai	13
+认出来	ren chu lai	12
+试出来	shi chu lai	11
+读取数据	du qu shu ju	12
+离子反应	li zi fan ying	11
+评职称	ping zhi cheng	13
+说了半天	shuo le ban tian	12
+离了婚	li le hun	11
+文职人员	wen zhi ren yuan	11
+遮阳伞	zhe yang san	11
+试了试	shi le shi	12
+望了望	wang le wang	11
+主观原因	zhu guan yuan yin	11
+主观题	zhu guan ti	15
+高通量	gao tong liang	11
+诈骗罪	zha pian zui	12
+主观因素	zhu guan yin su	12
+弃赛	qi sai	15
+诈骗案	zha pian an	11
+诈骗犯	zha pian fan	12
+这三项	zhe san xiang	12
+这辈子	zhe bei zi	15
+鹧鸪天	zhe gu tian	11
+磨砂玻璃	mo sha bo li	11
+市面上	shi mian shang	17
+放在心里	fang zai xin li	11
+这三家	zhe san jia	13
+库存商品	ku cun shang pin	11
+蛮有意思	man you yi si	12
+读万卷书	du wan juan shu	12
+放在首位	fang zai shou wei	12
+遍布全国	bian bu quan guo	11
+永磁体	yong ci ti	11
+庞庞	pang pang	13
+广大读者	guang da du zhe	11
+磨砂膏	mo sha gao	11
+请原谅	qing yuan liang	12
+弯腰驼背	wan yao tuo bei	11
+高脂肪	gao zhi fang	12
+应用化学	ying yong hua xue	11
+主动出击	zhu dong chu ji	13
+认真对待	ren zhen dui dai	14
+放声大哭	fang sheng da ku	11
+主动进攻	zhu dong jin gong	11
+放进去	fang jin qu	14
+市场动态	shi chang dong tai	11
+永远都是	yong yuan dou shi	14
+市场趋势	shi chang qu shi	12
+市场规律	shi chang gui lv	12
+放进来	fang jin lai	12
+调过来	diao guo lai	11
+启动时	qi dong shi	12
+高考题	gao kao ti	13
+启动器	qi dong qi	12
+认真听讲	ren zhen ting jiang	12
+认真思考	ren zhen si kao	13
+废土风	fei tu feng	14
+认真完成	ren zhen wan cheng	11
+毫无希望	hao wu xi wang	11
+高考制度	gao kao zhi du	11
+毫无根据	hao wu gen ju	12
+市场策略	shi chang ce lve	11
+高考状元	gao kao zhuang yuan	12
+市场总监	shi chang zong jian	11
+文献资料	wen xian zi liao	12
+启动资金	qi dong zi jin	13
+毫无关系	hao wu guan xi	13
+毫无准备	hao wu zhun bei	12
+毫无作用	hao wu zuo yong	12
+认真做事	ren zhen zuo shi	11
+毫无保留	hao wu bao liu	13
+主场优势	zhu chang you shi	12
+毫无价值	hao wu jia zhi	13
+认真仔细	ren zhen zi xi	11
+高考作文	gao kao zuo wen	13
+说走就走	shuo zou jiu zou	12
+认真读书	ren zhen du shu	11
+主干课程	zhu gan ke cheng	11
+毫无诚意	hao wu cheng yi	11
+这两项	zhe liang xiang	13
+说不出来	shuo bu chu lai	13
+认不出来	ren bu chu lai	12
+说不出口	shuo bu chu kou	12
+刻画出	ke hua chu	11
+离不了	li bu liao	11
+文殊院	wen shu yuan	11
+毫不逊色	hao bu xun se	12
+这两台	zhe liang tai	11
+高速成长	gao su cheng zhang	11
+毫不在意	hao bu zai yi	12
+放下去	fang xia qu	12
+记不起来	ji bu qi lai	11
+请不起	qing bu qi	12
+高速运转	gao su yun zhuan	12
+这两块	zhe liang kuai	13
+放不开	fang bu kai	12
+高于一切	gao yu yi qie	12
+谈不到	tan bu dao	11
+高速下载	gao su xia zai	11
+试一下	shi yi xia	14
+认死理	ren si li	11
+记下来	ji xia lai	14
+说不上来	shuo bu shang lai	12
+这两点	zhe liang dian	15
+认不清	ren bu qing	11
+说来惭愧	shuo lai can kui	12
+让玩家	rang wan jia	15
+说不完	shuo bu wan	12
+主包	zhu bao	14
+谈不拢	tan bu long	12
+放开手脚	fang kai shou jiao	11
+高画质	gao hua zhi	12
+忘不掉	wang bu diao	12
+毫不手软	hao bu shou ruan	11
+毫不掩饰	hao bu yan shi	12
+试玩版	shi wan ban	12
+记不得	ji bu de	13
+这一关	zhe yi guan	13
+这两首	zhe liang shou	12
+高开低走	gao kai di zou	12
+毫不含糊	hao bu han hu	11
+主理人	zhu li ren	18
+记不住	ji bu zhu	15
+说正经	shuo zheng jing	12
+读一读	du yi du	14
+变来变去	bian lai bian qu	11
+高速旋转	gao su xuan zhuan	12
+变形记	bian xing ji	12
+诺亚方舟	nuo ya fang zhou	12
+说一说	shuo yi shuo	15
+廉颇老矣	lian po lao yi	11
+放上来	fang shang lai	13
+盲目崇拜	mang mu chong bai	12
+盲目乐观	mang mu le guan	12
+调皮捣蛋	tiao pi dao dan	12
+就此打住	jiu ci da zhu	11
+高颅顶	gao lu ding	14
+就此结束	jiu ci jie shu	12
+放眼望去	fang yan wang qu	12
+文具店	wen ju dian	11
+高频词	gao pin ci	13
+高频率	gao pin lv	13
+磨洋工	mo yang gong	11
+魔法阵	mo fa zhen	11
+魔法石	mo fa shi	11
+唐尚珺	tang shang jun	16
+文学理论	wen xue li lun	12
+高污染	gao wu ran	11
+文学名著	wen xue ming zhu	11
+语法错误	yu fa cuo wu	13
+旅游搭子	lv you da zi	18
+充满热情	chong man re qing	11
+文学批评	wen xue pi ping	12
+讲清楚	jiang qing chu	14
+主流产品	zhu liu chan pin	11
+语法分析	yu fa fen xi	11
+语法结构	yu fa jie gou	12
+课堂纪律	ke tang ji lv	11
+文学评论	wen xue ping lun	11
+放映厅	fang ying ting	11
+主题思想	zhu ti si xiang	11
+变量名	bian liang ming	11
+主题乐园	zhu ti le yuan	11
+计量单位	ji liang dan wei	12
+课时费	ke shi fei	13
+记日记	ji ri ji	11
+高中地理	gao zhong di li	11
+高中时代	gao zhong shi dai	12
+识别性	shi bie xing	11
+文史类	wen shi lei	11
+高中数学	gao zhong shu xue	13
+高中物理	gao zhong wu li	13
+高中生物	gao zhong sheng wu	12
+记号笔	ji hao bi	11
+调味剂	tiao wei ji	11
+高中课程	gao zhong ke cheng	11
+文中说	wen zhong shuo	11
+良品率	liang pin lv	12
+识别率	shi bie lv	12
+主力阵容	zhu li zhen rong	12
+施加压力	shi jia ya li	12
+主力球员	zhu li qiu yuan	11
+库迪	ku di	14
+为国争光	wei guo zheng guang	12
+高回报	gao hui bao	12
+主力部队	zhu li bu dui	12
+讨回公道	tao hui gong dao	11
+妄加评论	wang jia ping lun	11
+高消	gao xiao	13
+这几年来	zhe ji nian lai	12
+词典笔	ci dian bi	17
+衣帽间	yi mao jian	12
+麻风病人	ma feng bing ren	11
+词曲作者	ci qu zuo zhe	12
+词曲创作	ci qu chuang zuo	11
+认同度	ren tong du	12
+豪情万丈	hao qing wan zhang	11
+放心大胆	fang xin da dan	12
+言尽于此	yan jin yu ci	11
+谨以此文	jin yi ci wen	11
+记忆里	ji yi li	13
+记忆量	ji yi liang	11
+谁发明的	shui fa ming de	14
+说心里话	shuo xin li hua	11
+言情剧	yan qing ju	11
+良心发现	liang xin fa xian	12
+诱导性	you dao xing	11
+衷心祝愿	zhong xin zhu yuan	11
+衷心希望	zhong xin xi wang	12
+盲抽	mang chou	13
+读心术	du xin shu	11
+读书笔记	du shu bi ji	13
+放心使用	fang xin shi yong	12
+读书会	du shu hui	13
+高层住宅	gao ceng zhu zhai	11
+说书人	shuo shu ren	12
+误以为	wu yi wei	14
+诊断书	zhen duan shu	11
+放火烧	fang huo shao	11
+就业人口	jiu ye ren kou	11
+就业人数	jiu ye ren shu	11
+恋综	lian zong	14
+语料库	yu liao ku	13
+读写能力	du xie neng li	11
+文字游戏	wen zi you xi	13
+读写器	du xie qi	11
+请客吃饭	qing ke chi fan	12
+放宽心	fang kuan xin	12
+房祖名	fang zu ming	11
+离家近	li jia jin	13
+文字版	wen zi ban	12
+谋福利	mou fu li	11
+放寒假	fang han jia	12
+文字编辑	wen zi bian ji	11
+文字说明	wen zi shuo ming	12
+高负荷	gao fu he	11
+肩负起	jian fu qi	12
+课外活动	ke wai huo dong	13
+课外辅导	ke wai fu dao	11
+课外书	ke wai shu	12
+说句实话	shuo ju shi hua	13
+调色盘	tiao se pan	12
+肩负着	jian fu zhe	12
+课外阅读	ke wai yue du	12
+说句话	shuo ju hua	12
+证据不足	zheng ju bu zu	12
+底气不足	di qi bu zu	11
+高热量	gao re liang	12
+读的书	du de shu	12
+课后复习	ke hou fu xi	11
+这年头	zhe nian tou	14
+主持公道	zhu chi gong dao	11
+遮挡住	zhe dang zhu	11
+课后练习	ke hou lian xi	12
+语气词	yu qi ci	12
+麻醉药品	ma zui yao pin	11
+主要参数	zhu yao can shu	11
+主机厂	zhu ji chang	14
+主要用途	zhu yao yong tu	12
+高校教师	gao xiao jiao shi	12
+高攀不起	gao pan bu qi	11
+课本上	ke ben shang	14
+论述题	lun shu ti	14
+主权国家	zhu quan guo jia	12
+就可以看	jiu ke yi kan	12
+订机票	ding ji piao	11
+高可靠性	gao ke kao xing	11
+妄想症	wang xiang zheng	11
+主要症状	zhu yao zheng zhuang	12
+文本编辑	wen ben bian ji	11
+计算出来	ji suan chu lai	13
+就行了	jiu xing le	17
+说得对	shuo de dui	12
+计算能力	ji suan neng li	14
+谋篇布局	mou pian bu ju	11
+计算成本	ji suan cheng ben	11
+户籍地	hu ji di	12
+课程表	ke cheng biao	12
+这么一来	zhe me yi lai	12
+文科班	wen ke ban	11
+计算速度	ji suan su du	11
+说得上	shuo de shang	12
+谈得上	tan de shang	12
+广告法	guang gao fa	12
+放射治疗	fang she zhi liao	11
+高等学府	gao deng xue fu	12
+计算题	ji suan ti	14
+孪生兄弟	luan sheng xiong di	11
+这么回事	zhe me hui shi	13
+旅行车	lv xing che	12
+课程内容	ke cheng nei rong	14
+文科类	wen ke lei	12
+广告业务	guang gao ye wu	12
+许钧	xu jun	15
+计算错误	ji suan cuo wu	11
+旗舰机	qi jian ji	13
+课程标准	ke cheng biao zhun	11
+废物利用	fei wu li yong	11
+旗舰版	qi jian ban	11
+广告行业	guang gao hang ye	12
+旅行箱	lv xing xiang	11
+变得复杂	bian de fu za	12
+旗舰新品	qi jian xin pin	13
+课程体系	ke cheng ti xi	13
+广告创意	guang gao chuang yi	12
+旋律优美	xuan lv you mei	11
+记得住	ji de zhu	12
+广告费用	guang gao fei yong	12
+旗舰级	qi jian ji	12
+记笔记	ji bi ji	15
+这番话	zhe fan hua	13
+高利率	gao li lv	12
+广告设计	guang gao she ji	11
+高效能	gao xiao neng	11
+调音台	tiao yin tai	11
+课前预习	ke qian yu xi	11
+弯着腰	wan zhe yao	11
+广阔天地	guang kuo tian di	11
+访问速度	fang wen su du	11
+访问学者	fang wen xue zhe	11
+语音输入	yu yin shu ru	11
+话音刚落	hua yin gang luo	12
+房间内	fang jian nei	13
+就凉快了	jiu liang kuai le	13
+房产税	fang chan shui	13
+房产交易	fang chan jiao yi	11
+应立即	ying li ji	12
+刻意追求	ke yi zhui qiu	12
+方差分析	fang cha fen xi	11
+课间休息	ke jian xiu xi	11
+文章主题	wen zhang zhu ti	11
+记录在案	ji lu zai an	11
+记录表	ji lu biao	11
+记录员	ji lu yuan	11
+说好听	shuo hao ting	13
+放鸽子	fang ge zi	11
+讨人厌	tao ren yan	11
+让你在	rang ni zai	14
+充分运用	chong fen yun yong	11
+变化趋势	bian hua qu shi	13
+变化规律	bian hua gui lv	12
+词作者	ci zuo zhe	11
+文人画	wen ren hua	11
+高像素	gao xiang su	13
+豪华酒店	hao hua jiu dian	11
+课余时间	ke yu shi jian	13
+证件照	zheng jian zhao	13
+摩登时代	mo deng shi dai	11
+应付账款	ying fu zhang kuan	12
+变焦镜头	bian jiao jing tou	12
+为人所知	wei ren suo zhi	12
+变化检测	bian hua jian ce	11
+评分标准	ping fen biao zhun	13
+充分条件	chong fen tiao jian	12
+房贷利率	fang dai li lv	12
+夜兰	ye lan	15
+文化差异	wen hua cha yi	13
+文化冲突	wen hua chong tu	11
+充分准备	chong fen zhun bei	12
+文化娱乐	wen hua yu le	11
+方便使用	fang bian shi yong	12
+主创人员	zhu chuang ren yuan	12
+文件传输	wen jian chuan shu	11
+高价位	gao jia wei	11
+文化传媒	wen hua chuan mei	11
+充分调动	chong fen diao dong	11
+充分说明	chong fen shuo ming	13
+充分证明	chong fen zheng ming	12
+充分就业	chong fen jiu ye	11
+训练项目	xun lian xiang mu	11
+高级职称	gao ji zhi cheng	12
+高级阶段	gao ji jie duan	12
+训练者	xun lian zhe	13
+放纵餐	fang zong can	13
+训练法	xun lian fa	12
+训练量	xun lian liang	13
+放纵日	fang zong ri	14
+高级别	gao ji bie	13
+详细描述	xiang xi miao shu	13
+应纳税额	ying na shui e	13
+高级将领	gao ji jiang ling	11
+详细分析	xiang xi fen xi	13
+高纯度	gao chun du	12
+训练方法	xun lian fang fa	13
+语言艺术	yu yan yi shu	11
+广子	guang zi	14
+语言障碍	yu yan zhang ai	12
+设计阶段	she ji jie duan	12
+设计规范	she ji gui fan	13
+评论者	ping lun zhe	12
+语言不通	yu yan bu tong	12
+就读于	jiu du yu	13
+认识一下	ren shi yi xia	12
+高度一致	gao du yi zhi	12
+语义上	yu yi shang	11
+讨说法	tao shuo fa	11
+训诂学	xun gu xue	11
+废话少说	fei hua shao shuo	11
+诉讼时效	su song shi xiao	12
+调试器	tiao shi qi	11
+调度员	diao du yuan	11
+话说回来	hua shuo hui lai	15
+设计界	she ji jie	12
+高度发达	gao du fa da	12
+请谅解	qing liang jie	12
+说说看	shuo shuo kan	11
+设计标准	she ji biao zhun	11
+变魔术	bian mo shu	11
+论文答辩	lun wen da bian	13
+放高利贷	fang gao li dai	11
+诉说着	su shuo zhe	12
+谈论着	tan lun zhe	11
+设计部门	she ji bu men	11
+试剂盒	shi ji he	11
+高度集中	gao du ji zhong	12
+设计费	she ji fei	12
+广州话	guang zhou hua	11
+论说文	lun shuo wen	11

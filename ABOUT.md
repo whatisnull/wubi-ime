@@ -27,6 +27,7 @@
 ## 开源词库与致谢
 - 编码骨架与在线更新源：[KyleBing/rime-wubi86-jidian](https://github.com/KyleBing/rime-wubi86-jidian)（极点五笔86 码表，91453 条有效词条，持续更新）。
   设置中心内置该仓库的多个下载线路（raw.githubusercontent.com / jsDelivr / gh-proxy），无需手工配置地址。
+- 现代常用词补充：白霜拼音 [rime-frost](https://github.com/gaboolic/rime-frost) 的 `base.dict.yaml` / `exthot.dict.yaml`（GPL-3.0，用于筛选现代词与热词）、[jieba](https://github.com/fxsjy/jieba)（MIT，词性过滤），由 `tools/build_modern_dict.py` 生成 `data/wubi86_modern.txt` 并按五笔86 词组规则注入。
 - 可选大厂词频：[maqibg/sougouscel](https://github.com/maqibg/sougouscel)、腾讯词向量词频、THUOCL 等，
   由 `tools/make_freq.py` 与 `build_dict.py --freq` 按五笔86重编码注入。
 - 调权思路参考了 [librime](https://github.com/librime/librime) 的贝叶斯计数 + 时间衰减模型（独立实现，未复制其代码）。

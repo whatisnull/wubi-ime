@@ -72,7 +72,7 @@ def parse_freq_file(path):
     return freq
 
 
-def build(dict_dir, freq_file, out_file):
+def build(dict_dir, freq_file, out_file, modern_file=''):
     main = os.path.join(dict_dir, 'wubi86_jidian.dict.yaml')
     extra = os.path.join(dict_dir, 'wubi86_jidian_extra.dict.yaml')
 
@@ -84,6 +84,29 @@ def build(dict_dir, freq_file, out_file):
             entries.extend(e)
         else:
             print(f'  跳过（不存在）: {p}')
+
+    # 现代常用词补充表（tools/build_modern_dict.py 生成）：只补上游没有的词
+    if modern_file and os.path.exists(modern_file):
+        upstream_texts = {text for text, _, _ in entries}
+        added = 0
+        with open(modern_file, 'r', encoding='utf-8') as mf:
+            for line in mf:
+                if not line or line.startswith('#'):
+                    continue
+                parts = line.rstrip('\n').split('\t')
+                if len(parts) < 3:
+                    continue
+                text, code = parts[0], parts[1].strip()
+                if not text or not code or text in upstream_texts:
+                    continue
+                try:
+                    weight = int(float(parts[2]))
+                except ValueError:
+                    weight = 10
+                entries.append((text, code, weight))
+                upstream_texts.add(text)
+                added += 1
+        print(f'  现代补充词表: {added} 条')
 
     # 大厂词频
     freq = parse_freq_file(freq_file)
@@ -118,8 +141,10 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--dict-dir', default=os.path.join(ROOT, 'data', 'rime-wubi86-jidian'))
     ap.add_argument('--freq', default='', help='可选大厂词频表: 词<TAB>频次')
+    ap.add_argument('--modern', default=os.path.join(ROOT, 'data', 'wubi86_modern.txt'),
+                    help='现代常用词补充表（默认 data/wubi86_modern.txt）')
     ap.add_argument('--out', default=os.path.join(ROOT, 'data', 'wubi86.txt'))
     args = ap.parse_args()
     print('开始构建五笔86码表...')
-    n = build(args.dict_dir, args.freq, args.out)
+    n = build(args.dict_dir, args.freq, args.out, args.modern)
     print(f'完成，共 {n} 条。')
