@@ -1,4 +1,4 @@
-# wubi86 pinyin dict | text<TAB>syllables<TAB>weight | source_sha256=ed0ba6615dbdccbf7bdae8997cc9f0d2cfa391585a2dd04931b1804493d41f65 | source_fnv1a64=a082a1f1baa29517 | entries=202458 | supported=201636
+# wubi86 pinyin dict | text<TAB>syllables<TAB>weight | source_sha256=82328d2726e2f893413cebbe23a6f8fe23f0a0069e76c6b2487fc689beb6be2f | source_fnv1a64=9babadfb2eb708e8 | entries=202459 | supported=201637
 工	gong	20
 戈	ge	20
 式	shi	20
@@ -2900,7 +2900,7 @@ AirTag	a i r t a g	10
 菜园坝	cai yuan ba	6
 功过	gong guo	10
 功夫	gong fu	20
-巭	pu	10
+巭	gu	10
 莲塘	lian tang	6
 苏武	su wu	10
 荆轲刺秦	jing ke ci qin	10
@@ -3139,7 +3139,7 @@ AM	a m	10
 英才	ying cai	10
 黄教	huang jiao	6
 黄曲霉	huang qu mei	6
-巬	pu	10
+巬	gu	10
 黄壤	huang rang	10
 茼	tong	10
 英武	ying wu	10
@@ -3797,7 +3797,7 @@ Apple Watch	a p p l e w a t c h	10
 荣	rong	10
 劳模	lao mo	10
 蒙顶	meng ding	10
-蒏	you	10
+蒏	yong	10
 苧	ning	10
 蒙哥	meng ge	6
 黄鹤楼	huang he lou	10
@@ -9707,7 +9707,7 @@ CCTV	c c t v	10
 马来西亚	ma lai xi ya	10
 骊歌	li ge	10
 巴不得	ba bu de	10
-駍	pei	10
+駍	peng	10
 又一次	you yi ci	8
 马来半岛	ma lai ban dao	6
 又开始	you kai shi	8
@@ -15120,7 +15120,7 @@ DIDO	d i d o	10
 厍	she	20
 厙	she	10
 靣	mian	10
-硘	qing	10
+硘	hui	10
 历史	li shi	10
 三轮车	san lun che	10
 大团圆	da tuan yuan	10
@@ -18187,7 +18187,7 @@ L/100km		10
 肛周	gang zhou	10
 腊肉	la rou	10
 朑	ti	10
-脦	de	10
+脦	te	10
 腻烦	ni fan	10
 朦	meng	10
 及其它	ji qi ta	8
@@ -29613,7 +29613,7 @@ FM	f m	5
 表现出	biao xian chu	10
 下来了	xia lai le	10
 死不了	si bu liao	10
-下不了	xia bu le	6
+下不了	xia bu liao	6
 到不了	dao bu liao	6
 一院	yi yuan	10
 青青子衿	qing qing zi jin	10
@@ -33225,7 +33225,7 @@ github	g i t h u b	10
 不愧为	bu kui wei	10
 瓦房	wa fang	30
 瓱		20
-瓲	wa	10
+瓲	tun	10
 理屈词穷	li qu ci qiong	10
 不以为然	bu yi wei ran	10
 不以为意	bu yi wei yi	10
@@ -39310,7 +39310,7 @@ iCloud	i c l o u d	10
 灀	shuang	10
 当老板	dang lao ban	6
 小老板	xiao lao ban	6
-瀮	ling	10
+瀮	lian	10
 省直机关	sheng zhi ji guan	10
 法术	fa shu	10
 渚	zhu	10
@@ -43913,7 +43913,7 @@ IT	i t	5
 海岬	hai jia	10
 瀩	dui	10
 海山	hai shan	6
-澚	yu	10
+澚	ao	10
 少见	shao jian	20
 海风	hai feng	10
 澳网	ao wang	6
@@ -45246,7 +45246,7 @@ IT	i t	5
 浪迹天涯	lang ji tian ya	6
 流速	liu su	10
 流丽	liu li	10
-乼	cui	10
+乼	zhu	10
 游来	you lai	10
 深刻理解	shen ke li jie	6
 滦平	luan ping	6
@@ -47768,7 +47768,7 @@ JetBrains	j e t b r a i n s	10
 时断时续	shi duan shi xu	10
 显影	xian ying	10
 蝼蚁	lou yi	6
-嘦巭好，兲嫑跑*_*	jiao pu hao tian bao pao	10
+嘦巭好，兲嫑跑*_*	jiao gu hao tian bao pao	10
 显贵	xian gui	10
 显山	xian shan	6
 显见	xian jian	10
@@ -48738,7 +48738,7 @@ JetBrains	j e t b r a i n s	10
 照面	zhao mian	10
 归雁	gui yan	10
 归服	gui fu	10
-螁	ban	10
+螁	tui	10
 照用	zhao yong	10
 最好用	zui hao yong	6
 蛝	xian	10
@@ -48890,7 +48890,7 @@ JetBrains	j e t b r a i n s	10
 紧追不舍	jin zhui bu she	10
 坚信不疑	jian xin bu yi	10
 最低点	zui di dian	6
-螩	tiao	10
+螩	dao	10
 最低温	zui di wen	10
 电化学	dian hua xue	6
 蚧	jie	10
@@ -52059,7 +52059,7 @@ km/h	k m h	20
 吊装	diao zhuang	10
 中山装	zhong shan zhuang	6
 勋章	xun zhang	20
-囎	zen	10
+囎	zeng	10
 吊门	diao men	10
 呐	na	20
 吃败仗	chi bai zhang	6
@@ -52284,7 +52284,7 @@ Kotlin	k o t l i n	10
 喀什	ka shi	10
 噾	yin	10
 听之任之	ting zhi ren zhi	10
-咜	ta	10
+咜	tuo	10
 中密度	zhong mi du	8
 史	shi	10
 吹散	chui san	10
@@ -52798,7 +52798,7 @@ Kotlin	k o t l i n	10
 川黔	chuan qian	6
 吃力	chi li	10
 咋办	za ban	10
-囖	lo	10
+囖	luo	10
 响	xiang	10
 川崎	chuan qi	20
 噢	o	10
@@ -52896,7 +52896,7 @@ Kotlin	k o t l i n	10
 啼笑皆非	ti xiao jie fei	10
 中长线	zhong chang xian	6
 品竹弹丝	pin zhu tan si	10
-呚	wen	20
+呚	qi	20
 咊	he	10
 响度	xiang du	10
 唾弃	tuo qi	10
@@ -52944,7 +52944,7 @@ Kotlin	k o t l i n	10
 啴	chan	20
 噇	chuang	10
 噫	yi	10
-噷	hm	10
+噷	xin	10
 嘀嗒	di da	10
 嗟叹	jie tan	10
 嘀咕	di gu	10
@@ -53004,7 +53004,7 @@ Kotlin	k o t l i n	10
 嗛	qian	10
 兄弟姐妹	xiong di jie mei	10
 嗌	ai	10
-唥	lang	10
+唥	leng	10
 兄弟会	xiong di hui	6
 咬合	yao he	10
 中间件	zhong jian jian	6
@@ -53106,7 +53106,7 @@ Kotlin	k o t l i n	10
 只有	zhi you	10
 唯有	wei you	8
 只在	zhi zai	10
-哈佛大学	ha fu da xue	6
+哈佛大学	ha fo da xue	6
 哈达	ha da	10
 中信泰富	zhong xin tai fu	6
 只愿	zhi yuan	10
@@ -53284,7 +53284,7 @@ Kotlin	k o t l i n	10
 哈伯	ha bo	6
 喻体	yu ti	10
 只凭	zhi ping	10
-哈佛	ha fu	10
+哈佛	ha fo	10
 哗	hua	20
 中低级	zhong di ji	10
 喉结	hou jie	10
@@ -61050,7 +61050,7 @@ Miyoo	m i y o o	10
 民进党	min jin dang	8
 愤激	fen ji	10
 导游	dao you	20
-怽	mo	10
+怽	mi	10
 层流	ceng liu	6
 导流	dao liu	6
 丑时	chou shi	10
@@ -62399,7 +62399,7 @@ N号房	n hao fang	10
 书架	shu jia	10
 发展思路	fa zhan si lu	6
 乚	yin	40
-乛	ya	30
+乛	yi	30
 	gun	20
 		10
 惯性力	guan xing li	6
@@ -62439,7 +62439,7 @@ N号房	n hao fang	10
 忌恨	ji hen	10
 已尽	yi jin	10
 乙类	yi lei	10
-乙炔	yi gui	10
+乙炔	yi que	10
 书迷	shu mi	10
 乙烷	yi wan	6
 乙烯	yi xi	10
@@ -64650,7 +64650,7 @@ NPM	n p m	2
 烦请	fan qing	10
 类库	lei ku	6
 粀	zhang	20
-粏	tai	10
+粏	ta	10
 粗	cu	10
 粗工	cu gong	10
 粗莽	cu mang	10
@@ -64985,7 +64985,7 @@ NPM	n p m	2
 粘胶	zhan jiao	10
 粘土	nian tu	10
 火上弄冰	huo shang nong bing	10
-爠	ju	10
+爠	qu	10
 粘满	zhan man	10
 粘滞	zhan zhi	10
 火上浇油	huo shang jiao you	10
@@ -65127,7 +65127,7 @@ NPM	n p m	2
 焊缝	han feng	10
 焊丝	han si	20
 焜	kun	10
-燝	jing	10
+燝	zhu	10
 焊剂	han ji	10
 爆词	bao ci	10
 炽	chi	10
@@ -65280,7 +65280,7 @@ NPM	n p m	2
 数典忘祖	shu dian wang zu	10
 断	duan	10
 灯心草	deng xin cao	10
-煀	wei	10
+煀	qu	10
 断了	duan le	8
 断除	duan chu	10
 断码	duan ma	10
@@ -65368,7 +65368,7 @@ NPM	n p m	2
 熤	yi	10
 断交	duan jiao	10
 断奶	duan nai	10
-炔	gui	20
+炔	que	20
 断代	duan dai	10
 熮	liu	10
 凿壁偷光	zao bi tou guang	10
@@ -66424,7 +66424,7 @@ NPM	n p m	2
 米米	mi mi	6
 米家	mi jia	20
 粮农	liang nong	10
-煷	liang	10
+煷	huo	10
 糖蜜	tang mi	10
 炉衬	lu chen	10
 米色	mi se	10
@@ -69397,7 +69397,7 @@ PhotoShop	p h o t o s h o p	10
 实处	shi chu	60
 初版	chu ban	50
 袶	jiang	40
-裄	xing	30
+裄	hang	30
 褷	shi	10
 袮	mi	10
 实利	shi li	20
@@ -71694,7 +71694,7 @@ PyCharm	p y c h a r m	10
 邂	xie	10
 觬	ni	10
 觹	xi	10
-鵤	jiao	10
+鵤	zan	10
 解体	jie ti	10
 解任	jie ren	10
 多用途	duo yong tu	6
@@ -71884,7 +71884,7 @@ PyCharm	p y c h a r m	10
 鲁菜	lu cai	10
 鲜菜	xian cai	6
 鈃	xing	30
-錻	wu	20
+錻	bu	20
 钘	xing	10
 鉶	xing	20
 铏	xing	10
@@ -72495,7 +72495,7 @@ PyCharm	p y c h a r m	10
 外海	wai hai	6
 外溢	wai yi	10
 外流	wai liu	10
-亇	ma	10
+亇	ge	10
 外肾	wai shen	10
 外野	wai ye	10
 鋽	diao	10
@@ -75029,7 +75029,7 @@ QQ	q q	10
 铁人	tie ren	10
 锦华	jin hua	10
 兜售	dou shou	20
-鉄	zhi	10
+鉄	tie	10
 铁线	tie xian	6
 锦绣	jin xiu	10
 锦纶	jin lun	10
@@ -75930,7 +75930,7 @@ QQ	q q	10
 锐孚	rui fu	10
 鑨	long	10
 鐗	jian	10
-鎆	qian	10
+鎆	jian	10
 外资股	wai zi gu	6
 鐩	sui	10
 钻头觅缝	zuan tou mi feng	10
@@ -75971,7 +75971,7 @@ QQ	q q	10
 鐘	zhong	10
 锏	jian	20
 鐧	jian	10
-鏱	zhang	10
+鏱	jin	10
 独立显卡	du li xian ka	6
 镱	yi	20
 鐿	yi	10
@@ -80260,7 +80260,7 @@ RFID	r f i d	10
 抽象	chou xiang	10
 制铁	zhi tie	6
 罐儿	guan er	6
-缼	qi	10
+缼	que	10
 缺欠	que qian	6
 	gang	10
 揣摸	chuai mo	10
@@ -80518,7 +80518,7 @@ RFID	r f i d	10
 所带	suo dai	6
 气死	qi si	10
 所列	suo lie	6
-氞	bin	10
+氞	nei	10
 氮素	dan su	10
 气虚	qi xu	10
 揟	xu	10
@@ -84580,7 +84580,7 @@ RFID	r f i d	10
 欌	cang	10
 模态	mo tai	10
 模范县	mo fan xian	8
-橵	san	10
+橵	zan	10
 柑	gan	20
 杢	jie	10
 横截	heng jie	10
@@ -84651,7 +84651,7 @@ RFID	r f i d	10
 樞	shu	10
 櫃	gui	10
 柜员	gui yuan	6
-欟	guang	10
+欟	guan	10
 横吹	heng chui	6
 權	quan	10
 框架	kuang jia	10
@@ -84775,7 +84775,7 @@ RFID	r f i d	10
 櫒	sa	10
 榙	ta	10
 檋	ju	10
-櫵	jiao	10
+櫵	qiao	10
 株式会社	zhu shi hui she	10
 歌功颂德	ge gong song de	10
 横斜	heng xie	6
@@ -87298,7 +87298,7 @@ Siri	s i r i	10
 可以用于	ke yi yong yu	6
 杞县	qi xian	6
 可以用	ke yi yong	10
-橻	chu	10
+橻	cu	10
 杻	chou	10
 可以考虑	ke yi kao lv	8
 可以增加	ke yi zeng jia	6
@@ -88587,7 +88587,7 @@ Siri	s i r i	10
 椫	shan	20
 橦	tong	10
 楼道里	lou dao li	6
-橺	jian	10
+橺	xian	10
 核问题	he wen ti	6
 槞	long	20
 檍	yi	10
@@ -89653,7 +89653,7 @@ SwiftUI	s w i f t u i	10
 穔	huang	10
 长肉	zhang rou	6
 长岭	zhang ling	6
-笹	ti	10
+笹	shi	10
 矫若惊龙	jiao ruo jing long	10
 第七层	di qi ceng	6
 彻悟	che wu	20
@@ -89691,7 +89691,7 @@ SwiftUI	s w i f t u i	10
 升空	sheng kong	20
 长空	chang kong	10
 繁荣富强	fan rong fu qiang	10
-徔	zhi	10
+徔	cong	10
 簪	zan	10
 长乐	chang le	10
 长句	chang ju	6
@@ -93516,7 +93516,7 @@ Thunder	t h u n d e r	10
 筛子	shai zi	10
 微电子	wei dian zi	6
 梨子	li zi	6
-穝	zui	10
+穝	zuo	10
 复函	fu han	20
 忁	bao	10
 复职	fu zhi	10
@@ -97412,7 +97412,7 @@ TF卡	t f ka	10
 笭	ling	20
 篗	yue	10
 各个方面	ge ge fang mian	8
-篒	shi	10
+篒	yi	10
 身份证	shen fen zheng	30
 签证	qian zheng	20
 衑	ling	10
@@ -101165,7 +101165,7 @@ Ulanzi	u l a n z i	10
 瘸腿	que tui	10
 美国股市	mei guo gu shi	6
 凙	duo	20
-癦	me	10
+癦	meng	10
 新加坡	xin jia po	10
 善罢干休	shan ba gan xiu	10
 兽	shou	10
@@ -107851,7 +107851,7 @@ Vue	v u e	2
 余万元	yu wan yuan	6
 贪大求全	tan da qiu quan	10
 仨	sa	20
-佦	shi	10
+佦	you	10
 休戚与共	xiu qi yu gong	10
 华盛顿	hua sheng dun	10
 做到	zuo dao	10
@@ -109337,6 +109337,7 @@ WebStorm	w e b s t o r m	10
 倒不如	dao bu ru	6
 俨如	yan ru	6
 拿刀	na dao	6
+傲娇	ao jiao	20
 合群	he qun	10
 使君	shi jun	6
 鸽群	ge qun	6
@@ -110169,7 +110170,7 @@ Windows	w i n d o w s	10
 分界点	fen jie dian	6
 健胃消食片	jian wei xiao shi pian	10
 贫困学生	pin kun xue sheng	6
-佛罗里达	fu luo li da	10
+佛罗里达	fo luo li da	10
 全国最大	quan guo zui da	6
 公园里	gong yuan li	6
 伽	ga	20
@@ -110718,7 +110719,7 @@ Windows	w i n d o w s	10
 追认	zhui ren	20
 舍己为人	she ji wei ren	10
 人性论	ren xing lun	6
-伬	ze	10
+伬	chi	10
 假言	jia yan	6
 伙	huo	20
 代数式	dai shu shi	6
@@ -110948,7 +110949,7 @@ Windows	w i n d o w s	10
 餰	jian	20
 公安处	gong an chu	6
 餉	xiang	60
-餎	le	50
+餎	ge	50
 候补委员	hou bu wei yuan	8
 飭	chi	10
 做家务	zuo jia wu	6
@@ -111554,7 +111555,7 @@ Windows	w i n d o w s	10
 体恤	ti xu	10
 体性	ti xing	6
 体虱	ti shi	6
-恷	xiao	10
+恷	qiu	10
 何以	he yi	10
 便可以	bian ke yi	6
 但可以	dan ke yi	6
@@ -112070,7 +112071,7 @@ Windows	w i n d o w s	10
 作色	zuo se	10
 八角	ba jiao	20
 斜角	xie jiao	10
-佛得角	fu de jiao	6
+佛得角	fo de jiao	6
 余钱	yu qian	10
 余鱼	yu yu	6
 余外	yu wai	10
@@ -112521,7 +112522,7 @@ Windows	w i n d o w s	10
 似曾相识	si ceng xiang shi	10
 偐	yan	10
 僧徒	seng tu	10
-佛兰德	fu lan de	6
+佛兰德	fo lan de	6
 伴生	ban sheng	10
 保送生	bao song sheng	6
 位处	wei chu	6
@@ -115028,7 +115029,7 @@ XBox	x b o x	10
 经由	jing you	10
 经幢	jing chuang	6
 弝	ba	20
-紦	ba	10
+紦	ha	10
 经书	jing shu	10
 经验性	jing yan xing	6
 经改	jing gai	6
@@ -115319,7 +115320,7 @@ XBox	x b o x	10
 结彩	jie cai	10
 结脉	jie mai	6
 疆域	jiang yu	10
-繧	yun	10
+繧	wen	10
 疆土	jiang tu	10
 絓	gua	10
 疆场	jiang chang	10
@@ -117094,7 +117095,7 @@ XBox	x b o x	10
 總	zong	10
 张罗	zhang luo	10
 张力	zhang li	20
-繌	sha	10
+繌	zong	10
 组策略	zu ce lve	6
 续航力	xu hang li	6
 乡办	xiang ban	10
@@ -117168,7 +117169,7 @@ XBox	x b o x	10
 纪律检查	ji lv jian cha	6
 张楚	zhang chu	6
 张榜	zhang bang	10
-乡长	xiang chang	10
+乡长	xiang zhang	10
 纤长	xian chang	6
 引咎辞职	yin jiu ci zhi	10
 纤秀	xian xiu	10
@@ -118053,7 +118054,7 @@ XBox	x b o x	10
 綡	liang	10
 缠	chan	40
 缠紧	chan jin	10
-緕	qi	30
+緕	zi	30
 纏	chan	20
 纒	chan	10
 纃	qi	10
@@ -125532,7 +125533,7 @@ YouTube	y o u t u b e	10
 丁汝昌	ding ru chang	18
 丁海明	ding hai ming	8
 丁火旺	ding huo wang	8
-丁炔	ding gui	4
+丁炔	ding que	4
 丁点儿	ding dian er	8
 丁烷	ding wan	8
 丁特起	ding te qi	8
@@ -126769,7 +126770,7 @@ YouTube	y o u t u b e	10
 丙村	bing cun	4
 丙校	bing xiao	4
 丙氨酸	bing an suan	8
-丙炔	bing gui	4
+丙炔	bing que	4
 丙烯酰胺	bing xi xian an	8
 丙烯酸	bing xi suan	8
 丙烯酸酯	bing xi suan zhi	8
@@ -143555,7 +143556,7 @@ YouTube	y o u t u b e	10
 壬子	ren zi	4
 壬巳	ren si	4
 壬未	ren wei	4
-壬炔	ren gui	4
+壬炔	ren que	4
 壬烯	ren xi	4
 壬烷	ren wan	4
 壬酉	ren you	4
@@ -148975,7 +148976,7 @@ YouTube	y o u t u b e	10
 己巳	ji si	4
 己戌	ji xu	4
 己所不欲	ji suo bu yu	8
-己炔	ji gui	4
+己炔	ji que	4
 己烯	ji xi	4
 己烷	ji wan	4
 己申	ji shen	4
@@ -150237,7 +150238,7 @@ YouTube	y o u t u b e	10
 庚日	geng ri	4
 庚未	geng wei	4
 庚款	geng kuan	4
-庚炔	geng gui	4
+庚炔	geng que	4
 庚烯	geng xi	4
 庚烷	geng wan	4
 庚糖	geng tang	4
@@ -153050,7 +153051,7 @@ YouTube	y o u t u b e	10
 戊戌政变	wu xu zheng bian	8
 戊戌维新	wu xu wei xin	8
 戊未	wu wei	4
-戊炔	wu gui	4
+戊炔	wu que	4
 戊申	wu shen	4
 戊等	wu deng	4
 戊糖	wu tang	4
@@ -163201,7 +163202,7 @@ YouTube	y o u t u b e	10
 正负电子	zheng fu dian zi	8
 正轴	zheng zhou	4
 正键	zheng jian	4
-正长岩	zheng zhang yan	8
+正长岩	zheng chang yan	8
 正长石	zheng chang shi	8
 正面人物	zheng mian ren wu	8
 正项	zheng xiang	4
@@ -168535,7 +168536,7 @@ YouTube	y o u t u b e	10
 热锻	re duan	4
 热食	re shi	4
 热饭	re fan	4
-烯炔	xi gui	4
+烯炔	xi que	4
 烯类	xi lei	4
 烯酮	xi tong	4
 烯酸	xi suan	4
@@ -171657,7 +171658,7 @@ YouTube	y o u t u b e	10
 癸子	gui zi	4
 癸寅	gui yin	4
 癸戌	gui xu	4
-癸炔	gui gui	4
+癸炔	gui que	4
 癸烯	gui xi	4
 癸烷	gui wan	4
 癸申	gui shen	4
@@ -173691,7 +173692,7 @@ YouTube	y o u t u b e	10
 碳棒	tan bang	4
 碳氢	tan qing	4
 碳水	tan shui	4
-碳炔	tan gui	4
+碳炔	tan que	4
 碳笔	tan bi	4
 碳粉	tan fen	4
 碳素钢	tan su gang	8
@@ -178913,7 +178914,7 @@ YouTube	y o u t u b e	10
 聘选	pin xuan	4
 聚丁二烯	ju ding er xi	8
 聚丙烯腈	ju bing xi jing	8
-聚乙炔	ju yi gui	8
+聚乙炔	ju yi que	8
 聚乙烯醇	ju yi xi chun	8
 聚众闹事	ju zhong nao shi	8
 聚伙	ju huo	4
@@ -187082,7 +187083,7 @@ YouTube	y o u t u b e	10
 辉铜矿	hui tong kuang	8
 辉银	hui yin	4
 辉锑矿	hui ti kuang	8
-辉长岩	hui zhang yan	8
+辉长岩	hui chang yan	8
 辊子	gun zi	4
 辊轴	gun zhou	4
 辍演	chuo yan	4
@@ -187158,7 +187159,7 @@ YouTube	y o u t u b e	10
 辛普里	xin pu li	8
 辛根	xin gen	4
 辛泰	xin tai	4
-辛炔	xin gui	4
+辛炔	xin que	4
 辛烈	xin lie	4
 辛烯	xin xi	4
 辛烷	xin wan	4
@@ -191127,7 +191128,7 @@ YouTube	y o u t u b e	10
 闪语	shan yu	4
 闪铄	shan shuo	4
 闪锌矿	shan xin kuang	8
-闪长岩	shan zhang yan	8
+闪长岩	shan chang yan	8
 闪闪地	shan shan di	8
 闪驱	shan qu	4
 闫京生	yan jing sheng	18

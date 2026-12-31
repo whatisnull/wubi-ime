@@ -113331,6 +113331,7 @@ WebStorm	webs	10
 倒不如	wgvk	6
 俨如	wgvk	6
 拿刀	wgvn	6
+傲娇	wgvt	20
 合群	wgvt	10
 使君	wgvt	6
 鸽群	wgvt	6
