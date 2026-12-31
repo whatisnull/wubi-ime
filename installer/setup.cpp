@@ -188,10 +188,19 @@ static std::wstring versionedInstallDir(const std::wstring& root) {
     }
     return stem;
 }
-static void copyFileIfMissing(const std::wstring& src, const std::wstring& dst) {
-    if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES) return;
-    if (GetFileAttributesW(src.c_str()) == INVALID_FILE_ATTRIBUTES) return;
-    CopyFileW(src.c_str(), dst.c_str(), TRUE);
+static bool copyFileIfMissing(const std::wstring& src, const std::wstring& dst) {
+    if (GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES) return true;
+    if (GetFileAttributesW(src.c_str()) == INVALID_FILE_ATTRIBUTES) return true;
+    return CopyFileW(src.c_str(), dst.c_str(), TRUE) != 0;
+}
+// 跨版本升级时不能把旧版自带的词库和缓存搬进新版本目录：新版本安装包内置了
+// 最新的 wubi86.txt / pinyin86.txt，旧词库先落进新目录会让安装步骤误以为
+// “已有词库”而跳过内置新词库，导致版本号升级了词库还是旧的。
+// data 下其他用户文件（调权、自造词等）仍然照常迁移。
+static bool isBundledDictFile(const wchar_t* name) {
+    return _wcsicmp(name, L"wubi86.txt") == 0 ||
+           _wcsicmp(name, L"pinyin86.txt") == 0 ||
+           _wcsicmp(name, L"wubi86.txt.cache") == 0;
 }
 // 换目录升级时把用户词库数据带过去：在线更新过的词库、字频调权、自造词都在 data 下，
 // 不迁移等于每次升级都把用户攒的东西清空。
@@ -203,18 +212,16 @@ static bool migrateUserData(const std::wstring& oldDir, const std::wstring& newD
     WIN32_FIND_DATAW fd = {};
     HANDLE h = FindFirstFileW((oldDir + L"\\data\\*").c_str(), &fd);
     if (h == INVALID_HANDLE_VALUE) return false;
-    bool dictReady = false;
+    bool ok = true;
     do {
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (isBundledDictFile(fd.cFileName)) continue;   // 交给新安装包释放，避免旧词库遮蔽新词库
         std::wstring src = oldDir + L"\\data\\" + fd.cFileName;
         std::wstring dst = newDir + L"\\data\\" + fd.cFileName;
-        copyFileIfMissing(src, dst);
-        if (_wcsicmp(fd.cFileName, L"wubi86.txt") == 0 &&
-            GetFileAttributesW(dst.c_str()) != INVALID_FILE_ATTRIBUTES)
-            dictReady = true;   // 旧词库确实落到新目录了，旧目录那份才可以删
+        if (!copyFileIfMissing(src, dst)) ok = false;
     } while (FindNextFileW(h, &fd));
     FindClose(h);
-    return dictReady;
+    return ok;
 }
 
 static std::wstring selfPath() {
