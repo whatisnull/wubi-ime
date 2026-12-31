@@ -24,6 +24,7 @@ tools/*
 !tools/pinyin-requirements.txt
 !tools/make_freq.py
 !tools/build_modern_dict.py
+!tools/refresh_modern_dict.py
 !tools/make_logo.py
 !tools/update_dict.py
 !tools/build_poetry_dict.ps1

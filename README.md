@@ -155,6 +155,7 @@ WangWubi86-<版本>-setup.exe --uninstall
 2. **手动替换**——若要替换基础词库，请同时替换 `wubi86.txt` 与同源的 `pinyin86.txt`；只替换五笔时混合/纯拼音会自动回退纯五笔（不会混用两份不匹配的词库）
 3. **维护者生成拼音词库**——`python tools/build_pinyin_dict.py`（修改 `data/wubi86.txt` 后重新生成，脚本会把新哈希写进文件头）
 4. **一键更新（开发机）**——`python tools/update_dict.py`（更新五笔词库后需重新运行拼音生成脚本）
+5. **定期自动刷新（仓库维护）**——GitHub Actions `Dictionary Refresh` 每周一自动运行 `python tools/refresh_modern_dict.py`：从 rime-frost + jieba + `data/modern_seed.txt` 检查新的现代常用词/热词，有新增时追加到五笔词库并重建同源拼音词库后自动提交 `main`；没有新词时不产生提交，也不会自动覆盖用户本地词库
 
 > 回滚：把 `wubi86.txt.bak` 复制回去。
 
