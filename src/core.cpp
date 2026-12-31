@@ -34,6 +34,23 @@ std::string InputCore::vkToCode(uint32_t vk) {
 }
 
 const wchar_t* InputCore::punctFor(uint32_t vk, bool shift) {
+    // 中文标点：除常见 OEM 标点键外，补齐 Shift+数字等全角符号。
+    // 注：@ # % & * 等保持半角（邮箱、话题、公式等场景更常用半角），
+    // 只转换中文排版里默认应为全角的 ! $ ^ ( ) - 和反引号。
+    if (shift) {
+        switch (vk) {
+        case '1': return L"！";
+        case '4': return L"￥";
+        case '6': return L"……";
+        case '9': return L"（";
+        case '0': return L"）";
+        case VK_OEM_MINUS: return L"——";
+        case VK_OEM_3: return L"～";
+        default: break;
+        }
+    } else if (vk == VK_OEM_3) {
+        return L"·";
+    }
     switch (vk) {
     case VK_OEM_COMMA:  return shift ? L"《" : L"，";
     case VK_OEM_PERIOD: return shift ? L"》" : L"。";
@@ -445,6 +462,8 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
         if (settings_.punct && !shift && punctFor(vk, false)) { replyTest(true); return; }
         if (settings_.punct && shift && punctFor(vk, true) &&
             vk != VK_OEM_PLUS && vk != VK_OEM_MINUS) { replyTest(true); return; }
+        if (settings_.punct && shift && vk == VK_OEM_MINUS && code_.empty() &&
+            punctFor(vk, true)) { replyTest(true); return; }
         if (shift) { replyTest(false); return; }
 
         bool eat = false;
@@ -523,7 +542,9 @@ void InputCore::handleKey(const KeyRequest& req, KeyReply& out) {
     }
 
     // 中文标点：编码中先上屏当前候选，再上屏标点
-    if (settings_.punct) {
+    // 编码中的 -/= 是翻页键，不能当成全角标点吞掉
+    const bool pagingKey = !code_.empty() && (vk == VK_OEM_MINUS || vk == VK_OEM_PLUS);
+    if (settings_.punct && !pagingKey) {
         if (const wchar_t* p = punctFor(vk, shift)) {
             std::wstring commit;
             if (!code_.empty() && !model_.items.empty()) {
@@ -720,6 +741,8 @@ void InputCore::handlePinyinKey(const KeyRequest& req, KeyReply& out) {
         if (settings_.punct && !shift && punctFor(vk, false)) { replyTest(true); return; }
         if (settings_.punct && shift && punctFor(vk, true) &&
             vk != VK_OEM_PLUS && vk != VK_OEM_MINUS) { replyTest(true); return; }
+        if (settings_.punct && shift && vk == VK_OEM_MINUS && code_.empty() &&
+            punctFor(vk, true)) { replyTest(true); return; }
         if (shift) { replyTest(false); return; }
 
         bool eat = false;
@@ -797,7 +820,9 @@ void InputCore::handlePinyinKey(const KeyRequest& req, KeyReply& out) {
     if (!zhMode_) { clearComposition(true); return; }
 
     // 中文标点：编码中先上屏当前候选（没候选则先落下原始字母），再上标点
-    if (settings_.punct) {
+    // 编码中的 -/= 是翻页键，不能当成全角标点吞掉
+    const bool pagingKey = !code_.empty() && (vk == VK_OEM_MINUS || vk == VK_OEM_PLUS);
+    if (settings_.punct && !pagingKey) {
         if (const wchar_t* p = punctFor(vk, shift)) {
             std::wstring commit;
             if (!code_.empty()) {
